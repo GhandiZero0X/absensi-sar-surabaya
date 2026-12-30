@@ -589,7 +589,7 @@ html.minimenu .nxl-caption {
 }
 
 .nxl-hasmenu.nxl-trigger > .nxl-submenu {
-    display: block;
+    display: block !important;
 }
 
 .nxl-submenu .nxl-link {
