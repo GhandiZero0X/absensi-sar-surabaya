@@ -4,6 +4,7 @@ __pycache__/
 *$py.class
 *.so
 .Python
+.venv/
 env/
 venv/
 ENV/
@@ -23,13 +24,19 @@ wheels/
 .installed.cfg
 *.egg
 
-__pycache__
+# Dependencies (JS / PHP if any)
+node_modules/
+/vendor/
 
-# Flask
+# Flask & Cache
 instance/
 .webassets-cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
 
-# Database
+# Database local files
 *.db
 *.sqlite
 *.sqlite3
@@ -47,11 +54,13 @@ Thumbs.db
 
 # Environment variables
 .env
-.env.local
+.env.*
+!.env.example
 
-# Ignore source code folder
-app/development/sourcecode/
+# Development assets, raw frontend templates, SQL dumps & docs
+development/
+PROJECT_MAP.md
 
 # Logs
 *.log
-app/development/schema_usecase/script_schema_data.sql
+logs/
