@@ -229,22 +229,22 @@ $(document).ready(function() {
                     : '<span class="badge bg-secondary">Belum</span>');
             
             const namaDisplay = item.pengganti == 1 
-                ? `<span class="text-magenta" title="Pengganti">${item.nama}</span>` 
+                ? `<span class="text-magenta" title="Pengganti">${escapeHtml(item.nama)}</span>` 
                 : item.nama;
             
             const fungsionalDisplay = item.status_trx == 'DL' 
-                ? `<span class="text-orange">${item.fungsional_ket} (DL)</span>` 
+                ? `<span class="text-orange">${escapeHtml(item.fungsional_ket)} (DL)</span>` 
                 : item.fungsional_ket;
             
             $tbody.append(`
                 <tr>
                     <td class="text-center">${item.no}</td>
                     <td>${namaDisplay}</td>
-                    <td class="text-center">${item.shift || '-'}</td>
+                    <td class="text-center">${escapeHtml(item.shift || '-')}</td>
                     <td class="text-center">${hadirBadge}</td>
                     <td>${fungsionalDisplay}</td>
-                    <td>${item.unit_kerja || '-'}</td>
-                    <td><small>${item.update_by || '-'}<br>${item.update_date || ''}</small></td>
+                    <td>${escapeHtml(item.unit_kerja || '-')}</td>
+                    <td><small>${escapeHtml(item.update_by || '-')}<br>${escapeHtml(item.update_date || '')}</small></td>
                     <td class="text-center">
                         <button class="btn btn-sm btn-outline-primary btn-aksi" type="button"
                                 data-guid="${item.guid_log}" data-nip="${item.nip}" 

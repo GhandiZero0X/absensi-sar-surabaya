@@ -160,7 +160,7 @@ $(document).ready(function() {
                 const $field2 = $('#filterField2');
                 
                 response.data.forEach(function(f) {
-                    const option = `<option value="${f.field_id}">${f.field_name}</option>`;
+                    const option = `<option value="${escapeHtml(f.field_id)}">${escapeHtml(f.field_name)}</option>`;
                     $field1.append(option);
                     $field2.append(option);
                 });
@@ -233,13 +233,13 @@ $(document).ready(function() {
             $tbody.append(`
                 <tr>
                     <td>${index + 1}</td>
-                    <td>${item.periode || '-'}</td>
-                    <td>${item.no_urut || '-'}</td>
-                    <td>${item.shift || '-'}</td>
-                    <td class="text-start">${item.unit_kerja_name || '-'}</td>
-                    <td>${item.fungsional || '-'}</td>
-                    <td>${item.nip || '-'}</td>
-                    <td class="text-start">${item.nama || '-'}</td>
+                    <td>${escapeHtml(item.periode || '-')}</td>
+                    <td>${escapeHtml(item.no_urut || '-')}</td>
+                    <td>${escapeHtml(item.shift || '-')}</td>
+                    <td class="text-start">${escapeHtml(item.unit_kerja_name || '-')}</td>
+                    <td>${escapeHtml(item.fungsional || '-')}</td>
+                    <td>${escapeHtml(item.nip || '-')}</td>
+                    <td class="text-start">${escapeHtml(item.nama || '-')}</td>
                     <td>
                         <button class="btn btn-sm btn-outline-primary edit-btn" 
                                 data-guid="${item.guid_tim}" title="Edit">

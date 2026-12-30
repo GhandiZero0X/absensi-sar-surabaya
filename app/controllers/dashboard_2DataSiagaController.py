@@ -4,6 +4,7 @@ from app import db
 from app.models.organisasi import Pegawai, UnitKerja
 from app.models.master_absensi import JamKerjaShift
 from app.models.siaga import MasterFungsionalSiaga, JadwalSiaga
+from app.utils.security import get_current_actor, safe_error_response
 
 
 def data_siaga_absensi_kehadiran():
@@ -69,10 +70,8 @@ def api_absensi_kehadiran_get():
             })
 
         return jsonify({'success': True, 'data': data, 'total': len(data)})
-    except Exception:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': 'Gagal memuat data kehadiran siaga', 'data': []})
+    except Exception as e:
+        return safe_error_response('Gagal memuat data kehadiran siaga.', 500, exc=e, extra={'data': []})
 
 
 def api_absensi_kehadiran_update():
@@ -93,14 +92,12 @@ def api_absensi_kehadiran_update():
         jadwal.hadir_shift_1 = shift1
         jadwal.hadir_shift_2 = shift2
         jadwal.tgl_closing = jadwal.tgl_siaga
-        jadwal.updated_by = session.get('nip', 'admin')
+        jadwal.updated_by = get_current_actor()
         db.session.commit()
         return jsonify({'success': True, 'message': 'Update kehadiran berhasil'})
-    except Exception:
+    except Exception as e:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': 'Gagal mengupdate kehadiran'})
+        return safe_error_response('Gagal mengupdate kehadiran.', 500, exc=e)
 
 
 def data_siaga_cetak_daftar_lembur_siaga():
@@ -184,10 +181,8 @@ def api_rejadwal_siaga_get_jadwal():
             'jadwal': jadwal_data,
             'rollback': rollback_data,
         })
-    except Exception:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'success': False, 'error': 'Gagal memuat jadwal ulang'})
+    except Exception as e:
+        return safe_error_response('Gagal memuat jadwal ulang.', 500, exc=e)
 
 
 def _find_jadwal_by_payload(data):
@@ -221,7 +216,7 @@ def api_rejadwal_siaga_delete_personil():
 
         jadwal.status_code = 0
         jadwal.alasan_perubahan = 'Delete Rejadwal'
-        jadwal.updated_by = session.get('nip', 'admin')
+        jadwal.updated_by = get_current_actor()
         db.session.commit()
         return jsonify({'success': True, 'message': f"Personil {data.get('nip', '')} berhasil dihapus"})
     except Exception:
@@ -238,7 +233,7 @@ def api_rejadwal_siaga_cancel_request():
 
         jadwal.status_code = 2
         jadwal.alasan_perubahan = '-'
-        jadwal.updated_by = session.get('nip', 'admin')
+        jadwal.updated_by = get_current_actor()
         db.session.commit()
         return jsonify({'success': True, 'message': 'Request berhasil dicancel'})
     except Exception:
@@ -254,7 +249,7 @@ def api_rejadwal_siaga_batal_piket():
             return jsonify({'success': False, 'error': 'Data tidak ditemukan'})
 
         jadwal.status_code = 0
-        jadwal.updated_by = session.get('nip', 'admin')
+        jadwal.updated_by = get_current_actor()
         db.session.commit()
         return jsonify({'success': True, 'message': 'Piket berhasil dibatalkan'})
     except Exception:
@@ -279,7 +274,7 @@ def api_rejadwal_siaga_rollback():
 
         jadwal.status_code = 2
         jadwal.alasan_perubahan = None
-        jadwal.updated_by = session.get('nip', 'admin')
+        jadwal.updated_by = get_current_actor()
         db.session.commit()
         return jsonify({'success': True, 'message': 'Rollback berhasil'})
     except Exception:
@@ -338,7 +333,7 @@ def api_rejadwal_siaga_add_personil():
             existing.fungsional = fungsional
             existing.unit_kerja_id = final_unit_id
             existing.alasan_perubahan = None
-            existing.updated_by = session.get('nip', 'admin')
+            existing.updated_by = get_current_actor()
         else:
             db.session.add(
                 JadwalSiaga(
@@ -349,7 +344,7 @@ def api_rejadwal_siaga_add_personil():
                     fungsional=fungsional,
                     status_code=2,
                     perihal=f'Jadwal Piket TIM Siaga {tgl_date.strftime("%b-%Y")}',
-                    updated_by=session.get('nip', 'admin'),
+                    updated_by=get_current_actor(),
                 )
             )
         db.session.commit()

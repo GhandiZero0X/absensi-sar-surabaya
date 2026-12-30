@@ -227,14 +227,14 @@
                                 <small class="text-muted">${escapeHtml(row.nip)}</small><br>
                                 <small class="text-muted">${escapeHtml(row.unit_kerja)}</small>
                             </td>
-                            <td>${row.tanggal}</td>
-                            <td>${row.jam}</td>
+                            <td>${escapeHtml(row.tanggal)}</td>
+                            <td>${escapeHtml(row.jam)}</td>
                             <td>${statusBadge}</td>
                             <td>${escapeHtml(row.mesin)}</td>
                             <td>${escapeHtml(row.transaksi)}</td>
                             <td class="text-start">
                                 <small>${escapeHtml(row.update_by)}</small><br>
-                                <small class="text-muted">${row.update_date}</small>
+                                <small class="text-muted">${escapeHtml(row.update_date)}</small>
                             </td>
                         </tr>
                     `;

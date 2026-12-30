@@ -275,16 +275,22 @@
                                 <small class="text-muted">${escapeHtml(row.nip)}</small><br>
                                 <small class="text-muted">${escapeHtml(row.unit_kerja)}</small>
                             </td>
-                            <td>${row.tgl_kerja}</td>
-                            <td>${row.jam_in}</td>
-                            <td>${row.jam_out}</td>
+                            <td>${escapeHtml(row.tgl_kerja)}</td>
+                            <td>${escapeHtml(row.jam_in)}</td>
+                            <td>${escapeHtml(row.jam_out)}</td>
                             <td>${escapeHtml(row.keterangan)}</td>
                             <td>${escapeHtml(row.no_surat)}</td>
                             <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" onclick="editData('${row.id}','${row.jam_in}','${row.jam_out}','${escapeHtml(row.keterangan)}','${escapeHtml(row.no_surat)}')" title="Edit">
+                                <button class="btn btn-sm btn-outline-primary me-1 btn-edit-lembur"
+                                    data-id="${escapeHtml(row.id)}"
+                                    data-jam-in="${escapeHtml(row.jam_in)}"
+                                    data-jam-out="${escapeHtml(row.jam_out)}"
+                                    data-keterangan="${escapeHtml(row.keterangan)}"
+                                    data-no-surat="${escapeHtml(row.no_surat)}" title="Edit">
                                     <i class="bi bi-pencil"></i>
                                 </button>
-                                <button class="btn btn-sm btn-outline-danger" onclick="deleteData('${row.id}')" title="Delete">
+                                <button class="btn btn-sm btn-outline-danger btn-delete-lembur"
+                                    data-id="${escapeHtml(row.id)}" title="Delete">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </td>
@@ -293,6 +299,16 @@
                 });
                 
                 tableBody.innerHTML = html;
+                tableBody.querySelectorAll('.btn-edit-lembur').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        editData(this.dataset.id, this.dataset.jamIn, this.dataset.jamOut, this.dataset.keterangan, this.dataset.noSurat);
+                    });
+                });
+                tableBody.querySelectorAll('.btn-delete-lembur').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        deleteData(this.dataset.id);
+                    });
+                });
             })
             .catch(err => {
                 loadingIndicator.style.display = 'none';

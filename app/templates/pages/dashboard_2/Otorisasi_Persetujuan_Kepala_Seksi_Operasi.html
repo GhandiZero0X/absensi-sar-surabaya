@@ -190,14 +190,14 @@ $(document).ready(function() {
             }
             r.data.forEach(function(row) {
                 $tbody.append(
-                    '<tr data-guid="' + row.guid_oto + '">' +
-                        '<td>' + row.no + '</td>' +
-                        '<td class="text-start">' + row.perihal + '</td>' +
-                        '<td>' + row.personil + '</td>' +
-                        '<td>' + row.jabatan + '</td>' +
+                    '<tr data-guid="' + escapeHtml(row.guid_oto) + '">' +
+                        '<td>' + escapeHtml(row.no) + '</td>' +
+                        '<td class="text-start">' + escapeHtml(row.perihal) + '</td>' +
+                        '<td>' + escapeHtml(row.personil) + '</td>' +
+                        '<td>' + escapeHtml(row.jabatan) + '</td>' +
                         '<td>' +
                             '<input type="text" class="form-control form-control-sm keterangan-input" ' +
-                                'value="' + (row.keterangan === '-' ? '' : row.keterangan) + '" placeholder="Keterangan...">' +
+                                'value="' + escapeHtml(row.keterangan === '-' ? '' : row.keterangan) + '" placeholder="Keterangan...">' +
                         '</td>' +
                         '<td>' +
                             '<button class="btn btn-sm btn-approve btn-act" data-act="3" title="Approve">' +
@@ -252,8 +252,8 @@ $(document).ready(function() {
                 $f1.empty().append('<option value="">- Pilih Field -</option>');
                 $f2.empty().append('<option value="">- Pilih Field -</option>');
                 r.data.forEach(function(f) {
-                    $f1.append('<option value="' + f.field_id + '">' + f.field_name + '</option>');
-                    $f2.append('<option value="' + f.field_id + '">' + f.field_name + '</option>');
+                    $f1.append('<option value="' + escapeHtml(f.field_id) + '">' + escapeHtml(f.field_name) + '</option>');
+                    $f2.append('<option value="' + escapeHtml(f.field_id) + '">' + escapeHtml(f.field_name) + '</option>');
                 });
             }
         });
@@ -279,16 +279,16 @@ $(document).ready(function() {
                 const badgeClass = row.act === 3 ? 'bg-success' : (row.act === 0 ? 'bg-danger' : 'bg-secondary');
                 const btnUndo = row.is_locked
                     ? '<span class="text-muted small">Terkunci (Kakansar sudah memutuskan)</span>'
-                    : '<button class="btn btn-sm btn-outline-secondary btn-undo" data-guid="' + row.guid_oto + '" title="Batalkan keputusan"><i class="bi bi-arrow-counterclockwise"></i> Undo</button>';
+                    : '<button class="btn btn-sm btn-outline-secondary btn-undo" data-guid="' + escapeHtml(row.guid_oto) + '" title="Batalkan keputusan"><i class="bi bi-arrow-counterclockwise"></i> Undo</button>';
 
                 $tbody.append(
                     '<tr>' +
-                        '<td>' + row.no + '</td>' +
-                        '<td class="text-start">' + row.perihal + '</td>' +
-                        '<td>' + row.personil + '</td>' +
-                        '<td>' + row.jabatan + '</td>' +
-                        '<td>' + row.keterangan + '</td>' +
-                        '<td><span class="badge ' + badgeClass + '">' + row.act_text + '</span></td>' +
+                        '<td>' + escapeHtml(row.no) + '</td>' +
+                        '<td class="text-start">' + escapeHtml(row.perihal) + '</td>' +
+                        '<td>' + escapeHtml(row.personil) + '</td>' +
+                        '<td>' + escapeHtml(row.jabatan) + '</td>' +
+                        '<td>' + escapeHtml(row.keterangan) + '</td>' +
+                        '<td><span class="badge ' + badgeClass + '">' + escapeHtml(row.act_text) + '</span></td>' +
                         '<td>' + btnUndo + '</td>' +
                     '</tr>'
                 );

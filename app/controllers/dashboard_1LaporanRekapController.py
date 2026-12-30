@@ -10,6 +10,16 @@ from openpyxl.utils import get_column_letter
 from sqlalchemy.orm import joinedload
 
 from app import db
+from app.utils.security import sanitize_excel_cell
+
+
+def _sanitize_workbook(wb):
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str):
+                    cell.value = sanitize_excel_cell(cell.value)
+
 from app.models.absensi import Absensi, KetidakhadiranDinas, Lembur, LogFingerMentah
 from app.models.master_absensi import AturanPotongan, Kalender, MasterTunjangan
 from app.models.organisasi import MasterGolongan, MasterTunkinClass, Pegawai, UnitKerja
@@ -231,6 +241,7 @@ def export_rekap_daftar_lembur_umum():
         row += 2
 
     buf = BytesIO()
+    _sanitize_workbook(wb)
     wb.save(buf)
     buf.seek(0)
     return send_file(
@@ -323,6 +334,7 @@ def export_detail_jam_lembur_umum():
         row += 1
 
     buf = BytesIO()
+    _sanitize_workbook(wb)
     wb.save(buf)
     buf.seek(0)
     return send_file(
@@ -454,6 +466,7 @@ def export_rekap_absensi_all():
     ws.cell(row=row + 5, column=32, value=f"2. {petugas2}")
 
     buf = BytesIO()
+    _sanitize_workbook(wb)
     wb.save(buf)
     buf.seek(0)
     return send_file(
@@ -606,6 +619,7 @@ def export_rekap_absensi_individu():
         row += 1
 
     buf = BytesIO()
+    _sanitize_workbook(wb)
     wb.save(buf)
     buf.seek(0)
     return send_file(
@@ -706,6 +720,7 @@ def export_rekap_absensi_log_finger():
         row += 1
 
     buf = BytesIO()
+    _sanitize_workbook(wb)
     wb.save(buf)
     buf.seek(0)
     return send_file(
@@ -856,6 +871,7 @@ def export_rekap_clock_exception():
         row += 1
 
     buf = BytesIO()
+    _sanitize_workbook(wb)
     wb.save(buf)
     buf.seek(0)
     return send_file(
@@ -949,6 +965,7 @@ def export_rekap_ketidakhadiran_pegawai():
         ws.cell(row=5 + i, column=6, value=f"({kat}) {dl.keterangan or ''}").alignment = Alignment(vertical='top', wrap_text=True)
 
     buf = BytesIO()
+    _sanitize_workbook(wb)
     wb.save(buf)
     buf.seek(0)
     return send_file(
@@ -1102,6 +1119,7 @@ def export_rekap_pelanggaran_disiplin():
         ws.cell(row=6 + i, column=10, value=r['tot_menit'])
 
     buf = BytesIO()
+    _sanitize_workbook(wb)
     wb.save(buf)
     buf.seek(0)
     return send_file(
@@ -1326,6 +1344,7 @@ def export_rekap_uang_makan():
     ws.cell(row=row, column=13, value=staf_kepegawaian).font = Font(underline='single')
 
     buf = BytesIO()
+    _sanitize_workbook(wb)
     wb.save(buf)
     buf.seek(0)
     return send_file(
@@ -1506,6 +1525,7 @@ def export_rekap_tunjangan_kinerja():
     ws.cell(row=last_row, column=12, value=grand_total).number_format = '#,##0.00'
 
     buf = BytesIO()
+    _sanitize_workbook(wb)
     wb.save(buf)
     buf.seek(0)
     return send_file(

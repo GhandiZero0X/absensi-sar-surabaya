@@ -171,8 +171,7 @@ def _get_data_pelanggaran(tahun=None):
 
         return data
     except Exception:
-        import traceback
-        traceback.print_exc()
+        current_app.logger.exception('Terjadi kesalahan pada dashboard_1HomeController')
         return []
 
 
@@ -246,8 +245,7 @@ def _get_data_pensiun(tahun=None, batas_usia_minimal=57):
             row['no'] = i
         return data
     except Exception:
-        import traceback
-        traceback.print_exc()
+        current_app.logger.exception('Terjadi kesalahan pada dashboard_1HomeController')
         return []
 
 
@@ -306,8 +304,7 @@ def _get_data_pangkat(tahun=None):
             row['no'] = i
         return data
     except Exception:
-        import traceback
-        traceback.print_exc()
+        current_app.logger.exception('Terjadi kesalahan pada dashboard_1HomeController')
         return []
 
 
@@ -392,8 +389,7 @@ def _get_data_kgb(tahun=None, siklus_tahun=2):
             row['no'] = i
         return data
     except Exception:
-        import traceback
-        traceback.print_exc()
+        current_app.logger.exception('Terjadi kesalahan pada dashboard_1HomeController')
         return []
 
 

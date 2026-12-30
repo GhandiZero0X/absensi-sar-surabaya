@@ -204,21 +204,21 @@
                             html += `
                                 <tr>
                                     <td>${no}</td>
-                                    <td>${row.periode}</td>
-                                    <td>${row.shift}</td>
-                                    <td>${row.no_urut}</td>
+                                    <td>${escapeHtml(row.periode)}</td>
+                                    <td>${escapeHtml(row.shift)}</td>
+                                    <td>${escapeHtml(row.no_urut)}</td>
                                     <td class="text-start"><strong>${escapeHtml(row.nama_tim)}</strong></td>
                                     <td>${escapeHtml(row.unit_kerja)}</td>
                                     <td class="text-start">${escapeHtml(ang.nama)}<br><small class="text-muted">${escapeHtml(ang.nip)}</small></td>
                                     <td>${escapeHtml(ang.fungsional)}</td>
                                     <td>
-                                        <button class="btn btn-sm btn-outline-primary" onclick="editData('${row.guid_tim}')" title="Edit">
+                                        <button class="btn btn-sm btn-outline-primary btn-edit-tim" data-guid="${escapeHtml(row.guid_tim)}" title="Edit">
                                             <i class="bi bi-pencil"></i>
                                         </button>
                                     </td>
                                     <td class="text-start">
                                         <small>${escapeHtml(row.update_by)}</small><br>
-                                        <small class="text-muted">${row.update_date}</small>
+                                        <small class="text-muted">${escapeHtml(row.update_date)}</small>
                                     </td>
                                 </tr>
                             `;
@@ -226,6 +226,11 @@
                     });
                     
                     tableBody.innerHTML = html;
+                    tableBody.querySelectorAll('.btn-edit-tim').forEach(btn => {
+                        btn.addEventListener('click', function () {
+                            editData(this.dataset.guid);
+                        });
+                    });
                 })
                 .catch(err => {
                     console.error('Error:', err);

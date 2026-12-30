@@ -333,9 +333,9 @@
                             <td>${escapeHtml(row.status_peg)}</td>
                             <td>
                                 ${escapeHtml(row.jabatan)}<br>
-                                <small class="text-muted">TMT: ${row.tmt_jabatan}</small>
+                                <small class="text-muted">TMT: ${escapeHtml(row.tmt_jabatan)}</small>
                             </td>
-                            <td>${row.class_id}</td>
+                            <td>${escapeHtml(row.class_id)}</td>
                             <td class="text-end">${formatRupiah(row.tunjangan)}</td>
                             <td class="text-end">${row.persen_pot}%</td>
                             <td class="text-end">${formatRupiah(row.nilai_pot)}</td>

@@ -1,12 +1,14 @@
 # app/__init__.py
 import click
-from flask import Flask
+from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
+from flask_wtf.csrf import CSRFProtect, CSRFError
 from config import Config
 
 db = SQLAlchemy()
 migrate = Migrate()
+csrf = CSRFProtect()
 
 # Import semua model di level module agar SQLAlchemy & Alembic mendeteksi seluruh tabel
 import app.models  # noqa: E402, F401
@@ -59,6 +61,20 @@ def create_app():
 
     db.init_app(app)
     migrate.init_app(app, db)
+    csrf.init_app(app)
+
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(error):
+        wants_json = (
+            request.path.startswith('/api/')
+            or request.is_json
+            or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+            or request.method in ('POST', 'PUT', 'PATCH', 'DELETE')
+        )
+        msg = 'Token CSRF tidak valid atau telah kedaluwarsa. Muat ulang halaman lalu coba kembali.'
+        if wants_json:
+            return jsonify({'success': False, 'error': msg, 'message': msg}), 400
+        return msg, 400
 
     from app.routes.routes import main
     app.register_blueprint(main)

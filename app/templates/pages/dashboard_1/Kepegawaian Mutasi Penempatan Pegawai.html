@@ -215,8 +215,8 @@ $(document).ready(function() {
                 const $dd = $('#pegawaiDropdown').empty();
                 if (r.data && r.data.length) {
                     r.data.forEach(function(p) {
-                        $dd.append(`<a class="dropdown-item pegawai-item" href="#" data-nip="${p.nip}" data-nama="${p.nama}">
-                            <strong>${p.nama}</strong> <small class="text-muted">(${p.nip})</small></a>`);
+                        $dd.append(`<a class="dropdown-item pegawai-item" href="#" data-nip="${escapeHtml(p.nip)}" data-nama="${escapeHtml(p.nama)}">
+                            <strong>${escapeHtml(p.nama)}</strong> <small class="text-muted">(${p.nip})</small></a>`);
                     });
                     $dd.show();
                 } else {
@@ -275,7 +275,7 @@ $(document).ready(function() {
             $tbody.append(`<tr>
                 <td>${i+1}</td>
                 <td>${nipDisplay}</td>
-                <td class="text-start">${p.nama}</td>
+                <td class="text-start">${escapeHtml(p.nama)}</td>
                 <td><button class="btn btn-sm btn-outline-danger btn-del" data-idx="${i}" type="button"><i class="bi bi-x-circle"></i></button></td>
             </tr>`);
         });

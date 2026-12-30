@@ -101,7 +101,7 @@ $(document).ready(function() {
     $.get('/api/update-pendukung/filter-fields', function(r) {
         if (r.success) {
             r.data.forEach(function(f) {
-                $('#filterField').append(`<option value="${f.field_id}">${f.field_name}</option>`);
+                $('#filterField').append(`<option value="${escapeHtml(f.field_id)}">${escapeHtml(f.field_name)}</option>`);
             });
         }
     });
@@ -146,19 +146,19 @@ $(document).ready(function() {
                     $tbody.append(`
                         <tr>
                             <td>${d.no}</td>
-                            <td>${d.tgl_kerja}</td>
+                            <td>${escapeHtml(d.tgl_kerja)}</td>
                             <td><input type="checkbox" class="cb-pendukung" ${checked}></td>
-                            <td>${d.tingkat}</td>
-                            <td>${d.nip}</td>
-                            <td class="text-start">${d.nama}</td>
-                            <td><input type="text" class="form-control form-control-sm txt-ket" value="${d.keterangan || ''}" style="width:100%;"></td>
+                            <td>${escapeHtml(d.tingkat)}</td>
+                            <td>${escapeHtml(d.nip)}</td>
+                            <td class="text-start">${escapeHtml(d.nama)}</td>
+                            <td><input type="text" class="form-control form-control-sm txt-ket" value="${escapeHtml(d.keterangan || '')}" style="width:100%;"></td>
                         </tr>
                     `);
                     // Simpan data tersembunyi
                     $tbody.find('tr:last').append(`
-                        <input type="hidden" class="hd-transaksi" value="${d.transaksi}">
-                        <input type="hidden" class="hd-transac" value="${d.transac}">
-                        <input type="hidden" class="hd-transaksi-id" value="${d.transaksi_id_from}">
+                        <input type="hidden" class="hd-transaksi" value="${escapeHtml(d.transaksi)}">
+                        <input type="hidden" class="hd-transac" value="${escapeHtml(d.transac)}">
+                        <input type="hidden" class="hd-transaksi-id" value="${escapeHtml(d.transaksi_id_from)}">
                     `);
                 });
                 showAlert('info', `Ditemukan ${r.total} data`);

@@ -59,10 +59,10 @@
                             <div class="col-12 d-md-flex align-items-center">
                                 <div class="col-md-1"></div>
                                 <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">
-                                    Password <span class="text-danger">*</span>
+                                    Password SMTP
                                 </label>
                                 <div class="col-md-7">
-                                    <input type="password" class="form-control-sm border w-100" id="passSend" required>
+                                    <input type="password" class="form-control-sm border w-100" id="passSend" disabled placeholder="Dikelola melalui file .env (SMTP_PASSWORD)">
                                 </div>
                             </div>
 
@@ -126,7 +126,7 @@ $(document).ready(function() {
             if (response.success) {
                 const data = response.data;
                 $('#emailSend').val(data.email_send);
-                $('#passSend').val(data.pass_send);
+                $('#passSend').val('').attr('placeholder', data.smtp_password_configured ? 'Terkonfigurasi di .env (SMTP_PASSWORD)' : 'Belum diset di .env (SMTP_PASSWORD)');
                 $('#smtpSend').val(data.smtp_send);
                 $('#portSend').val(data.port_send);
                 
@@ -147,21 +147,15 @@ $(document).ready(function() {
     // Fungsi simpan (seperti BtnSave_Click)
     function saveEmailConfig() {
         const email = $('#emailSend').val().trim();
-        const password = $('#passSend').val().trim();
-        
-        // Validasi (Email atau Password Kosong)
+
+        // Validasi (Email Kosong)
         if (!email) {
             showAlert('error', 'Email tidak boleh kosong');
             return;
         }
-        if (!password) {
-            showAlert('error', 'Password tidak boleh kosong');
-            return;
-        }
-        
+
         const data = {
             email_send: email,
-            pass_send: password,
             smtp_send: $('#smtpSend').val().trim(),
             port_send: $('#portSend').val().trim()
         };

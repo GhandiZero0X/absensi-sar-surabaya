@@ -5,6 +5,7 @@ from flask import render_template, request, jsonify, session, current_app, url_f
 from werkzeug.utils import secure_filename
 from app import db
 from app.models.konten import MediaInformasi
+from app.utils.security import get_current_actor, safe_error_response, validate_image_upload
 
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
 SLIDE_UPLOAD_SUBFOLDER = 'static_home/img/slides'
@@ -66,15 +67,15 @@ def save_media_informasi():
         is_aktif=(is_aktif_raw == 'Y'),
         pic=session.get('nama'),
         alamat='-',
-        created_by=session.get('nip'),
+        created_by=get_current_actor(),
     )
 
     try:
         db.session.add(media)
         db.session.commit()
-    except Exception:
+    except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'message': 'Gagal menyimpan pengumuman.'}), 500
+        return safe_error_response('Gagal menyimpan pengumuman.', 500, exc=e, key='message')
 
     return jsonify({'success': True, 'message': 'Pengumuman berhasil disimpan.', 'data': _serialize_media(media)})
 
@@ -84,10 +85,9 @@ def save_media_informasi_slide():
         return jsonify({'success': False, 'message': 'File wajib diupload.'}), 400
 
     file = request.files['file']
-    if not file.filename:
-        return jsonify({'success': False, 'message': 'File belum dipilih.'}), 400
-    if not _allowed_file(file.filename):
-        return jsonify({'success': False, 'message': 'File harus berformat jpg, jpeg, png, atau webp.'}), 400
+    is_valid, ext, error_msg = validate_image_upload(file, ALLOWED_EXTENSIONS)
+    if not is_valid:
+        return jsonify({'success': False, 'message': error_msg}), 400
 
     tgl_mulai = request.form.get('tgl_mulai')
     tgl_akhir = request.form.get('tgl_akhir')
@@ -101,8 +101,11 @@ def save_media_informasi_slide():
     except ValueError:
         return jsonify({'success': False, 'message': 'Format tanggal tidak valid.'}), 400
 
-    ext = file.filename.rsplit('.', 1)[1].lower()
-    original_filename = secure_filename(file.filename) or f'slide.{ext}'
+    cleaned_name = secure_filename(file.filename or '')
+    if not cleaned_name or '.' not in cleaned_name:
+        original_filename = f'slide.{ext}'
+    else:
+        original_filename = cleaned_name
     unique_filename = f'{uuid.uuid4().hex}.{ext}'
 
     upload_dir = os.path.join(current_app.static_folder, SLIDE_UPLOAD_SUBFOLDER)
@@ -111,8 +114,8 @@ def save_media_informasi_slide():
 
     try:
         file.save(file_path)
-    except Exception:
-        return jsonify({'success': False, 'message': 'Gagal menyimpan file.'}), 500
+    except Exception as e:
+        return safe_error_response('Gagal menyimpan file.', 500, exc=e, key='message')
 
     relative_path = f'{SLIDE_UPLOAD_SUBFOLDER}/{unique_filename}'
     media = MediaInformasi(
@@ -124,17 +127,17 @@ def save_media_informasi_slide():
         is_aktif=(is_aktif_raw == 'Y'),
         pic=session.get('nama'),
         alamat=relative_path,
-        created_by=session.get('nip'),
+        created_by=get_current_actor(),
     )
 
     try:
         db.session.add(media)
         db.session.commit()
-    except Exception:
+    except Exception as e:
         db.session.rollback()
         if os.path.exists(file_path):
             os.remove(file_path)
-        return jsonify({'success': False, 'message': 'Gagal menyimpan metadata slide.'}), 500
+        return safe_error_response('Gagal menyimpan metadata slide.', 500, exc=e, key='message')
 
     return jsonify({'success': True, 'message': 'Slide berhasil diupload.', 'data': _serialize_media(media)})
 

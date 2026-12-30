@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Basarnas Surabaya | Home</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="keywords" content="Basarnas, Basarnas Surabaya, Portal Internal, Kepegawaian, Operasional SAR">
@@ -491,6 +492,7 @@
     <script src="{{ url_for('static', filename='static_home/lib/lightbox/js/lightbox.min.js') }}"></script>
 
     <!-- Template Javascript -->
+    <script src="{{ url_for('static', filename='js/security.js') }}"></script>
     <script src="{{ url_for('static', filename='static_home/js/main.js') }}"></script>
 
     <script>
@@ -580,6 +582,11 @@
                         return;
                     }
 
+                    if (result.csrf_token) {
+                        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                        if (csrfMeta) csrfMeta.setAttribute('content', result.csrf_token);
+                    }
+
                     alert(`Selamat datang, ${result.data.nama}!`);
 
                     const loginModal = bootstrap.Modal.getInstance(document.getElementById('loginModal'));
@@ -601,13 +608,13 @@
 
             const profileToggle = document.querySelector('.profile-toggle');
             if (profileToggle) {
-                profileToggle.innerHTML = `<span class="text-white">${nama}</span>`;
+                profileToggle.innerHTML = `<span class="text-white">${escapeHtml(nama)}</span>`;
             }
 
             const dropdownMenu = document.querySelector('.profile-toggle + .dropdown-menu');
             if (dropdownMenu) {
                 dropdownMenu.innerHTML = `
-                    <a class="dropdown-item" href="/profile"><i class="bi bi-person"></i> Profil</a>
+                    <a class="dropdown-item" href="/kinerja/profile"><i class="bi bi-person"></i> Profil</a>
                     <a class="dropdown-item" href="#" id="logoutBtn"><i class="bi bi-box-arrow-right"></i> Logout</a>
                 `;
 
@@ -795,13 +802,13 @@
                 const result = await response.json();
 
                 if (!result.success) {
-                    container.innerHTML = `<div class="alert alert-warning">${result.message}</div>`;
+                    container.innerHTML = `<div class="alert alert-warning">${escapeHtml(result.message)}</div>`;
                     return;
                 }
 
                 let html = `
                     <div class="mb-3 p-2 bg-light rounded">
-                        <strong>Periode:</strong> ${tanggal} &nbsp; | &nbsp; <strong>Shift:</strong> ${shift}
+                        <strong>Periode:</strong> ${escapeHtml(tanggal)} &nbsp; | &nbsp; <strong>Shift:</strong> ${escapeHtml(shift)}
                     </div>
                 `;
 

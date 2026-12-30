@@ -1,10 +1,14 @@
+import os
+import secrets
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 from flask import render_template, request, jsonify, session
 from sqlalchemy.orm import joinedload
+from werkzeug.security import generate_password_hash
 
 from app import db
 from app.models.absensi import Absensi, KetidakhadiranDinas, Sprin
+from app.models.auth import Role, User, UserRole
 from app.models.konten import AppSetting
 from app.models.master_absensi import AturanPotongan, Kalender
 from app.models.organisasi import (
@@ -15,10 +19,11 @@ from app.models.organisasi import (
     RiwayatKepegawaian,
     UnitKerja,
 )
+from app.utils.security import get_current_actor, safe_error_response
 
 
 def _actor():
-    return session.get('user_nip') or session.get('username') or 'admin'
+    return get_current_actor()
 
 
 def _safe_int(value, default=None):
@@ -161,7 +166,7 @@ def api_pegawai_cari():
 
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_pegawai_get_filter_fields():
@@ -249,7 +254,7 @@ def api_dinas_luar_cari():
 
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'error': str(e), 'data': [], 'success': False})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_dinas_luar_get_filter_fields():
@@ -307,7 +312,7 @@ def api_pegawai_get():
 
         return jsonify({'success': True, 'data': _pegawai_to_form_dict(pegawai)})
     except Exception as e:
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_pegawai_save():
@@ -362,13 +367,31 @@ def api_pegawai_save():
         pegawai.tgl_keluar = _safe_date(data.get('tgl_keluar')) if is_keluar else None
         pegawai.alasan_keluar = (data.get('alasan_keluar') or '').strip() if is_keluar else None
         pegawai.updated_by = _actor()
+        db.session.flush()
+
+        # Pastikan pegawai baru memiliki akun login dengan password hash (bukan plaintext)
+        if not is_update:
+            existing_user = User.query.filter_by(username=nip).first()
+            if not existing_user:
+                default_pw = os.getenv('DEFAULT_USER_PASSWORD') or secrets.token_urlsafe(12)
+                new_user = User(
+                    pegawai_id=pegawai.id,
+                    username=nip,
+                    password_hash=generate_password_hash(default_pw),
+                    is_active=not is_keluar,
+                )
+                db.session.add(new_user)
+                db.session.flush()
+                peg_role = Role.query.filter_by(kode_role='pegawai').first()
+                if peg_role:
+                    db.session.add(UserRole(user_id=new_user.id, role_id=peg_role.id, modul='KINERJA'))
 
         db.session.commit()
         msg = 'Data pegawai berhasil diupdate' if is_update else 'Data pegawai berhasil disimpan'
         return jsonify({'success': True, 'message': msg})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_pegawai_delete():
@@ -388,7 +411,7 @@ def api_pegawai_delete():
         return jsonify({'success': True, 'message': 'Data pegawai berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 # ==============================================================================
@@ -560,7 +583,7 @@ def api_dinas_luar_operasi_save():
         })
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_dinas_luar_operasi_save_peserta():
@@ -585,7 +608,7 @@ def api_dinas_luar_operasi_save_peserta():
         return jsonify({'success': True, 'message': f'{saved_count} peserta berhasil disimpan'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_dinas_luar_operasi_get():
@@ -638,7 +661,7 @@ def api_dinas_luar_operasi_get():
 
         return jsonify({'success': True, 'data': {'header': header, 'peserta': peserta}})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_dinas_luar_operasi_delete():
@@ -669,7 +692,7 @@ def api_dinas_luar_operasi_delete():
         return jsonify({'success': True, 'message': 'Data berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 # ==============================================================================
@@ -703,7 +726,7 @@ def api_dinas_luar_pelatihan_save_peserta():
         return jsonify({'success': True, 'message': f'{saved_count} peserta berhasil disimpan'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_dinas_luar_pelatihan_get():
@@ -752,7 +775,7 @@ def api_dinas_luar_pelatihan_get():
         ]
         return jsonify({'success': True, 'data': {'header': header, 'peserta': peserta}})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_dinas_luar_pelatihan_delete():
@@ -813,7 +836,7 @@ def api_sprin_header_save():
         })
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_dinas_luar_save_peserta():
@@ -837,7 +860,7 @@ def api_dinas_luar_save_peserta():
         return jsonify({'success': True, 'message': f'{saved_count} peserta berhasil disimpan'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_dinas_luar_save():
@@ -875,7 +898,7 @@ def api_dinas_luar_save():
         })
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_dinas_luar_get():
@@ -922,7 +945,7 @@ def api_dinas_luar_get():
         ]
         return jsonify({'success': True, 'data': {'header': header, 'peserta': peserta}})
     except Exception as e:
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_dinas_luar_delete():
@@ -947,7 +970,7 @@ def api_dinas_luar_delete():
         return jsonify({'success': True, 'message': 'Data berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 # ==============================================================================
@@ -1033,7 +1056,7 @@ def api_mutasi_save():
         })
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_mutasi_get():
@@ -1066,7 +1089,7 @@ def api_mutasi_get():
         peserta = [{'nip': peg.nip, 'nama': peg.nama} for _, peg in mutasi_list]
         return jsonify({'success': True, 'data': {'header': header, 'peserta': peserta}})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_mutasi_delete():
@@ -1084,7 +1107,7 @@ def api_mutasi_delete():
         return jsonify({'success': True, 'message': f'{deleted} data mutasi berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_mutasi_cari():
@@ -1121,14 +1144,14 @@ def api_mutasi_cari():
                 'tgl_sk': mut.tgl_berlaku.strftime('%d-%b-%Y') if mut.tgl_berlaku else '-',
                 'unit_kerja': unit.nama_unit if unit else '-',
                 'keterangan': mut.keterangan or '-',
-                'update_by': mut.created_by or 'admin',
+                'update_by': mut.created_by or '-',
                 'update_date': mut.updated_at.strftime('%d-%b-%Y') if mut.updated_at else '-',
             }
             for i, (mut, peg, unit) in enumerate(results, 1)
         ]
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_mutasi_get_filter_fields():
@@ -1247,7 +1270,7 @@ def api_cuti_save():
         })
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_cuti_get():
@@ -1280,7 +1303,7 @@ def api_cuti_get():
         }
         return jsonify({'success': True, 'data': result})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_cuti_delete():
@@ -1300,7 +1323,7 @@ def api_cuti_delete():
         return jsonify({'success': True, 'message': 'Data Cuti berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_cuti_cari():
@@ -1346,7 +1369,7 @@ def api_cuti_cari():
                 'keterangan': kd.keterangan or '-',
                 'jenis_cuti': pot.nama_potongan if pot else (kd.sub_jenis or '-'),
                 'update_by': (
-                    f"{kd.updated_by or 'admin'} - {kd.updated_at.strftime('%d-%b-%Y')}"
+                    f"{kd.updated_by or '-'} - {kd.updated_at.strftime('%d-%b-%Y')}"
                     if kd.updated_at
                     else '-'
                 ),
@@ -1355,7 +1378,7 @@ def api_cuti_cari():
         ]
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_cuti_get_jenis():
@@ -1372,7 +1395,7 @@ def api_cuti_get_jenis():
         ]
         return jsonify({'success': True, 'data': data})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_cuti_get_filter_fields():
@@ -1539,7 +1562,7 @@ def api_update_pendukung_search():
         ]
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_update_pendukung_save():
@@ -1609,7 +1632,7 @@ def api_update_pendukung_save():
         return jsonify({'success': True, 'message': f'{saved_count} data berhasil diupdate'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_update_pendukung_get_tingkatan():
@@ -1618,7 +1641,7 @@ def api_update_pendukung_get_tingkatan():
         rows = db.session.query(AturanPotongan.tingkat).distinct().order_by(AturanPotongan.tingkat).all()
         return jsonify({'success': True, 'data': [r[0] for r in rows if r[0]]})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_update_pendukung_get_filter_fields():

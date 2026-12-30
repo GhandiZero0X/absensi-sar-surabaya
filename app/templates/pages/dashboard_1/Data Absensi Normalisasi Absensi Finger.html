@@ -336,13 +336,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 tbodyFinger.innerHTML = res.data.map(r => `
                     <tr>
                         <td>${r.no}</td>
-                        <td>${r.nip || '-'}</td>
-                        <td>${r.nama || '-'}</td>
-                        <td>${r.gol || '-'}</td>
-                        <td>${r.unit_kerja || '-'}</td>
-                        <td>${r.waktu || '-'}</td>
-                        <td><span class="badge ${r.status === 'IN' ? 'bg-success' : 'bg-warning text-dark'}">${r.status || '-'}</span></td>
-                        <td>${r.transaksi || '-'}</td>
+                        <td>${escapeHtml(r.nip || '-')}</td>
+                        <td>${escapeHtml(r.nama || '-')}</td>
+                        <td>${escapeHtml(r.gol || '-')}</td>
+                        <td>${escapeHtml(r.unit_kerja || '-')}</td>
+                        <td>${escapeHtml(r.waktu || '-')}</td>
+                        <td><span class="badge ${r.status === 'IN' ? 'bg-success' : 'bg-warning text-dark'}">${escapeHtml(r.status || '-')}</span></td>
+                        <td>${escapeHtml(r.transaksi || '-')}</td>
                     </tr>
                 `).join('');
             })
@@ -363,17 +363,17 @@ document.addEventListener('DOMContentLoaded', function () {
         tbodyNormalisasi.innerHTML = rows.map(r => `
             <tr>
                 <td>${r.no}</td>
-                <td>${r.nip || '-'}</td>
-                <td>${r.nama || '-'}</td>
-                <td>${r.tgl_kerja || '-'}</td>
+                <td>${escapeHtml(r.nip || '-')}</td>
+                <td>${escapeHtml(r.nama || '-')}</td>
+                <td>${escapeHtml(r.tgl_kerja || '-')}</td>
                 <td>1</td>
-                <td>${r.tgl_kerja || '-'}</td>
-                <td>${r.hari || '-'} / ${r.is_libur || ''}</td>
+                <td>${escapeHtml(r.tgl_kerja || '-')}</td>
+                <td>${escapeHtml(r.hari || '-')} / ${escapeHtml(r.is_libur || '')}</td>
                 <td>-</td>
-                <td>${r.jam_baku_in || '-'}</td>
-                <td>${r.jam_baku_out || '-'}</td>
-                <td class="${r.is_valid_in ? '' : 'text-danger'}">${r.jam_in || '-'}</td>
-                <td class="${r.is_valid_out ? '' : 'text-danger'}">${r.jam_out || '-'}</td>
+                <td>${escapeHtml(r.jam_baku_in || '-')}</td>
+                <td>${escapeHtml(r.jam_baku_out || '-')}</td>
+                <td class="${r.is_valid_in ? '' : 'text-danger'}">${escapeHtml(r.jam_in || '-')}</td>
+                <td class="${r.is_valid_out ? '' : 'text-danger'}">${escapeHtml(r.jam_out || '-')}</td>
                 <td>${r.awal_tlm ?? '-'}</td>
                 <td>${r.total_tlm ?? '-'}</td>
                 <td>${r.tingkat_tlm ?? '-'}</td>
@@ -445,14 +445,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 tbodyExport.innerHTML = res.data.map(r => `
                     <tr>
                         <td>${r.no}</td>
-                        <td>${r.nama || '-'}</td>
-                        <td>${r.finger_id || '-'}</td>
-                        <td>${r.tgl_kerja || '-'}</td>
-                        <td>${r.hari || '-'}</td>
-                        <td>${r.jam_baku_in || '-'}</td>
-                        <td>${r.jam_baku_out || '-'}</td>
-                        <td>${r.jam_in || '-'}</td>
-                        <td>${r.jam_out || '-'}</td>
+                        <td>${escapeHtml(r.nama || '-')}</td>
+                        <td>${escapeHtml(r.finger_id || '-')}</td>
+                        <td>${escapeHtml(r.tgl_kerja || '-')}</td>
+                        <td>${escapeHtml(r.hari || '-')}</td>
+                        <td>${escapeHtml(r.jam_baku_in || '-')}</td>
+                        <td>${escapeHtml(r.jam_baku_out || '-')}</td>
+                        <td>${escapeHtml(r.jam_in || '-')}</td>
+                        <td>${escapeHtml(r.jam_out || '-')}</td>
                         <td>${r.awal_tlm ?? '-'}</td>
                         <td>${r.total_tlm ?? '-'}</td>
                         <td>${r.tingkat_tlm ?? '-'}</td>

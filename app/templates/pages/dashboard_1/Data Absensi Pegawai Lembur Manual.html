@@ -306,7 +306,7 @@
                 <tr>
                     <td class="text-center"><input type="checkbox" class="check-item" id="check_${i}"></td>
                     <td class="text-center">${i+1}</td>
-                    <td class="ps-3">${peg.nama}<br><small class="text-muted">${peg.nip}</small></td>
+                    <td class="ps-3">${escapeHtml(peg.nama)}<br><small class="text-muted">${escapeHtml(peg.nip)}</small></td>
                     <td>
                         <input type="time" class="form-control form-control-sm jam-input" 
                             value="${peg.jam_in || ''}" 
@@ -319,7 +319,7 @@
                             data-index="${i}" data-type="ket_in" 
                             placeholder="Ket In" style="min-width:110px;">
                     </td>
-                    <td class="text-center"><small>${peg.jam_baku_in || ''}</small></td>
+                    <td class="text-center"><small>${escapeHtml(peg.jam_baku_in || '')}</small></td>
                     <td>
                         <input type="time" class="form-control form-control-sm jam-input" 
                             value="${peg.jam_out || ''}" 
@@ -332,7 +332,7 @@
                             data-index="${i}" data-type="ket_out" 
                             placeholder="Ket Out" style="min-width:110px;">
                     </td>
-                    <td class="text-center"><small>${peg.jam_baku_out || ''}</small></td>
+                    <td class="text-center"><small>${escapeHtml(peg.jam_baku_out || '')}</small></td>
                 </tr>`;
         });
         tbody.innerHTML = html;
@@ -373,9 +373,20 @@
                 .then(result => {
                     const div = document.getElementById('searchResults');
                     if (result.data?.length > 0) {
-                        div.innerHTML = result.data.map(p => 
-                            `<a href="#" class="list-group-item list-group-item-action py-1 px-2 small" onclick="event.preventDefault();addPegawai('${p.nip}','${p.nama}')">${p.nama} (${p.nip})</a>`
-                        ).join('');
+                        div.innerHTML = '';
+                        result.data.forEach(p => {
+                            const item = document.createElement('a');
+                            item.href = '#';
+                            item.className = 'list-group-item list-group-item-action py-1 px-2 small';
+                            item.dataset.nip = p.nip || '';
+                            item.dataset.nama = p.nama || '';
+                            item.textContent = `${p.nama || ''} (${p.nip || ''})`;
+                            item.addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                addPegawai(this.dataset.nip, this.dataset.nama);
+                            });
+                            div.appendChild(item);
+                        });
                         div.style.display = 'block';
                     } else {
                         div.style.display = 'none';

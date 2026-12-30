@@ -164,14 +164,14 @@ document.addEventListener('DOMContentLoaded', function () {
             tbody.innerHTML += `
                 <tr>
                     <td>${row.no}</td>
-                    <td>${row.jenis_tunjangan}</td>
-                    <td>${row.tgl_mulai}</td>
-                    <td>${row.nominal}</td>
+                    <td>${escapeHtml(row.jenis_tunjangan)}</td>
+                    <td>${escapeHtml(row.tgl_mulai)}</td>
+                    <td>${escapeHtml(row.nominal)}</td>
                     <td>${hariKerjaText}</td>
-                    <td>${row.shift}</td>
-                    <td>${row.fungsional}</td>
-                    <td>${row.no_surat}</td>
-                    <td>${row.updated}</td>
+                    <td>${escapeHtml(row.shift)}</td>
+                    <td>${escapeHtml(row.fungsional)}</td>
+                    <td>${escapeHtml(row.no_surat)}</td>
+                    <td>${escapeHtml(row.updated)}</td>
                 </tr>
             `;
         });

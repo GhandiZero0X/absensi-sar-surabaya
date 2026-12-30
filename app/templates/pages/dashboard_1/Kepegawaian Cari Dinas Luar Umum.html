@@ -144,7 +144,7 @@ $(document).ready(function() {
         $.get('/api/dinas-luar/filter-fields', function(response) {
             if (response.success) {
                 const options = response.data.map(f => 
-                    `<option value="${f.field_id}">${f.field_name}</option>`
+                    `<option value="${escapeHtml(f.field_id)}">${escapeHtml(f.field_name)}</option>`
                 ).join('');
                 $('#filterField1, #filterField2').append(options);
             }
@@ -191,11 +191,11 @@ $(document).ready(function() {
             $tbody.append(`
                 <tr>
                     <td>${item.no}</td>
-                    <td><a href="/kepegawaian/dinas-luar-umum?no_surat=${encodeURIComponent(item.no_surat)}" class="text-primary fw-bold">${item.no_surat}</a></td>
-                    <td><small>${item.tgl_sprin}</small></td>
-                    <td class="text-start"><small>${item.keterangan}</small></td>
-                    <td class="text-start">${item.penempatan}</td>
-                    <td><small>${item.update_by}</small></td>
+                    <td><a href="/kepegawaian/dinas-luar-umum?no_surat=${encodeURIComponent(item.no_surat)}" class="text-primary fw-bold">${escapeHtml(item.no_surat)}</a></td>
+                    <td><small>${escapeHtml(item.tgl_sprin)}</small></td>
+                    <td class="text-start"><small>${escapeHtml(item.keterangan)}</small></td>
+                    <td class="text-start">${escapeHtml(item.penempatan)}</td>
+                    <td><small>${escapeHtml(item.update_by)}</small></td>
                     <td><a href="/kepegawaian/dinas-luar-umum?no_surat=${encodeURIComponent(item.no_surat)}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil-square"></i></a></td>
                 </tr>
             `);

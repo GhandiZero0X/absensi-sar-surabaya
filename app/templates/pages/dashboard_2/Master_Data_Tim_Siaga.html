@@ -258,17 +258,27 @@
                     console.log('📋 Hasil search:', result);
                     
                     if (result.data && result.data.length > 0) {
-                        let html = '';
+                        searchResults.innerHTML = '';
                         result.data.forEach(p => {
-                            html += `
-                                <a href="#" class="list-group-item list-group-item-action py-2 px-3" 
-                                   onclick="event.preventDefault(); addAnggota('${p.nip}', '${p.nama}')"
-                                   style="cursor: pointer;">
-                                    <strong>${p.nama}</strong><br>
-                                    <small class="text-muted">${p.nip}</small>
-                                </a>`;
+                            const item = document.createElement('a');
+                            item.href = '#';
+                            item.className = 'list-group-item list-group-item-action py-2 px-3';
+                            item.style.cursor = 'pointer';
+                            item.dataset.nip = p.nip || '';
+                            item.dataset.nama = p.nama || '';
+                            const strong = document.createElement('strong');
+                            strong.textContent = p.nama || '';
+                            const br = document.createElement('br');
+                            const small = document.createElement('small');
+                            small.className = 'text-muted';
+                            small.textContent = p.nip || '';
+                            item.append(strong, br, small);
+                            item.addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                addAnggota(this.dataset.nip, this.dataset.nama);
+                            });
+                            searchResults.appendChild(item);
                         });
-                        searchResults.innerHTML = html;
                         searchResults.style.display = 'block';
                     } else {
                         searchResults.innerHTML = '<div class="list-group-item py-2 px-3 text-muted small">Tidak ditemukan</div>';
@@ -313,15 +323,20 @@
         }
         tbody.innerHTML = anggotaTable.map((a, i) => `
             <tr>
-                <td>${a.nip}</td>
-                <td>${a.nama}</td>
+                <td>${escapeHtml(a.nip)}</td>
+                <td>${escapeHtml(a.nama)}</td>
                 <td>
-                    <button class="btn btn-sm btn-outline-danger" onclick="hapusAnggota(${i})" title="Hapus">
+                    <button class="btn btn-sm btn-outline-danger btn-hapus-anggota" data-index="${i}" title="Hapus">
                         <i class="bi bi-trash"></i>
                     </button>
                 </td>
             </tr>
         `).join('');
+        tbody.querySelectorAll('.btn-hapus-anggota').forEach(btn => {
+            btn.addEventListener('click', function () {
+                hapusAnggota(Number(this.dataset.index));
+            });
+        });
     }
     
     function hapusAnggota(index) {
@@ -347,16 +362,26 @@
                     if (result.data.length === 1) {
                         addAnggota(result.data[0].nip, result.data[0].nama);
                     } else {
-                        let html = '';
+                        searchResults.innerHTML = '';
                         result.data.forEach(p => {
-                            html += `
-                                <a href="#" class="list-group-item list-group-item-action py-2 px-3" 
-                                   onclick="event.preventDefault(); addAnggota('${p.nip}', '${p.nama}')">
-                                    <strong>${p.nama}</strong><br>
-                                    <small class="text-muted">${p.nip}</small>
-                                </a>`;
+                            const item = document.createElement('a');
+                            item.href = '#';
+                            item.className = 'list-group-item list-group-item-action py-2 px-3';
+                            item.dataset.nip = p.nip || '';
+                            item.dataset.nama = p.nama || '';
+                            const strong = document.createElement('strong');
+                            strong.textContent = p.nama || '';
+                            const br = document.createElement('br');
+                            const small = document.createElement('small');
+                            small.className = 'text-muted';
+                            small.textContent = p.nip || '';
+                            item.append(strong, br, small);
+                            item.addEventListener('click', function (ev) {
+                                ev.preventDefault();
+                                addAnggota(this.dataset.nip, this.dataset.nama);
+                            });
+                            searchResults.appendChild(item);
                         });
-                        searchResults.innerHTML = html;
                         searchResults.style.display = 'block';
                     }
                 } else {

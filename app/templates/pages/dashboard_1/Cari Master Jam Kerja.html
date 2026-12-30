@@ -127,7 +127,7 @@ function loadJamKerjaList() {
             tbody.innerHTML = '';
 
             if (data.status !== 'success') {
-                tbody.innerHTML = `<tr><td colspan="8" style="padding:20px;">${data.message || 'Terjadi kesalahan'}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" style="padding:20px;">${escapeHtml(data.message || 'Terjadi kesalahan')}</td></tr>`;
                 return;
             }
 
@@ -140,13 +140,13 @@ function loadJamKerjaList() {
                 tbody.insertAdjacentHTML('beforeend', `
                     <tr>
                         <td>${row.no}</td>
-                        <td>${row.tgl_mulai}</td>
-                        <td>${row.hari_kerja}</td>
-                        <td>${row.shift}</td>
-                        <td>${row.jam_masuk}</td>
-                        <td>${row.jam_pulang}</td>
-                        <td>${row.penggantian_tlm1}</td>
-                        <td>${row.updated}</td>
+                        <td>${escapeHtml(row.tgl_mulai)}</td>
+                        <td>${escapeHtml(row.hari_kerja)}</td>
+                        <td>${escapeHtml(row.shift)}</td>
+                        <td>${escapeHtml(row.jam_masuk)}</td>
+                        <td>${escapeHtml(row.jam_pulang)}</td>
+                        <td>${escapeHtml(row.penggantian_tlm1)}</td>
+                        <td>${escapeHtml(row.updated)}</td>
                     </tr>
                 `);
             });
