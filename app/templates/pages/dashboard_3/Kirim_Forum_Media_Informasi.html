@@ -1,206 +1,64 @@
-<!-- pages/dashboard_2/Kirim_Forum_Media_Informasi.html -->
+<!-- pages/dashboard_3/Kirim_Forum_Media_Informasi.html -->
 {% extends "layout/baseDashboard3.html" %}
-
-{% block title %}- Kirim Forum Media Informasi{% endblock %}
-
+{% block title %}- Forum Media Informasi{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Kirim</h5>
-            </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="Kirim_Forum_Media_Informasi.html">Forum Media Informasi</a></li>
-                <li class="breadcrumb-item">Edit</li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="main-content master-siaga">
-        <div class="container-fluid">
-            <div class="card mb-4 filter-card">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-send-fill me-2"></i>Forum Media Informasi
-                    </h6>
-                </div>
-
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Nama</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">NIP</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Telp</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Jabatan</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Diskripsi</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Upload (.jpg)</label>
-                            <div class="col-md-9">
-                                <div class="input-group">
-                                    <input type="file" class="form-control-sm border w-100" id="fileInput" accept=".jpg"
-                                        style="display: none;">
-                                    <button class="btn btn-outline-secondary px-4 py-2" type="button"
-                                        onclick="document.getElementById('fileInput').click();"
-                                        style="border-color: #ced4da; color: #333; background-color: #f8f9fa;">
-                                        Select
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <script>
-                            document.getElementById('fileInput').addEventListener('change', function () {
-                                var fileName = this.files[0] ? this.files[0].name : "";
-                                document.getElementById('fileName').value = fileName;
-                            });
-                        </script>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Tgl Mulai</label>
-                            <div class="col-md-2">
-                                <input type="month" class="form-control" style="height:38px;">
-                            </div>
-                            <div class="col-md-3 text-center">
-                                <label class="fw-bold mb-0">Tgl Akhir</label>
-                            </div>
-                            <div class="col-md-2">
-                                <input type="month" class="form-control" style="height:38px;">
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Is Aktif</label>
-                            <div class="col-md-7">
-                                <select class="form-select-sm border custom-select w-100">
-                                    <option value="">Pilih Is Aktif</option>
-                                    <option>Ya</option>
-                                    <option>Tidak</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex">
-                            <div class="col-md-3"></div>
-                            <div class="col-md-1">
-                                <button class="btn btn-primary w-100 py-2"><i
-                                        class="bi bi-send-fill me-2"></i>Send</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card mb-4 filter-card">
-                <div class="card-header-customm">
-                    <h6 class="mb-0">Cari Saran</h6>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div
-                            class="col-md-12 d-flex flex-column flex-md-row align-items-start align-items-md-center flex-wrap gap-2">
-                            <label class="filter-label-wide">Filter</label>
-
-                            <select class="form-select-sm border custom-select w-mobile-100">
-                                <option>- Pilih Field -</option>
-                            </select>
-
-                            <div class="input-group-custom w-mobile-100">
-                                <input type="text" class="form-control-sm border">
-                                <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                            </div>
-
-                            <span class="mx-md-2 fw-bold text-dan">Dan</span>
-
-                            <select class="form-select-sm border custom-select w-mobile-100">
-                                <option>- Pilih Field -</option>
-                            </select>
-
-                            <div class="input-group-custom w-mobile-100">
-                                <input type="text" class="form-control-sm border">
-                                <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                            </div>
-
-                            <button class="btn-refresh-custom ms-md-auto mt-2 mt-md-0 w-mobile-100">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
-                            </button>
-                        </div>
-
-                        <div class="table-responsive">
-                            <table class="table table-bordered align-middle text-center">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Edit</th>
-                                        <th>No</th>
-                                        <th>Diskripsi</th>
-                                        <th>Mulai</th>
-                                        <th>s.d</th>
-                                        <th>Image</th>
-                                        <th>No Aktif</th>
-                                        <th>Upload</th>
-                                        <th>Aktif</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td colspan="10" class="py-4 text-start">No records to display.</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Kirim</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Forum Media Informasi</li></ul></div></div>
+    <div class="main-content"><div class="container-fluid">
+        <div class="card shadow-sm border-0 mb-4" style="border-radius:10px;">
+            <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Kirim Postingan Forum Media Informasi</h6></div>
+            <div class="card-body">
+                <div id="alertForum"></div>
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label small fw-bold">Judul</label><input type="text" id="forumJudul" class="form-control form-control-sm" placeholder="Judul informasi..."></div>
+                    <div class="col-md-6"><label class="form-label small fw-bold">Lampiran Gambar (Opsional)</label><input type="file" id="forumFile" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp"></div>
+                    <div class="col-12"><label class="form-label small fw-bold">Deskripsi *</label><textarea id="forumDesc" class="form-control form-control-sm" rows="3" placeholder="Tulis informasi yang ingin dibagikan..."></textarea></div>
+                    <div class="col-12 text-end"><button type="button" id="btnSendForum" class="btn btn-sm btn-primary px-4">Kirim Postingan</button></div>
                 </div>
             </div>
         </div>
-    </div>
+        <div class="card shadow-sm border-0" style="border-radius:10px;">
+            <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Daftar Forum Media Informasi</h6></div>
+            <div class="card-body" id="forumListWrap"><p class="text-muted mb-0">Memuat data...</p></div>
+        </div>
+    </div></div>
 </div>
 {% endblock %}
-
 {% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const alertBox = document.getElementById('alertForum');
+    const wrap = document.getElementById('forumListWrap');
+    function showMsg(type, msg) { alertBox.innerHTML = `<div class="alert alert-${type} py-2">${escapeHtml(msg)}</div>`; }
 
+    async function load() {
+        const res = await fetch('/api/kinerja/forum/list');
+        const json = await res.json();
+        const rows = json.data || [];
+        if (!rows.length) { wrap.innerHTML = '<p class="text-muted mb-0">Belum ada postingan forum.</p>'; return; }
+        wrap.innerHTML = rows.map(r => `
+            <div class="border rounded p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <strong>${escapeHtml(r.judul)}</strong>
+                    <small class="text-muted">${escapeHtml(r.pic)} &bull; ${escapeHtml(r.tanggal)}</small>
+                </div>
+                <p class="mb-2">${escapeHtml(r.deskripsi)}</p>
+                ${r.gambar_url ? `<img src="${escapeHtml(r.gambar_url)}" alt="Lampiran" class="img-fluid rounded" style="max-height:220px;">` : ''}
+            </div>
+        `).join('');
+    }
+    document.getElementById('btnSendForum').addEventListener('click', async function () {
+        const fd = new FormData();
+        fd.append('judul', document.getElementById('forumJudul').value.trim());
+        fd.append('deskripsi', document.getElementById('forumDesc').value.trim());
+        const f = document.getElementById('forumFile');
+        if (f.files.length) fd.append('file', f.files[0]);
+        const res = await fetch('/api/kinerja/forum/save', { method: 'POST', body: fd });
+        const json = await res.json();
+        showMsg(json.success ? 'success' : 'danger', json.message || json.error || 'Gagal mengirim.');
+        if (json.success) { document.getElementById('forumJudul').value = ''; document.getElementById('forumDesc').value = ''; f.value = ''; load(); }
+    });
+    load();
+});
+</script>
 {% endblock %}

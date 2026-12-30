@@ -1,176 +1,58 @@
-<!-- pages/dashboard_2/Dashboard_Kinerja.html -->
+<!-- pages/dashboard_3/Dashboard_Kinerja.html -->
 {% extends "layout/baseDashboard3.html" %}
-
 {% block title %}- Dashboard Kinerja{% endblock %}
-
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Dashboard</h5>
-            </div>
+            <div class="page-header-title"><h5 class="m-b-10">Dashboard Kinerja</h5></div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="index.html">Dashboard Kinerja</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_kinerja') }}">Beranda Pribadi</a></li>
             </ul>
         </div>
-        <div class="page-header-right ms-auto">
-            <div class="page-header-right-items">
-                <div class="d-flex d-md-none">
-                    <a href="javascript:void(0)" class="page-header-right-close-toggle">
-                        <i class="feather-arrow-left me-2"></i>
-                        <span>Back</span>
-                    </a>
-                </div>
-            </div>
-            <div class="d-md-none d-flex align-items-center">
-                <a href="javascript:void(0)" class="page-header-right-open-toggle">
-                    <i class="feather-align-right fs-20"></i>
-                </a>
-            </div>
-        </div>
     </div>
-    <div class="main-content master-siaga">
+    <div class="main-content">
         <div class="container-fluid">
-            <div class="card mb-4">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-people me-2"></i>Dashboard Kinerja tahun 2026
-                    </h6>
+            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h5 class="fw-bold mb-1" id="dkNama">{{ pegawai.nama if pegawai else session.get('nama', 'Pengguna') }}</h5>
+                        <div class="text-muted small">
+                            NIP: <span id="dkNip">{{ pegawai.nip if pegawai else session.get('nip', '-') }}</span> &bull;
+                            Jabatan: <span id="dkJabatan">{{ pegawai.jabatan_ref.nama_jabatan if pegawai and pegawai.jabatan_ref else session.get('jabatan', '-') }}</span> &bull;
+                            Unit: <span id="dkUnit">{{ pegawai.unit_kerja.nama_unit if pegawai and pegawai.unit_kerja else '-' }}</span>
+                        </div>
+                        <div class="text-muted small">Atasan Langsung: <span id="dkAtasan">{{ (atasan.nama ~ ' (' ~ atasan.nip ~ ')') if atasan else '-' }}</span></div>
+                    </div>
+                    <img src="{{ url_for('static', filename='static_dashboard_3/assets/images/logo1.png') }}" alt="Logo SAR" style="height:48px;">
                 </div>
             </div>
 
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header p-0"
-                    style="background-color: #EB6831; border-top-left-radius: 12px; border-top-right-radius: 12px; min-height: 50px; display: flex; align-items: center;">
-                    <ul class="nav nav-tabs border-0 ps-2" id="skpTab" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active custom-tab-btn px-4 py-2 fw-bold text-dark"
-                                style="background-color: #f8f9fa; border: none; border-top-left-radius: 8px; border-top-right-radius: 8px;"
-                                id="history-tab" data-bs-toggle="tab" data-bs-target="#history-content" type="button"
-                                role="tab">Resume</button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link custom-tab-btn px-4 py-2 text-white"
-                                style="background-color: transparent; border: none;" id="pengajuan-tab"
-                                data-bs-toggle="tab" data-bs-target="#pengajuan-content" type="button"
-                                role="tab">Absensi Periode Bulan</button>
-                        </li>
-                    </ul>
+            <div class="row g-3 mb-4">
+                <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Kehadiran Bulan Ini</div><h3 class="fw-bold mb-0 text-primary" id="kpiHadir">0</h3></div></div>
+                <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Target SKP Tahun Ini</div><h3 class="fw-bold mb-0 text-success" id="kpiSkp">0</h3></div></div>
+                <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Buku Harian Disetujui</div><h3 class="fw-bold mb-0 text-info" id="kpiBh">0</h3></div></div>
+                <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Jadwal Piket Bulan Ini</div><h3 class="fw-bold mb-0 text-warning" id="kpiPiket">0</h3></div></div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <div class="card shadow-sm border-0" style="border-radius:10px;">
+                        <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Tren TLM &amp; PSW (15 Hari Terakhir)</h6></div>
+                        <div class="card-body"><div id="chartAbsensi" style="min-height:280px;"></div></div>
+                    </div>
                 </div>
-
-                <div class="card-body">
-                    <div class="tab-content" id="skpTabContent">
-
-                        <!-- TAB RESUME (ACTIVE) -->
-                        <div class="tab-pane fade show active" id="history-content" role="tabpanel">
-
-                            <!-- 1. QR Code Section -->
-                            <div class="card border rounded-3 mb-3 shadow-sm">
-                                <div class="card-body py-2">
-                                    <img src="assets/images/qr.png" alt="QR Code" width="100" height="100"
-                                        class="img-fluid">
-                                </div>
-                            </div>
-
-                            <!-- 2. Grafik Tahun 2026 -->
-                            <div class="card border rounded-3 mb-3 shadow-sm">
-                                <div class="card-body">
-                                    <h4 class="text-center mb-4">Tahun 2026</h4>
-                                    <div id="chartResume" class="d-flex justify-content-center"></div>
-                                </div>
-                            </div>
-
-                            <!-- 3. Tabel Detail Personal -->
-                            <div class="card border rounded-3 shadow-sm mb-4" style="overflow: hidden;">
-                                <!-- Bagian Header -->
-                                <div class="card-header px-4 py-3"
-                                    style="background-color: #EB6831; border-bottom: none;">
-                                    <h6 class="mb-0 fw-bold" style="color: #ffffff;">Detail Personal</h6>
-                                </div>
-
-                                <!-- Bagian Body & Tabel -->
-                                <div class="card-body p-4">
-                                    <div class="table-responsive">
-                                        <table class="table table-borderless align-middle mb-0" style="color: #374151;">
-                                            <!-- Header Tabel -->
-                                            <thead
-                                                style="border-bottom: 1px solid #E5E7EB; font-size: 12px; letter-spacing: 0.5px;"
-                                                class="text-uppercase text-dark">
-                                                <tr>
-                                                    <th class="py-3 px-3 fw-bold">No</th>
-                                                    <th class="py-3 px-3 fw-bold">Nama</th>
-                                                    <th class="py-3 px-3 fw-bold">Jabatan</th>
-                                                    <th class="py-3 px-3 fw-bold">Progress</th>
-                                                </tr>
-                                            </thead>
-
-                                            <!-- Isi Tabel -->
-                                            <tbody>
-                                                <tr style="border-bottom: 1px solid #F3F4F6;">
-                                                    <td class="py-4 px-3">1</td>
-                                                    <td class="py-4 px-3">NANANG SIGIT PH, S.IP, M.M.</td>
-                                                    <td class="py-4 px-3">Kepala Kantor Pencarian dan
-                                                        Pertolongan</td>
-                                                    <td class="py-4 px-3">Belum membuat</td>
-                                                </tr>
-                                                <tr style="border-bottom: 1px solid #F3F4F6;">
-                                                    <td class="py-4 px-3">2</td>
-                                                    <td class="py-4 px-3">I MADE OKA ASTAWA S.H., M.Si.</td>
-                                                    <td class="py-4 px-3">Kepala Kantor Pencarian dan
-                                                        Pertolongan Tipe B</td>
-                                                    <td class="py-4 px-3">Belum membuat</td>
-                                                </tr>
-                                                <tr style="border-bottom: 1px solid #F3F4F6;">
-                                                    <td class="py-4 px-3">3</td>
-                                                    <td class="py-4 px-3">MUHAMMAD ZAENAL ARIFIN, S.Pd., M.Si.
-                                                    </td>
-                                                    <td class="py-4 px-3">Kepala Subbagian Umum</td>
-                                                    <td class="py-4 px-3">Belum membuat</td>
-                                                </tr>
-                                                <tr style="border-bottom: 1px solid #F3F4F6;">
-                                                    <td class="py-4 px-3">4</td>
-                                                    <td class="py-4 px-3">DIDIT ARIE RISTANDY, SE</td>
-                                                    <td class="py-4 px-3">Kepala Seksi Operasi dan Siaga
-                                                        Pencarian dan Pertolongan</td>
-                                                    <td class="py-4 px-3">Belum membuat</td>
-                                                </tr>
-                                                <tr>
-                                                    <td class="py-4 px-3">5</td>
-                                                    <td class="py-4 px-3">WAHYU TRI AGUNG PRI HARTANTO, S.Sos.
-                                                    </td>
-                                                    <td class="py-4 px-3">Kepala Seksi Sumber Daya Pencarian dan
-                                                        Pertolongan</td>
-                                                    <td class="py-4 px-3">Belum membuat</td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
+                <div class="col-lg-5">
+                    <div class="card shadow-sm border-0" style="border-radius:10px;">
+                        <div class="card-header p-3 border-bottom d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-bold">Aktivitas Buku Harian Terbaru</h6>
+                            <a href="{{ url_for('main.view_aktifitasku_buku_harian') }}" class="btn btn-sm btn-outline-primary">Semua</a>
                         </div>
-
-                        <!-- TAB ABSENSI PERIODE BULAN -->
-                        <div class="tab-pane fade" id="pengajuan-content" role="tabpanel">
-                            <h6 class="mb-0 d-inline-flex align-items-center me-3">
-                                <i class="ti ti-speakerphone me-2"></i>
-                                Absensi Periode
-                            </h6>
-
-                            <input type="month" class="form-control form-control-sm d-inline-block align-middle"
-                                value="2026-02" style="width:170px; height:38px; font-size:14px;">
-
-                            <button class="btn btn-primary btn-sm mt-2 mt-md-0 d-inline-flex align-items-center"
-                                style="height:38px; border-radius: 6px;">
-                                <i class="bi bi-download me-2"></i> Cetak Absensi
-                            </button>
-
-                            <div class="card border rounded-3 shadow-sm mt-4">
-                                <div class="card-body">
-                                    <h2 class="text-center mb-3">Absensi</h2>
-                                    <div id="chartAbsensi"></div>
-                                </div>
-                            </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped mb-0">
+                                <thead class="table-light"><tr><th>Tanggal</th><th>Unsur</th><th>Kegiatan</th><th>Status</th></tr></thead>
+                                <tbody id="tbodyRecentAct"><tr><td colspan="4" class="text-center py-3 text-muted">Memuat data...</td></tr></tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -179,105 +61,47 @@
     </div>
 </div>
 {% endblock %}
-
 {% block script %}
 <script>
-    var options = {
-        chart: {
-            type: 'bar',
-            height: 420,
-            toolbar: {
-                show: false
-            }
-        },
+document.addEventListener('DOMContentLoaded', async function () {
+    try {
+        const res = await fetch('/api/kinerja/dashboard-summary');
+        const json = await res.json();
+        if (!json.success) return;
+        document.getElementById('kpiHadir').textContent = json.kpi.hadir_bulan;
+        document.getElementById('kpiSkp').textContent = json.kpi.skp_count;
+        document.getElementById('kpiBh').textContent = json.kpi.buku_harian_approved;
+        document.getElementById('kpiPiket').textContent = json.kpi.piket_bulan;
 
-        series: [
-            {
-                name: 'Cuti',
-                data: [0, 3, 5, 2, 1, 5, 0, 0, 6, 4, 3, 5, 5, 0, 0]
-            },
-            {
-                name: 'Ijin',
-                data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-            },
-            {
-                name: 'Dinas Luar',
-                data: [0, 25, 20, 25, 17, 14, 0, 0, 43, 9, 9, 9, 9, 0, 0]
-            },
-            {
-                name: 'Sakit',
-                data: [0, 4, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]
-            },
-            {
-                name: 'TA',
-                data: [0, 18, 18, 17, 11, 18, 0, 0, 16, 45, 27, 22, 24, 0, 0]
-            }
-        ],
-
-        colors: [
-            "#BDBDBD", // Cuti
-            "#E6A23C", // Ijin
-            "#1E22D8", // Dinas Luar
-            "#5C8D89", // Sakit
-            "#E74C3C"  // TA
-        ],
-
-        plotOptions: {
-            bar: {
-                horizontal: false,
-                columnWidth: "55%"
-            }
-        },
-
-        dataLabels: {
-            enabled: false
-        },
-
-        stroke: {
-            show: false
-        },
-
-        legend: {
-            position: "bottom",
-            horizontalAlign: "center"
-        },
-
-        xaxis: {
-            categories: [
-                "1 Feb", "2 Feb", "3 Feb", "4 Feb", "5 Feb",
-                "6 Feb", "7 Feb", "8 Feb", "9 Feb", "10 Feb",
-                "11 Feb", "12 Feb", "13 Feb", "14 Feb", "15 Feb"
-            ],
-            title: {
-                text: "Tanggal",
-                style: {
-                    fontSize: "18px",
-                    fontWeight: 600
-                }
-            }
-        },
-
-        yaxis: {
-            min: 0,
-            max: 50,
-            tickAmount: 5
-        },
-
-        grid: {
-            borderColor: "#e5e5e5"
-        },
-
-        tooltip: {
-            shared: true,
-            intersect: false
+        if (window.ApexCharts && json.chart && json.chart.labels.length) {
+            new ApexCharts(document.getElementById('chartAbsensi'), {
+                chart: { type: 'bar', height: 280, toolbar: { show: false } },
+                series: [
+                    { name: 'TLM (menit)', data: json.chart.tlm },
+                    { name: 'PSW (menit)', data: json.chart.psw },
+                ],
+                xaxis: { categories: json.chart.labels },
+                colors: ['#EB6831', '#0d6efd'],
+            }).render();
+        } else {
+            document.getElementById('chartAbsensi').innerHTML = '<p class="text-muted text-center py-5 mb-0">Belum ada data absensi 15 hari terakhir.</p>';
         }
-    };
 
-    var chart = new ApexCharts(
-        document.querySelector("#chartAbsensi"),
-        options
-    );
-
-    chart.render();
+        const tbody = document.getElementById('tbodyRecentAct');
+        const acts = json.recent_activities || [];
+        if (!acts.length) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3 text-muted">Belum ada catatan buku harian.</td></tr>';
+        } else {
+            tbody.innerHTML = acts.map(a => `
+                <tr>
+                    <td>${escapeHtml(a.tanggal)}</td>
+                    <td>${escapeHtml(a.unsur)}</td>
+                    <td>${escapeHtml(a.deskripsi)}</td>
+                    <td><span class="badge bg-secondary">${escapeHtml(a.status)}</span></td>
+                </tr>
+            `).join('');
+        }
+    } catch (e) { console.error(e); }
+});
 </script>
 {% endblock %}

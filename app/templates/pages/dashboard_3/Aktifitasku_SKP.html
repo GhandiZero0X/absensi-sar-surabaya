@@ -1,190 +1,44 @@
-<!-- pages/dashboard_2/Aktifitasku_SKP.html -->
+<!-- pages/dashboard_3/Aktifitasku_SKP.html -->
 {% extends "layout/baseDashboard3.html" %}
-
-{% block title %}- Aktifitas SKP{% endblock %}
-
+{% block title %}- SKP Saya{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Aktifitasku</h5>
-            </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="Aktifitasku_SKP.html">SKP</a></li>
-                <li class="breadcrumb-item">Edit</li>
-            </ul>
-        </div>
-        <div class="page-header-right ms-auto">
-            <div class="page-header-right-items">
-                <div class="d-flex d-md-none">
-                    <a href="javascript:void(0)" class="page-header-right-close-toggle">
-                        <i class="feather-arrow-left me-2"></i>
-                        <span>Back</span>
-                    </a>
+    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Aktifitasku</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">SKP</li></ul></div></div>
+    <div class="main-content"><div class="container-fluid">
+        <div class="card shadow-sm border-0" style="border-radius:10px;">
+            <div class="card-header p-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">Daftar SKP Saya</h6>
+                <div class="d-flex gap-2">
+                    <input type="number" id="skpFilterTahun" class="form-control form-control-sm" style="width:100px;">
+                    <button type="button" id="btnRefreshSkp" class="btn btn-sm btn-outline-secondary">Refresh</button>
+                    <a href="{{ url_for('main.view_pengajuan_skp') }}" class="btn btn-sm btn-primary">+ Ajukan SKP</a>
                 </div>
             </div>
-            <div class="d-md-none d-flex align-items-center">
-                <a href="javascript:void(0)" class="page-header-right-open-toggle">
-                    <i class="feather-align-right fs-20"></i>
-                </a>
+            <div class="card-body">
+                <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center mb-0">
+                    <thead class="table-light"><tr><th>#</th><th>Tahun</th><th>Deskripsi</th><th>Target</th><th>Mutu (%)</th><th>Penilai</th><th>Status</th></tr></thead>
+                    <tbody id="tbodyAktSkp"><tr><td colspan="7" class="py-3 text-muted">Memuat data...</td></tr></tbody>
+                </table></div>
             </div>
         </div>
-    </div>
-    <div class="main-content master-siaga">
-        <div class="container-fluid">
-            <div class="card mb-4">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-people me-2"></i>Aktifitasku SKP
-                    </h6>
-                </div>
-            </div>
-
-            <div class="card shadow-sm border-0">
-                <div class="card-header p-0"
-                    style="background-color: #EB6831; border-top-left-radius: 12px; border-top-right-radius: 12px; min-height: 50px; display: flex; align-items: center;">
-                    <ul class="nav nav-tabs border-0 ps-2" id="skpTab" role="tablist">
-
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active custom-tab-btn px-3 py-1 fw-bold" id="target-tab"
-                                data-bs-toggle="tab" data-bs-target="#target-content" type="button" role="tab">Target
-                                Kerja</button>
-                        </li>
-
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link custom-tab-btn px-3 py-1 fw-bold" id="realisasi-tab"
-                                data-bs-toggle="tab" data-bs-target="#realisasi-content" type="button"
-                                role="tab">Realisasi Kerja</button>
-                        </li>
-
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link custom-tab-btn px-3 py-1 fw-bold" id="penilaian-tab"
-                                data-bs-toggle="tab" data-bs-target="#penilaian-content" type="button"
-                                role="tab">Penilaian Perilaku</button>
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="card-body">
-                    <div class="tab-content" id="skpTabContent">
-                        <div class="tab-pane fade show active" id="target-content" role="tabpanel">
-                            <div class="row mb-4 align-items-center">
-                                <div
-                                    class="col-md-12 d-flex flex-column flex-md-row align-items-start align-items-md-center flex-wrap gap-2">
-                                    <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Target
-                                        Periode</label>
-                                    <div class="col-12 col-md-4">
-                                        <input type="month" class="form-control" style="height:38px;">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="table-responsive">
-                                <table class="table table-bordered align-middle text-center">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th rowspan="2" class="align-middle">Periode</th>
-                                            <th colspan="4">Pejabat Penilai</th>
-                                            <th colspan="4">Pegawai Negeri Sipil Yang Dinilai</th>
-                                        </tr>
-                                        <tr>
-                                            <th>Nama</th>
-                                            <th>NIP</th>
-                                            <th>Pangkat, GOLRU</th>
-                                            <th>Jabatan</th>
-                                            <th>Nama</th>
-                                            <th>NIP</th>
-                                            <th>Pangkat, GOLRU</th>
-                                            <th>Jabatan</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td colspan="10" class="py-4 text-start">No records to display.</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        <div class="tab-pane fade" id="realisasi-content" role="tabpanel">
-                            <div class="row mb-4 align-items-center">
-                                <div
-                                    class="col-md-12 d-flex flex-column flex-md-row align-items-start align-items-md-center flex-wrap gap-2">
-                                    <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Realisasi
-                                        Periode</label>
-                                    <div class="col-12 col-md-4">
-                                        <input type="month" class="form-control" style="height:38px;">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="table-responsive">
-                                <table class="table table-bordered align-middle text-center">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th rowspan="2" class="align-middle">Periode</th>
-                                            <th colspan="4">Pejabat Penilai</th>
-                                            <th colspan="4">Pegawai Negeri Sipil Yang Dinilai</th>
-                                        </tr>
-                                        <tr>
-                                            <th>Nama</th>
-                                            <th>NIP</th>
-                                            <th>Pangkat, GOLRU</th>
-                                            <th>Jabatan</th>
-                                            <th>Nama</th>
-                                            <th>NIP</th>
-                                            <th>Pangkat, GOLRU</th>
-                                            <th>Jabatan</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td colspan="10" class="py-4 text-start">No records to display.</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <h6 class="mb-4 mt-4">Log Aktivitas</h6>
-                            <div class="table-responsive">
-                                <table class="table table-bordered align-middle text-center">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th>Download</th>
-                                            <th>Tgl Mulai</th>
-                                            <th>Butir</th>
-                                            <th>Aktivitas</th>
-                                            <th>Biaya</th>
-                                            <th>Qty</th>
-                                            <th>Satuan</th>
-                                            <th>Keterangan</th>
-                                            <th>Tahapan</th>
-                                            <th>Tgl Selesai</th>
-                                            <th>Durasi (hk)</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td colspan="12" class="py-4 text-start">No records to display.</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        <div class="tab-pane fade" id="penilaian-content" role="tabpanel">
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    </div></div>
 </div>
 {% endblock %}
-
 {% block script %}
-
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const inp = document.getElementById('skpFilterTahun');
+    inp.value = new Date().getFullYear();
+    const tbody = document.getElementById('tbodyAktSkp');
+    async function load() {
+        const res = await fetch('/api/kinerja/skp/list?tahun=' + encodeURIComponent(inp.value));
+        const json = await res.json();
+        const rows = json.data || [];
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" class="py-3 text-muted">Belum ada target SKP pada tahun ini.</td></tr>'; return; }
+        tbody.innerHTML = rows.map((r, i) => `<tr><td>${i+1}</td><td>${r.tahun}</td><td class="text-start">${escapeHtml(r.deskripsi)}</td><td>${r.target_qty} ${escapeHtml(r.satuan_qty)}</td><td>${r.target_mutu}%</td><td>${escapeHtml(r.penilai)}</td><td><span class="badge bg-info text-dark">${escapeHtml(r.status)}</span></td></tr>`).join('');
+    }
+    document.getElementById('btnRefreshSkp').addEventListener('click', load);
+    load();
+});
+</script>
 {% endblock %}

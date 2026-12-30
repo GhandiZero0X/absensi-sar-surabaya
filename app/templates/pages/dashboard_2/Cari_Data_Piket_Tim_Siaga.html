@@ -1,74 +1,82 @@
 <!-- pages/dashboard_2/Cari_Data_Piket_Tim_Siaga.html -->
 {% extends "layout/baseDashboard2.html" %}
-
-{% block title %}- Membuat Jadwal Piket{% endblock %}
-
+{% block title %}- Cari Data Piket Tim Siaga{% endblock %}
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Data Siaga</h5>
-            </div>
+            <div class="page-header-title"><h5 class="m-b-10">Cari Data</h5></div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="Data_Siaga_Membuat_Jadwal_Piket_Siaga.html">Membuat Jadwal Piket</a></li>
-                <li class="breadcrumb-item">Cari Data Piket TIM Siaga</li>
+                <li class="breadcrumb-item"><a href="{{ url_for('main.view_cari_data_piket_tim_siaga') }}">Piket Tim Siaga</a></li>
             </ul>
         </div>
     </div>
-
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4 filter-card">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0"><i class="bi bi-search"></i>Cari Data Piket TIM Siaga</h6>
-                    <a href="Data_Siaga_Membuat_Jadwal_Piket_Siaga.html" class="btn-close-custom">
-                        <i class="bi bi-x-lg"></i>
-                    </a>
+            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+                <div class="card-header-custom p-3 border-bottom">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-search me-2"></i>Cari Data Piket Tim Siaga</h6>
                 </div>
-
                 <div class="card-body">
-                    <div class="row">
-                        <div
-                            class="col-md-12 mb-3 d-flex flex-column flex-md-row align-items-start align-items-md-center gap-2">
-                            <label class="filter-label-wide">Periode</label>
-                            <div class="col-md-2">
-                                <input type="month" class="form-control" style="height:38px;">
-                            </div>
-                        </div>
-
-                        <div
-                            class="col-md-12 d-flex flex-column flex-md-row align-items-start align-items-md-center flex-wrap gap-2">
-                            <label class="filter-label-wide">Filter</label>
-
-                            <select class="form-select-sm border custom-select w-mobile-100">
-                                <option>- Pilih Field -</option>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-2"><input type="month" id="cptPeriode" class="form-control form-control-sm"></div>
+                        <div class="col-md-3">
+                            <select id="cptUnit" class="form-select form-select-sm">
+                                <option value="">-- Semua Unit Kerja --</option>
+                                {% for u in unit_kerja_list %}<option value="{{ u.id }}">{{ u.nama_unit }}</option>{% endfor %}
                             </select>
-
-                            <div class="input-group-custom w-mobile-100">
-                                <input type="text" class="form-control-sm border">
-                                <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                            </div>
-
-                            <span class="mx-md-2 fw-bold text-dan">Dan</span>
-
-                            <select class="form-select-sm border custom-select w-mobile-100">
-                                <option>- Pilih Field -</option>
-                            </select>
-
-                            <div class="input-group-custom w-mobile-100">
-                                <input type="text" class="form-control-sm border">
-                                <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                            </div>
-
-                            <button class="btn-refresh-custom ms-md-auto mt-2 mt-md-0 w-mobile-100">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
-                            </button>
                         </div>
+                        <div class="col-md-2">
+                            <select id="cptShift" class="form-select form-select-sm">
+                                <option value="">-- Semua Shift --</option>
+                                <option value="1">Shift 1</option><option value="2">Shift 2</option><option value="LONG">LONG</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3"><input type="text" id="cptKeyword" class="form-control form-control-sm" placeholder="Cari Nama Tim / NIP / Nama..."></div>
+                        <div class="col-md-2"><button type="button" id="btnCariPiketTim" class="btn btn-sm btn-primary w-100"><i class="bi bi-search"></i> Cari</button></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
+                            <thead style="background:#EB6831;color:#fff;">
+                                <tr><th>No</th><th>Periode</th><th>Nama Tim</th><th>Unit Kerja</th><th>Shift</th><th>NIP</th><th>Nama</th><th>Fungsional</th></tr>
+                            </thead>
+                            <tbody id="tbodyCariPiketTim"><tr><td colspan="8" class="py-3 text-muted">Memuat data...</td></tr></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
+{% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const tbody = document.getElementById('tbodyCariPiketTim');
+    async function load() {
+        const qs = new URLSearchParams({
+            periode: document.getElementById('cptPeriode').value,
+            unit_kerja_id: document.getElementById('cptUnit').value,
+            shift: document.getElementById('cptShift').value,
+            keyword: document.getElementById('cptKeyword').value.trim(),
+        });
+        const res = await fetch('/api/cari-piket-tim-siaga?' + qs.toString());
+        const json = await res.json();
+        const rows = json.data || [];
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="py-3 text-muted">No records to display.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map(r => `
+            <tr>
+                <td>${r.no}</td><td>${escapeHtml(r.periode)}</td><td class="text-start fw-semibold">${escapeHtml(r.nama_tim)}</td>
+                <td>${escapeHtml(r.unit_kerja)}</td><td>${escapeHtml(r.shift)}</td>
+                <td>${escapeHtml(r.nip)}</td><td class="text-start">${escapeHtml(r.nama)}</td><td>${escapeHtml(r.fungsional)}</td>
+            </tr>
+        `).join('');
+    }
+    document.getElementById('btnCariPiketTim').addEventListener('click', load);
+    load();
+});
+</script>
 {% endblock %}

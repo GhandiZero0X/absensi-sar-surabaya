@@ -3,7 +3,8 @@ from datetime import datetime
 from flask import render_template, request, jsonify, session, current_app
 from app import db
 from app.models.organisasi import Pegawai, UnitKerja
-from app.models.master_absensi import JamKerjaShift
+from app.models.auth import Role, User, UserRole
+from app.models.master_absensi import JamKerjaShift, MasterTunjangan
 from app.models.siaga import TimSiaga, TimSiagaAnggota, JadwalSiaga, OtorisasiSiaga
 from app.models.konten import AppSetting
 from app.utils.security import get_current_actor, safe_error_response
@@ -192,10 +193,19 @@ def api_kgr_save():
         else:
             header = TimSiaga.query.filter_by(guid_tim=guid_tim).first()
             if not header:
-                return jsonify({'error': 'Data tidak ditemukan'})
-            anggota = TimSiagaAnggota.query.filter_by(tim_siaga_id=header.id).first()
+                return jsonify({'error': 'Data tidak ditemukan'}), 404
+            old_nip = str(data.get('old_nip', '')).strip()
+            target_peg_id = peg.id
+            if old_nip:
+                old_peg = Pegawai.query.filter_by(nip=old_nip).first()
+                if old_peg:
+                    target_peg_id = old_peg.id
+            anggota = TimSiagaAnggota.query.filter_by(
+                tim_siaga_id=header.id,
+                pegawai_id=target_peg_id,
+            ).first() or TimSiagaAnggota.query.filter_by(tim_siaga_id=header.id).first()
             if not anggota:
-                return jsonify({'error': 'Data anggota tidak ditemukan'})
+                return jsonify({'error': 'Data anggota tidak ditemukan'}), 404
             header.unit_kerja_id = unit_id_int
             header.no_urut_tim = no_urut_int
             header.fungsional_tim = fungsional
@@ -438,17 +448,39 @@ def api_tim_siaga_save():
         periode = str(data.get('periode', '')).strip()
         anggota_list = data.get('anggota', [])
         is_new = bool(data.get('is_new', True))
+        check_lintas_tim = bool(data.get('check_lintas_tim', False))
 
         if not nama_tim or not unit_kerja_id.isdigit() or not fungsional or len(periode) < 7:
-            return jsonify({'error': 'Data tidak lengkap'})
+            return jsonify({'error': 'Data tidak lengkap'}), 400
         if not anggota_list:
-            return jsonify({'error': 'Anggota Tim kosong'})
+            return jsonify({'error': 'Anggota Tim kosong'}), 400
 
         tahun = int(periode[:4])
         bulan = int(periode[5:7])
         unit_id = int(unit_kerja_id)
         no_urut_int = int(no_urut) if no_urut.isdigit() else 1
         actor = get_current_actor()
+
+        if not check_lintas_tim:
+            nips = [str(item.get('nip', '')).strip() for item in anggota_list if item.get('nip')]
+            if nips:
+                dup_q = (
+                    db.session.query(Pegawai.nama, TimSiaga.nama_tim)
+                    .join(TimSiagaAnggota, TimSiagaAnggota.pegawai_id == Pegawai.id)
+                    .join(TimSiaga, TimSiagaAnggota.tim_siaga_id == TimSiaga.id)
+                    .filter(
+                        Pegawai.nip.in_(nips),
+                        TimSiagaAnggota.is_aktif.is_(True),
+                        TimSiaga.bulan_periode == bulan,
+                        TimSiaga.tahun_periode == tahun,
+                        TimSiaga.kode_shift == shift,
+                    )
+                )
+                if not is_new and guid_tim:
+                    dup_q = dup_q.filter(TimSiaga.guid_tim != guid_tim)
+                dup = dup_q.first()
+                if dup:
+                    return jsonify({'error': f'Pegawai {dup.nama} sudah terdaftar pada tim {dup.nama_tim}. Centang Lintas Tim jika disengaja.'}), 409
 
         if is_new:
             guid_tim = str(uuid.uuid4())
@@ -721,3 +753,223 @@ def api_cari_tim_siaga_get():
 def cari_data_tim_siaga():
     unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(UnitKerja.nama_unit.asc()).all()
     return render_template('pages/dashboard_2/Cari_Data_Tim_Siaga.html', unit_kerja_list=unit_kerja_list)
+
+
+def api_nominal_ut_piket_list():
+    try:
+        rows = (
+            MasterTunjangan.query.filter_by(jenis_tunjangan='U.Siaga')
+            .order_by(MasterTunjangan.tgl_mulai.desc(), MasterTunjangan.id.desc())
+            .all()
+        )
+        return jsonify({
+            'success': True,
+            'data': [
+                {
+                    'id': r.id,
+                    'activity': r.activity or 'Piket Siaga',
+                    'nominal': float(r.nominal or 0),
+                    'tgl_mulai': r.tgl_mulai.isoformat() if r.tgl_mulai else '',
+                    'kode_shift': r.kode_shift or '-',
+                    'fungsional': r.fungsional or '-',
+                    'dok_referensi': r.dok_referensi or '-',
+                    'updated_by': r.updated_by or '-',
+                }
+                for r in rows
+            ],
+        })
+    except Exception as e:
+        return safe_error_response('Gagal memuat nominal UT piket.', 500, exc=e, extra={'data': []})
+
+
+def api_nominal_ut_piket_save():
+    try:
+        data = request.get_json(silent=True) or {}
+        nominal_raw = data.get('nominal')
+        tgl_raw = (data.get('tgl_mulai') or '').strip()
+        if nominal_raw in (None, '') or not tgl_raw:
+            return jsonify({'success': False, 'error': 'Nominal dan Tanggal Mulai wajib diisi.'}), 400
+        row = MasterTunjangan(
+            jenis_tunjangan='U.Siaga',
+            activity=(data.get('activity') or 'Piket Siaga').strip(),
+            nominal=float(nominal_raw),
+            tgl_mulai=datetime.strptime(tgl_raw, '%Y-%m-%d').date(),
+            hari_kerja=int(data.get('hari_kerja', 1)),
+            kode_shift=(data.get('kode_shift') or '').strip() or None,
+            fungsional=(data.get('fungsional') or '').strip() or None,
+            dok_referensi=(data.get('dok_referensi') or '').strip() or None,
+            updated_by=get_current_actor(),
+        )
+        db.session.add(row)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Nominal UT Piket berhasil disimpan.', 'id': row.id})
+    except ValueError:
+        return jsonify({'success': False, 'error': 'Format nominal atau tanggal tidak valid.'}), 400
+    except Exception as e:
+        db.session.rollback()
+        return safe_error_response('Gagal menyimpan nominal UT piket.', 500, exc=e)
+
+
+def api_nominal_ut_piket_delete():
+    try:
+        data = request.get_json(silent=True) or {}
+        rec_id = data.get('id')
+        if not rec_id or not str(rec_id).isdigit():
+            return jsonify({'success': False, 'error': 'ID tidak valid.'}), 400
+        row = MasterTunjangan.query.filter_by(id=int(rec_id), jenis_tunjangan='U.Siaga').first()
+        if not row:
+            return jsonify({'success': False, 'error': 'Data tidak ditemukan.'}), 404
+        db.session.delete(row)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Nominal UT Piket berhasil dihapus.'})
+    except Exception as e:
+        db.session.rollback()
+        return safe_error_response('Gagal menghapus nominal UT piket.', 500, exc=e)
+
+
+def api_siaga_user_list():
+    try:
+        rows = (
+            db.session.query(UserRole, User, Role, Pegawai)
+            .join(User, UserRole.user_id == User.id)
+            .join(Role, UserRole.role_id == Role.id)
+            .outerjoin(Pegawai, User.pegawai_id == Pegawai.id)
+            .filter(UserRole.modul.in_(['SIAGA', 'ALL']))
+            .order_by(Role.level.asc(), User.username.asc())
+            .all()
+        )
+        return jsonify({
+            'success': True,
+            'data': [
+                {
+                    'id': ur.id,
+                    'username': u.username,
+                    'nip': p.nip if p else u.username,
+                    'nama': p.nama if p else 'Administrator Sistem',
+                    'role': r.kode_role,
+                    'nama_role': r.nama_role,
+                    'modul': ur.modul,
+                    'is_active': u.is_active,
+                }
+                for ur, u, r, p in rows
+            ],
+        })
+    except Exception as e:
+        return safe_error_response('Gagal memuat user account siaga.', 500, exc=e, extra={'data': []})
+
+
+def api_siaga_user_save():
+    try:
+        data = request.get_json(silent=True) or {}
+        nip = (data.get('nip') or '').strip()
+        kode_role = (data.get('role') or '').strip().lower()
+        if not nip or kode_role not in ('kasi_operasi', 'kakansar', 'admin_kepegawaian', 'pegawai'):
+            return jsonify({'success': False, 'error': 'NIP dan Role siaga valid wajib diisi.'}), 400
+        if nip == session.get('nip'):
+            return jsonify({'success': False, 'error': 'Tidak diperbolehkan mengubah role akun sendiri.'}), 403
+
+        peg = Pegawai.query.filter_by(nip=nip).first()
+        if not peg:
+            return jsonify({'success': False, 'error': 'Pegawai tidak ditemukan.'}), 404
+        user = User.query.filter_by(pegawai_id=peg.id).first()
+        if not user:
+            return jsonify({'success': False, 'error': 'Akun user pegawai belum terdaftar.'}), 404
+        role = Role.query.filter_by(kode_role=kode_role).first()
+        if not role:
+            return jsonify({'success': False, 'error': 'Master role tidak ditemukan.'}), 500
+
+        UserRole.query.filter_by(user_id=user.id, modul='SIAGA').delete()
+        db.session.add(UserRole(user_id=user.id, role_id=role.id, modul='SIAGA', unit_kerja_id=peg.unit_kerja_id))
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'Akses Siaga untuk {peg.nama} diperbarui menjadi {role.nama_role}.'})
+    except Exception as e:
+        db.session.rollback()
+        return safe_error_response('Gagal menyimpan akses user siaga.', 500, exc=e)
+
+
+def api_cari_piket_siaga():
+    try:
+        periode = (request.args.get('periode') or '').strip()
+        unit_id = request.args.get('unit_kerja_id', '').strip()
+        shift = request.args.get('shift', '').strip()
+        keyword = request.args.get('keyword', '').strip()
+
+        q = (
+            db.session.query(JadwalSiaga, Pegawai, UnitKerja)
+            .join(Pegawai, JadwalSiaga.pegawai_id == Pegawai.id)
+            .join(UnitKerja, JadwalSiaga.unit_kerja_id == UnitKerja.id)
+            .filter(JadwalSiaga.status_code != 0)
+        )
+        if len(periode) >= 7:
+            q = q.filter(db.func.year(JadwalSiaga.tgl_siaga) == int(periode[:4]), db.func.month(JadwalSiaga.tgl_siaga) == int(periode[5:7]))
+        if unit_id.isdigit():
+            q = q.filter(JadwalSiaga.unit_kerja_id == int(unit_id))
+        if shift:
+            q = q.filter(JadwalSiaga.kode_shift == shift)
+        if keyword:
+            q = q.filter(db.or_(Pegawai.nama.ilike(f'%{keyword}%'), Pegawai.nip.ilike(f'%{keyword}%'), JadwalSiaga.fungsional.ilike(f'%{keyword}%')))
+
+        rows = q.order_by(JadwalSiaga.tgl_siaga.desc(), Pegawai.nama.asc()).limit(300).all()
+        return jsonify({
+            'success': True,
+            'data': [
+                {
+                    'no': i,
+                    'tanggal': j.tgl_siaga.strftime('%d-%m-%Y'),
+                    'nip': p.nip,
+                    'nama': p.nama,
+                    'unit_kerja': u.nama_unit,
+                    'shift': j.kode_shift,
+                    'fungsional': j.fungsional,
+                    'status': 'Hadir' if j.status_code == 3 else ('Tidak Hadir' if j.status_code == -1 else 'Terjadwal'),
+                }
+                for i, (j, p, u) in enumerate(rows, 1)
+            ],
+        })
+    except Exception as e:
+        return safe_error_response('Gagal mencari data piket siaga.', 500, exc=e, extra={'data': []})
+
+
+def api_cari_piket_tim_siaga():
+    try:
+        periode = (request.args.get('periode') or '').strip()
+        unit_id = request.args.get('unit_kerja_id', '').strip()
+        shift = request.args.get('shift', '').strip()
+        keyword = request.args.get('keyword', '').strip()
+
+        q = (
+            db.session.query(TimSiaga, TimSiagaAnggota, Pegawai, UnitKerja)
+            .join(TimSiagaAnggota, TimSiaga.id == TimSiagaAnggota.tim_siaga_id)
+            .join(Pegawai, TimSiagaAnggota.pegawai_id == Pegawai.id)
+            .join(UnitKerja, TimSiaga.unit_kerja_id == UnitKerja.id)
+            .filter(TimSiaga.is_aktif.is_(True), TimSiagaAnggota.is_aktif.is_(True))
+        )
+        if len(periode) >= 7:
+            q = q.filter(TimSiaga.tahun_periode == int(periode[:4]), TimSiaga.bulan_periode == int(periode[5:7]))
+        if unit_id.isdigit():
+            q = q.filter(TimSiaga.unit_kerja_id == int(unit_id))
+        if shift:
+            q = q.filter(TimSiaga.kode_shift == shift)
+        if keyword:
+            q = q.filter(db.or_(TimSiaga.nama_tim.ilike(f'%{keyword}%'), Pegawai.nama.ilike(f'%{keyword}%'), Pegawai.nip.ilike(f'%{keyword}%')))
+
+        rows = q.order_by(TimSiaga.tahun_periode.desc(), TimSiaga.bulan_periode.desc(), TimSiaga.nama_tim.asc()).limit(300).all()
+        return jsonify({
+            'success': True,
+            'data': [
+                {
+                    'no': i,
+                    'periode': f'{t.tahun_periode:04d}-{t.bulan_periode:02d}',
+                    'nama_tim': t.nama_tim,
+                    'unit_kerja': u.nama_unit,
+                    'shift': t.kode_shift,
+                    'nip': p.nip,
+                    'nama': p.nama,
+                    'fungsional': ag.fungsional,
+                    'guid_tim': t.guid_tim,
+                }
+                for i, (t, ag, p, u) in enumerate(rows, 1)
+            ],
+        })
+    except Exception as e:
+        return safe_error_response('Gagal mencari data piket tim siaga.', 500, exc=e, extra={'data': []})

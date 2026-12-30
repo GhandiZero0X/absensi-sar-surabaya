@@ -1,137 +1,62 @@
 <!-- pages/dashboard_2/Dashboard_Piket_Siaga.html -->
 {% extends "layout/baseDashboard2.html" %}
-
 {% block title %}- Dashboard Piket Siaga{% endblock %}
-
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Dashboard</h5>
-            </div>
-
+            <div class="page-header-title"><h5 class="m-b-10">Dashboard</h5></div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item">
-                    <a href="">Dashboard Kinerja</a>
-                </li>
+                <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}">Dashboard Piket Siaga</a></li>
             </ul>
         </div>
     </div>
-
-    <div class="page-header-right ms-auto">
-        <div class="main-content master-siaga">
-            <div class="container-fluid">
-                <div class="card mb-4">
-                    <div class="card-body">
-                        <div class="row g-4 mb-4">
-                            <!-- Card Hijau -->
-                            <div class="col-lg-4 col-md-6">
-                                <div class="summary-card bg-success-card">
-                                    <h4>
-                                        ABSENSI KEHADIRAN KOMPLIT
-                                    </h4>
-                                    <p>
-                                        Personil Piket Siaga telah terabsen semuanya.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <!-- Card Kuning -->
-                            <div class="col-lg-4 col-md-6">
-                                <div class="summary-card bg-warning-card">
-                                    <h4>
-                                        ABSENSI KEHADIRAN SEBAGIAN BELUM DIABSEN
-                                    </h4>
-                                    <p>
-                                        Ada beberapa personil piket siaga belum terabsen.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <!-- Card Merah -->
-                            <div class="col-lg-4 col-md-12">
-                                <div class="summary-card bg-danger-card">
-                                    <h4>
-                                        ABSENSI KEHADIRAN BELUM DIABSEN
-                                    </h4>
-                                    <p>
-                                        Semua personil piket siaga belum terabsen.
-                                    </p>
-                                </div>
+    <div class="main-content master-siaga">
+        <div class="container-fluid">
+            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                        <h6 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-2"></i>Matriks Kehadiran Piket Siaga</h6>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="month" id="siagaMatrixPeriode" class="form-control form-control-sm" style="width:170px;">
+                            <button type="button" id="btnRefreshMatrix" class="btn btn-sm btn-primary"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-lg-4 col-md-6">
+                            <div class="summary-card bg-success-card p-3 rounded text-white">
+                                <h6 class="mb-1">ABSENSI KEHADIRAN KOMPLIT (<span id="cntKomplit">0</span>)</h6>
+                                <small>Seluruh personel piket siaga telah terabsen.</small>
                             </div>
                         </div>
-
-                        <div class="table-responsive">
-                            <table class="table table-bordered attendance-table align-middle text-center">
-                                <thead>
-                                    <tr>
-                                        <th class="sticky-date">Tanggal</th>
-                                        <th class="sticky-shift">Shift</th>
-                                        <th>SURABAYA</th>
-                                        <th>TRENGGALEK</th>
-                                        <th>SUMENEP</th>
-                                        <th>BOJONEGORO</th>
-                                        <th>MALANG</th>
-                                        <th>KN WIDURA</th>
-                                        <th>KN SRIKANDI</th>
-                                        <th>KN PERMADI</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-                                    <tr>
-                                        <td rowspan="2" class="sticky-date tanggal"> 01/07/2026 </td>
-                                        <td class="sticky-shift">Shift 1</td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status danger"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status warning"><i class="bi bi-check-lg"></i></span></td>
-                                        <td>-</td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status warning"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status danger"><i class="bi bi-check-lg"></i></span></td>
-                                    </tr>
-
-                                    <tr>
-                                        <td class="sticky-shift">Shift 2</td>
-                                        <td><span class="status warning"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status danger"><i class="bi bi-check-lg"></i></span></td>
-                                        <td>-</td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status warning"><i class="bi bi-check-lg"></i></span></td>
-                                    </tr>
-
-                                    <tr>
-                                        <td rowspan="2" class="sticky-date tanggal"> 02/07/2026 </td>
-                                        <td class="sticky-shift">Shift 1</td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status warning"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status danger"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                    </tr>
-
-                                    <tr>
-                                        <td class="sticky-shift">Shift 2</td>
-                                        <td><span class="status danger"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status warning"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status danger"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                        <td><span class="status success"><i class="bi bi-check-lg"></i></span></td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                        <div class="col-lg-4 col-md-6">
+                            <div class="summary-card bg-warning-card p-3 rounded text-dark">
+                                <h6 class="mb-1">SEBAGIAN BELUM DIABSEN (<span id="cntSebagian">0</span>)</h6>
+                                <small>Sebagian personel piket siaga belum terabsen.</small>
+                            </div>
                         </div>
+                        <div class="col-lg-4 col-md-12">
+                            <div class="summary-card bg-danger-card p-3 rounded text-white">
+                                <h6 class="mb-1">BELUM DIABSEN (<span id="cntBelum">0</span>)</h6>
+                                <small>Semua personel piket siaga belum terabsen.</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered attendance-table align-middle text-center mb-0">
+                            <thead id="theadMatrix">
+                                <tr>
+                                    <th class="sticky-date">Tanggal</th>
+                                    <th class="sticky-shift">Shift</th>
+                                    {% for u in unit_kerja_list %}
+                                    <th>{{ u.nama_unit }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyMatrix">
+                                <tr><td colspan="20" class="py-4 text-muted">Memuat data matriks...</td></tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -139,7 +64,50 @@
     </div>
 </div>
 {% endblock %}
-
 {% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const inp = document.getElementById('siagaMatrixPeriode');
+    const now = new Date();
+    inp.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
+    async function loadMatrix() {
+        const tbody = document.getElementById('tbodyMatrix');
+        tbody.innerHTML = '<tr><td colspan="20" class="py-4 text-muted">Memuat data...</td></tr>';
+        try {
+            const res = await fetch('/api/siaga/dashboard-matrix?periode=' + encodeURIComponent(inp.value));
+            const json = await res.json();
+            if (!json.success) {
+                tbody.innerHTML = `<tr><td colspan="20" class="py-4 text-danger">${escapeHtml(json.error || 'Gagal memuat data.')}</td></tr>`;
+                return;
+            }
+            document.getElementById('cntKomplit').textContent = json.summary?.komplit ?? 0;
+            document.getElementById('cntSebagian').textContent = json.summary?.sebagian ?? 0;
+            document.getElementById('cntBelum').textContent = json.summary?.belum ?? 0;
+
+            const units = json.units || [];
+            document.getElementById('theadMatrix').innerHTML = `<tr><th>Tanggal</th><th>Shift</th>${units.map(u => `<th>${escapeHtml(u.nama)}</th>`).join('')}</tr>`;
+            const rows = json.rows || [];
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="${units.length + 2}" class="py-4 text-muted">Belum ada jadwal piket siaga pada periode ${escapeHtml(inp.value)}.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = rows.map(r => {
+                const tds = units.map(u => {
+                    const c = (r.cells || {})[String(u.id)] || { status: 'none', hadir: 0, total: 0 };
+                    if (c.status === 'none') return '<td>-</td>';
+                    const cls = c.status === 'success' ? 'bg-success text-white' : (c.status === 'warning' ? 'bg-warning text-dark' : 'bg-danger text-white');
+                    return `<td><span class="badge ${cls}" title="${c.hadir}/${c.total} hadir">${c.hadir}/${c.total}</span></td>`;
+                }).join('');
+                return `<tr><td>${escapeHtml(r.tanggal)}</td><td>Shift ${escapeHtml(r.shift)}</td>${tds}</tr>`;
+            }).join('');
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="20" class="py-4 text-danger">Gagal memuat matriks.</td></tr>';
+        }
+    }
+    document.getElementById('btnRefreshMatrix').addEventListener('click', loadMatrix);
+    inp.addEventListener('change', loadMatrix);
+    loadMatrix();
+});
+</script>
 {% endblock %}

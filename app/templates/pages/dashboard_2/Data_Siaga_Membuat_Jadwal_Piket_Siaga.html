@@ -1,279 +1,55 @@
 <!-- pages/dashboard_2/Data_Siaga_Membuat_Jadwal_Piket_Siaga.html -->
 {% extends "layout/baseDashboard2.html" %}
-
-{% block title %}- Membuat Jadwal Piket{% endblock %}
-
+{% block title %}- Membuat Jadwal Piket Siaga{% endblock %}
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Data Siaga</h5>
-            </div>
+            <div class="page-header-title"><h5 class="m-b-10">Data Siaga</h5></div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_siaga_membuat_jadwal_piket_siaga') }}">Membuat Jadwal Piket</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_siaga_membuat_jadwal_piket_siaga') }}">Membuat Jadwal Piket Siaga</a></li>
             </ul>
         </div>
     </div>
-
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4 filter-card">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-people me-2"></i>Membuat Jadwal Piket Siaga
-                    </h6>
-
-                    <div class="header-actions">
-                        <button class="btn p-0 border-0 bg-transparent shadow-none d-md-none" type="button"
-                            data-bs-toggle="collapse" data-bs-target="#headerIconsCollapse">
-                            <i class="bi bi-three-dots-vertical" style="font-size: 1.5rem; color: #333;"></i>
-                        </button>
-
-                        <div class="collapse d-md-flex align-items-center" id="headerIconsCollapse">
-                            <div class="header-icons-wrapper d-flex gap-3 p-2 p-md-0 mt-2 mt-md-0">
-                                <a href="Cari_Data_Piket_TIM_Siaga.html"
-                                    class="btn p-0 border-0 bg-transparent shadow-none text-decoration-none">
-                                    <i class="bi bi-search" style="color: #333; font-size: 1.1rem;"></i>
-                                </a>
-
-                                <button href="Cari_Data_Piket_TIM_Siaga.html"
-                                    class="btn p-0 border-0 bg-transparent shadow-none text-decoration-none">
-                                    <i class="bi bi-save" style="color: #198754; font-size: 1.2rem;"></i>
-                                </button>
-
-                                <a href="Email_Daftar_Piket_Siaga.html"
-                                    class="btn p-0 border-0 bg-transparent shadow-none text-decoration-none">
-                                    <i class="bi bi-envelope" style="color: #0dcaf0; font-size: 1.2rem;"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Periode</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-calendar3"></i></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Shift</label>
-                            <div class="col-md-7">
-                                <select class="form-select-sm border custom-select w-100">
-                                    <option value="">Pilih Shift</option>
-                                    <option>Shift 1</option>
-                                    <option>Shift 2</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center mb-2">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Unit Kerja</label>
-                            <div class="col-md-7">
-                                <select class="form-select-sm border custom-select w-100">
-                                    <option value="">Pilih Unit Kerja</option>
-                                    <option>Surabaya</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Start KGR/PW</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Start Tim Kom</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Start Tim Kom (P)</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Start Tim Medis</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Start Tim Humas</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Start Tim
-                                Rescuer/ABK</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Start Tim Rescuer/ABK
-                                (P)</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card mb-4 filter-card">
-                <div class="card-header-customm">
-                    <h6 class="mb-0">Pengajuan Otorisasi</h6>
+            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+                <div class="card-header-custom p-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-calendar-plus me-2"></i>Generator Jadwal Piket Siaga Bulanan</h6>
+                    <a href="{{ url_for('main.view_cari_data_piket_siaga') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i> Lihat Jadwal</a>
                 </div>
                 <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-12 d-md-flex">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">List Jadwal</label>
-                            <div class="col-md-7">
-                                <div class="table-responsive">
-                                    <table class="table table-bordered table-sm w-100">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th>No</th>
-                                                <th>Unit</th>
-                                                <th>Activity</th>
-                                                <th>Periode</th>
-                                                <th>Shift</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td colspan="5" class="text-center py-4">No records to display.</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+                    <div id="alertGenJadwal"></div>
+                    <div class="row g-3 mb-3 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Periode (Bulan - Tahun) *</label>
+                            <input type="month" id="genPeriode" class="form-control form-control-sm">
                         </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Jabatan-1</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Unit Kerja *</label>
+                            <select id="genUnit" class="form-select form-select-sm">
+                                <option value="">-- Pilih Unit Kerja --</option>
+                                {% for u in unit_kerja_list %}<option value="{{ u.id }}">{{ u.nama_unit }}</option>{% endfor %}
+                            </select>
                         </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Personil-1</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Shift</label>
+                            <select id="genShift" class="form-select form-select-sm">
+                                <option value="">Semua Shift Aktif</option>
+                                {% for s in shift_list %}<option value="{{ s.kode_shift }}">{{ s.nama_shift }}</option>{% endfor %}
+                            </select>
                         </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Jabatan-2</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
+                        <div class="col-md-2">
+                            <button type="button" id="btnProcessJadwal" class="btn btn-sm btn-primary w-100"><i class="bi bi-gear me-1"></i>Process</button>
                         </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Personil-2</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <div class="col-md-2">
-                                <label class="form-label label-master">Otorisasi</label>
-                            </div>
-                            <div class="col-md-7 d-flex align-items-center gap-4">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="otorisasi" id="needApproved"
-                                        value="need">
-                                    <label class="form-check-label text-black" for="needApproved">
-                                        Need Approved
-                                    </label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="otorisasi" id="bypass"
-                                        value="bypass" checked>
-                                    <label class="form-check-label text-black" for="bypass">
-                                        Bypass
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex">
-                            <div class="col-md-3"></div>
-                            <div class="col-md-1">
-                                <button class="btn btn-primary w-100 py-2"><i
-                                        class="bi bi-arrow-clockwise me-2"></i>Process</button>
-                            </div>
-                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
+                            <thead style="background:#EB6831;color:#fff;">
+                                <tr><th>No</th><th>Tanggal</th><th>NIP</th><th>Nama</th><th>Unit Kerja</th><th>Shift</th><th>Fungsional</th><th>Status</th></tr>
+                            </thead>
+                            <tbody id="tbodyPreviewJadwal"><tr><td colspan="8" class="py-3 text-muted">Pilih periode & unit kerja lalu klik Process.</td></tr></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -281,7 +57,51 @@
     </div>
 </div>
 {% endblock %}
-
 {% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const inp = document.getElementById('genPeriode');
+    const now = new Date();
+    inp.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const alertBox = document.getElementById('alertGenJadwal');
+    const tbody = document.getElementById('tbodyPreviewJadwal');
 
+    function showMsg(type, msg) { alertBox.innerHTML = `<div class="alert alert-${type} py-2">${escapeHtml(msg)}</div>`; }
+
+    async function loadPreview() {
+        const qs = new URLSearchParams({
+            periode: inp.value,
+            unit_kerja_id: document.getElementById('genUnit').value,
+            shift: document.getElementById('genShift').value,
+        });
+        const res = await fetch('/api/cari-piket-siaga?' + qs.toString());
+        const json = await res.json();
+        const rows = json.data || [];
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="py-3 text-muted">Belum ada jadwal untuk filter ini.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map(r => `
+            <tr><td>${r.no}</td><td>${escapeHtml(r.tanggal)}</td><td>${escapeHtml(r.nip)}</td>
+            <td class="text-start">${escapeHtml(r.nama)}</td><td>${escapeHtml(r.unit_kerja)}</td>
+            <td>${escapeHtml(r.shift)}</td><td>${escapeHtml(r.fungsional)}</td><td>${escapeHtml(r.status)}</td></tr>
+        `).join('');
+    }
+
+    document.getElementById('btnProcessJadwal').addEventListener('click', async function () {
+        const payload = {
+            periode: inp.value,
+            unit_kerja_id: document.getElementById('genUnit').value,
+            shift: document.getElementById('genShift').value,
+        };
+        const res = await fetch('/api/siaga/buat-jadwal/generate', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        showMsg(json.success ? 'success' : 'danger', json.message || json.error || 'Gagal memproses.');
+        if (json.success) loadPreview();
+    });
+});
+</script>
 {% endblock %}

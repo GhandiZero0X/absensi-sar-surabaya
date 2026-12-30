@@ -1,197 +1,52 @@
-<!-- pages/dashboard_2/Kirim_Kritik_Saran.html -->
+<!-- pages/dashboard_3/Kirim_Kritik_Saran.html -->
 {% extends "layout/baseDashboard3.html" %}
-
-{% block title %}- Kirim Kritik dan Saran{% endblock %}
-
+{% block title %}- Kirim Kritik & Saran{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Kirim</h5>
-            </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="Kirim_Kritik_Saran.html">Kritik dan Saran</a></li>
-                <li class="breadcrumb-item">Edit</li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="main-content master-siaga">
-        <div class="container-fluid">
-            <div class="card mb-4 filter-card">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-send-fill me-2"></i>Kritik dan Saran
-                    </h6>
-                </div>
-
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Nama</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">NIP</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Jabatan</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">JabatanID</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Gol</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">eMail</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Saran</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 d-md-flex">
-                            <div class="col-md-3"></div>
-                            <div class="col-md-1">
-                                <button class="btn btn-primary w-100 py-2"><i
-                                        class="bi bi-send-fill me-2"></i>Send</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card mb-4 filter-card">
-                <div class="card-header-customm">
-                    <h6 class="mb-0">Cari Saran</h6>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div
-                            class="col-md-12 d-flex flex-column flex-md-row align-items-start align-items-md-center flex-wrap gap-2">
-                            <label class="filter-label-wide">Filter</label>
-
-                            <select class="form-select-sm border custom-select w-mobile-100">
-                                <option>- Pilih Field -</option>
-                            </select>
-
-                            <div class="input-group-custom w-mobile-100">
-                                <input type="text" class="form-control-sm border">
-                                <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                            </div>
-
-                            <span class="mx-md-2 fw-bold text-dan">Dan</span>
-
-                            <select class="form-select-sm border custom-select w-mobile-100">
-                                <option>- Pilih Field -</option>
-                            </select>
-
-                            <div class="input-group-custom w-mobile-100">
-                                <input type="text" class="form-control-sm border">
-                                <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                            </div>
-
-                            <button class="btn-refresh-custom ms-md-auto mt-2 mt-md-0 w-mobile-100">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
-                            </button>
-                        </div>
-                        <div class="col-12">
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-sm w-100 mb-0">
-                                    <thead>
-                                        <tr class="text-center">
-                                            <th class="py-3"
-                                                style="background-color: #f8f9fa; color: #2c5282; font-weight: 700; width: 10%;">
-                                                NIP</th>
-                                            <th class="py-3"
-                                                style="background-color: #f8f9fa; color: #2c5282; font-weight: 700; width: 15%;">
-                                                NAMA</th>
-                                            <th class="py-3"
-                                                style="background-color: #f8f9fa; color: #2c5282; font-weight: 700; width: 15%;">
-                                                JABATAN</th>
-                                            <th class="py-3"
-                                                style="background-color: #f8f9fa; color: #2c5282; font-weight: 700; width: 10%;">
-                                                GOL</th>
-                                            <th class="py-3"
-                                                style="background-color: #f8f9fa; color: #2c5282; font-weight: 700; width: 15%;">
-                                                TANGGAL</th>
-                                            <th class="py-3"
-                                                style="background-color: #f8f9fa; color: #2c5282; font-weight: 700; width: 35%;">
-                                                SARAN</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td class="align-middle"></td>
-                                            <td class="align-middle"></td>
-                                            <td class="align-middle"></td>
-                                            <td class="align-middle"></td>
-                                            <td class="align-middle"></td>
-                                            <td class="p-2 align-middle">
-                                                <textarea class="form-control" rows="2"
-                                                    style="border: 2px solid #000; border-radius: 6px; width: 100%; resize: none;"></textarea>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Kirim</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Kritik &amp; Saran</li></ul></div></div>
+    <div class="main-content"><div class="container-fluid">
+        <div class="card shadow-sm border-0 mb-4" style="border-radius:10px;">
+            <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Kirim Kritik &amp; Saran ke Kantor SAR Surabaya</h6></div>
+            <div class="card-body">
+                <div id="alertKs"></div>
+                <div class="mb-3"><label class="form-label small fw-bold">Isi Kritik / Saran *</label><textarea id="ksIsi" class="form-control form-control-sm" rows="3" placeholder="Tuliskan masukan atau saran Anda..."></textarea></div>
+                <button type="button" id="btnSendKs" class="btn btn-sm btn-primary px-4">Kirim Saran</button>
             </div>
         </div>
-    </div>
+        <div class="card shadow-sm border-0" style="border-radius:10px;">
+            <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Riwayat Kritik &amp; Saran Terbaru</h6></div>
+            <div class="table-responsive"><table class="table table-bordered table-sm table-striped mb-0">
+                <thead class="table-light"><tr><th>Tanggal</th><th>Pengirim</th><th>Unit/Instansi</th><th>Isi Saran</th></tr></thead>
+                <tbody id="tbodyKs"><tr><td colspan="4" class="text-center py-3 text-muted">Memuat data...</td></tr></tbody>
+            </table></div>
+        </div>
+    </div></div>
 </div>
 {% endblock %}
-
 {% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const alertBox = document.getElementById('alertKs');
+    const tbody = document.getElementById('tbodyKs');
+    function showMsg(type, msg) { alertBox.innerHTML = `<div class="alert alert-${type} py-2">${escapeHtml(msg)}</div>`; }
 
+    async function load() {
+        const res = await fetch('/api/kinerja/kritik-saran/list');
+        const json = await res.json();
+        const rows = json.data || [];
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3 text-muted">Belum ada saran masuk.</td></tr>'; return; }
+        tbody.innerHTML = rows.map(r => `<tr><td>${escapeHtml(r.tanggal)}</td><td>${escapeHtml(r.nama_pengirim)}</td><td>${escapeHtml(r.instansi)}</td><td>${escapeHtml(r.isi_saran)}</td></tr>`).join('');
+    }
+    document.getElementById('btnSendKs').addEventListener('click', async function () {
+        const res = await fetch('/api/kinerja/kritik-saran/save', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ isi_saran: document.getElementById('ksIsi').value.trim() }),
+        });
+        const json = await res.json();
+        showMsg(json.success ? 'success' : 'danger', json.message || json.error || 'Gagal mengirim.');
+        if (json.success) { document.getElementById('ksIsi').value = ''; load(); }
+    });
+    load();
+});
+</script>
 {% endblock %}

@@ -1,83 +1,30 @@
 <!-- pages/dashboard_2/Data_Siaga_Cetak_Rekap_Siaga.html -->
 {% extends "layout/baseDashboard2.html" %}
-
 {% block title %}- Cetak Rekap Siaga{% endblock %}
-
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Data Siaga</h5>
-            </div>
+            <div class="page-header-title"><h5 class="m-b-10">Data Siaga</h5></div>
             <ul class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_siaga_cetak_rekap_siaga') }}">Cetak Rekap Siaga</a></li>
             </ul>
         </div>
     </div>
-
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4 filter-card">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-people me-2"></i>Cetak Rekap Siaga
-                    </h6>
-                </div>
-
+            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+                <div class="card-header-custom p-3 border-bottom"><h6 class="mb-0 fw-bold"><i class="bi bi-file-earmark-excel me-2"></i>Cetak Rekap Siaga</h6></div>
                 <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Periode</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-calendar3"></i></span>
-                                </div>
-                            </div>
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3"><label class="form-label small fw-bold">Periode</label><input type="month" id="cetakPeriode" class="form-control form-control-sm"></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">Unit Kerja</label>
+                            <select id="cetakUnit" class="form-select form-select-sm"><option value="">Semua Unit Kerja</option>{% for u in unit_kerja_list %}<option value="{{ u.id }}">{{ u.nama_unit }}</option>{% endfor %}</select>
                         </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">KaSi.Operasi</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
+                        <div class="col-md-3"><label class="form-label small fw-bold">Shift</label>
+                            <select id="cetakShift" class="form-select form-select-sm"><option value="">Semua Shift</option>{% for s in shift_list %}<option value="{{ s.kode_shift }}">{{ s.nama_shift }}</option>{% endfor %}</select>
                         </div>
-
-                        <div class="col-12 d-md-flex align-items-center mb-2">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Unit Kerja</label>
-                            <div class="col-md-7">
-                                <select class="form-select-sm border custom-select w-100">
-                                    <option value="">Pilih Unit Kerja</option>
-                                    <option>Surabaya</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Pembuat Daftar</label>
-                            <div class="col-md-7">
-                                <div class="input-group-custom w-100">
-                                    <input type="text" class="form-control-sm border w-100">
-                                    <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 d-md-flex">
-                            <div class="col-md-3"></div>
-                            <div class="col-md-2">
-                                <button class="btn btn-primary w-100 py-2"><i
-                                        class="bi bi-save me-2"></i>Download</button>
-                            </div>
-                        </div>
+                        <div class="col-md-2"><button type="button" id="btnDownloadRekapSiaga" class="btn btn-sm btn-success w-100"><i class="bi bi-download me-1"></i>Download</button></div>
                     </div>
                 </div>
             </div>
@@ -85,7 +32,16 @@
     </div>
 </div>
 {% endblock %}
-
 {% block script %}
-
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const inp = document.getElementById('cetakPeriode');
+    const now = new Date();
+    inp.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('btnDownloadRekapSiaga').addEventListener('click', function () {
+        const qs = new URLSearchParams({ periode: inp.value, unit_kerja_id: document.getElementById('cetakUnit').value, shift: document.getElementById('cetakShift').value });
+        window.location.href = '/api/siaga/cetak/rekap?' + qs.toString();
+    });
+});
+</script>
 {% endblock %}

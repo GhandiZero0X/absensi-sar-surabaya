@@ -1,50 +1,67 @@
-<!-- pages/dashboard_2/Pengajuan_Absensi.html -->
+<!-- pages/dashboard_3/Pengajuan_Absensi.html -->
 {% extends "layout/baseDashboard3.html" %}
-
 {% block title %}- Pengajuan Absensi{% endblock %}
-
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Pengajuan</h5>
-            </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="Pengajuan_Absensi.html">Absensi</a></li>
-                <li class="breadcrumb-item">Edit</li>
-            </ul>
-        </div>
-        <div class="page-header-right ms-auto">
-            <div class="page-header-right-items">
-                <div class="d-flex d-md-none">
-                    <a href="javascript:void(0)" class="page-header-right-close-toggle">
-                        <i class="feather-arrow-left me-2"></i>
-                        <span>Back</span>
-                    </a>
-                </div>
-            </div>
-            <div class="d-md-none d-flex align-items-center">
-                <a href="javascript:void(0)" class="page-header-right-open-toggle">
-                    <i class="feather-align-right fs-20"></i>
-                </a>
-            </div>
-        </div>
-    </div>
-    <div class="main-content master-siaga">
-        <div class="container-fluid">
-            <div class="card mb-4">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-people me-2"></i>Pengajuan Absensi
-                    </h6>
+    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Pengajuan</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Pengajuan Absensi</li></ul></div></div>
+    <div class="main-content"><div class="container-fluid">
+        <div class="card shadow-sm border-0 mb-4" style="border-radius:10px;">
+            <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Form Pengajuan Izin / Sakit / Cuti / Dinas Luar</h6></div>
+            <div class="card-body">
+                <div id="alertPengAbs"></div>
+                <div class="row g-3">
+                    <div class="col-md-3"><label class="form-label small fw-bold">Kategori *</label>
+                        <select id="paKategori" class="form-select form-select-sm"><option value="Ijin">Ijin</option><option value="Sakit">Sakit</option><option value="Cuti">Cuti</option><option value="DinasLuar">Dinas Luar</option><option value="WFH">WFH</option></select>
+                    </div>
+                    <div class="col-md-3"><label class="form-label small fw-bold">Tanggal Awal *</label><input type="date" id="paTglAwal" class="form-control form-control-sm"></div>
+                    <div class="col-md-3"><label class="form-label small fw-bold">Tanggal Akhir</label><input type="date" id="paTglAkhir" class="form-control form-control-sm"></div>
+                    <div class="col-md-3"><label class="form-label small fw-bold">No Surat</label><input type="text" id="paNoSurat" class="form-control form-control-sm" placeholder="Opsional"></div>
+                    <div class="col-md-6"><label class="form-label small fw-bold">Keterangan</label><input type="text" id="paKeterangan" class="form-control form-control-sm" placeholder="Alasan / keterangan..."></div>
+                    <div class="col-md-4"><label class="form-label small fw-bold">Lampiran (PDF/Gambar)</label><input type="file" id="paFile" class="form-control form-control-sm" accept=".pdf,image/jpeg,image/png,image/webp"></div>
+                    <div class="col-md-2 d-flex align-items-end"><button type="button" id="btnSubmitPengAbs" class="btn btn-sm btn-primary w-100">Kirim Pengajuan</button></div>
                 </div>
             </div>
         </div>
-    </div>
+        <div class="card shadow-sm border-0" style="border-radius:10px;">
+            <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Riwayat Pengajuan Saya</h6></div>
+            <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center mb-0">
+                <thead class="table-light"><tr><th>#</th><th>Kategori</th><th>Periode</th><th>No Surat</th><th>Keterangan</th><th>Status</th></tr></thead>
+                <tbody id="tbodyPengAbs"><tr><td colspan="6" class="py-3 text-muted">Memuat data...</td></tr></tbody>
+            </table></div>
+        </div>
+    </div></div>
 </div>
 {% endblock %}
-
 {% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const alertBox = document.getElementById('alertPengAbs');
+    const tbody = document.getElementById('tbodyPengAbs');
+    document.getElementById('paTglAwal').value = new Date().toISOString().slice(0, 10);
+    function showMsg(type, msg) { alertBox.innerHTML = `<div class="alert alert-${type} py-2">${escapeHtml(msg)}</div>`; }
 
+    async function load() {
+        const res = await fetch('/api/kinerja/pengajuan-absensi/list');
+        const json = await res.json();
+        const rows = json.data || [];
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="6" class="py-3 text-muted">Belum ada pengajuan absensi.</td></tr>'; return; }
+        tbody.innerHTML = rows.map((r, i) => `<tr><td>${i+1}</td><td>${escapeHtml(r.kategori)}</td><td>${escapeHtml(r.tgl_awal)} s/d ${escapeHtml(r.tgl_akhir)}</td><td>${escapeHtml(r.no_surat)}</td><td class="text-start">${escapeHtml(r.keterangan)}</td><td><span class="badge bg-info text-dark">${escapeHtml(r.status)}</span></td></tr>`).join('');
+    }
+    document.getElementById('btnSubmitPengAbs').addEventListener('click', async function () {
+        const fd = new FormData();
+        fd.append('kategori', document.getElementById('paKategori').value);
+        fd.append('tgl_awal', document.getElementById('paTglAwal').value);
+        fd.append('tgl_akhir', document.getElementById('paTglAkhir').value);
+        fd.append('no_surat', document.getElementById('paNoSurat').value.trim());
+        fd.append('keterangan', document.getElementById('paKeterangan').value.trim());
+        const f = document.getElementById('paFile');
+        if (f.files.length) fd.append('file', f.files[0]);
+        const res = await fetch('/api/kinerja/pengajuan-absensi/save', { method: 'POST', body: fd });
+        const json = await res.json();
+        showMsg(json.success ? 'success' : 'danger', json.message || json.error || 'Gagal menyimpan.');
+        if (json.success) { document.getElementById('paKeterangan').value = ''; f.value = ''; load(); }
+    });
+    load();
+});
+</script>
 {% endblock %}

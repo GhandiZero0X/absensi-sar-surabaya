@@ -248,6 +248,25 @@ $(document).ready(function() {
     // Inisialisasi
     loadShifts();
     resetForm();
+    const urlGuidKgr = new URLSearchParams(window.location.search).get('guid');
+    if (urlGuidKgr) {
+        $.get('/api/kgr/get', { guid_tim: urlGuidKgr }, function(r) {
+            if (r.success && r.data) {
+                const d = r.data;
+                $('#guidTim').val(d.guid_tim);
+                $('#isNew').val('false');
+                $('#periode').val(d.periode);
+                $('#noUrut').val(d.no_urut);
+                $('#unitKerja').val(d.unit_kerja_id);
+                $('#fungsional').val(d.fungsional);
+                setTimeout(() => $('#shift').val(d.shift), 300);
+                selectedNIP = d.nip;
+                selectedNama = d.nama_pegawai;
+                $('#searchPegawai').val(d.nama_pegawai);
+                $('#nipPegawai').val(d.nip);
+            }
+        });
+    }
     
     // Event handlers
     $('#btnNew').click(resetForm);

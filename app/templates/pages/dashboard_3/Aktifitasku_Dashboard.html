@@ -1,50 +1,39 @@
-<!-- pages/dashboard_2/Aktifitasku_Dashboard.html -->
+<!-- pages/dashboard_3/Aktifitasku_Dashboard.html -->
 {% extends "layout/baseDashboard3.html" %}
-
-{% block title %}- Aktifitas Dashboard{% endblock %}
-
+{% block title %}- Aktifitasku Dashboard{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Aktifitasku</h5>
-            </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="Aktifitasku_Dashboard.html">Dashboard</a></li>
-                <li class="breadcrumb-item">Edit</li>
-            </ul>
+    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Aktifitasku</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Dashboard</li></ul></div></div>
+    <div class="main-content"><div class="container-fluid">
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Kegiatan Utama</div><h3 class="fw-bold mb-0 text-primary" id="akUtama">0</h3></div></div>
+            <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Kegiatan Tambahan</div><h3 class="fw-bold mb-0 text-info" id="akTambahan">0</h3></div></div>
+            <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Kegiatan Penunjang</div><h3 class="fw-bold mb-0 text-secondary" id="akPenunjang">0</h3></div></div>
+            <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Total Angka Kredit (Approved)</div><h3 class="fw-bold mb-0 text-success" id="akTotal">0</h3></div></div>
         </div>
-        <div class="page-header-right ms-auto">
-            <div class="page-header-right-items">
-                <div class="d-flex d-md-none">
-                    <a href="javascript:void(0)" class="page-header-right-close-toggle">
-                        <i class="feather-arrow-left me-2"></i>
-                        <span>Back</span>
-                    </a>
-                </div>
-            </div>
-            <div class="d-md-none d-flex align-items-center">
-                <a href="javascript:void(0)" class="page-header-right-open-toggle">
-                    <i class="feather-align-right fs-20"></i>
-                </a>
-            </div>
+        <div class="row g-3">
+            <div class="col-md-4"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Total Target SKP</div><h4 class="fw-bold mb-2" id="akSkp">0</h4><a href="{{ url_for('main.view_aktifitasku_skp') }}" class="btn btn-sm btn-outline-primary">Lihat SKP</a></div></div>
+            <div class="col-md-4"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Jadwal Piket Siaga</div><h4 class="fw-bold mb-2" id="akPiket">0</h4><a href="{{ url_for('main.view_aktifitasku_jadwal_piket') }}" class="btn btn-sm btn-outline-primary">Lihat Jadwal Piket</a></div></div>
+            <div class="col-md-4"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Riwayat Dinas Luar</div><h4 class="fw-bold mb-2" id="akDl">0</h4><a href="{{ url_for('main.view_aktifitasku_dinas_luar') }}" class="btn btn-sm btn-outline-primary">Lihat Dinas Luar</a></div></div>
         </div>
-    </div>
-    <div class="main-content master-siaga">
-        <div class="container-fluid">
-            <div class="card mb-4">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-people me-2"></i>Aktifitasku Dashboard
-                    </h6>
-                </div>
-            </div>
-        </div>
-    </div>
+    </div></div>
 </div>
 {% endblock %}
-
 {% block script %}
-
+<script>
+document.addEventListener('DOMContentLoaded', async function () {
+    const res = await fetch('/api/kinerja/aktifitasku/summary');
+    const json = await res.json();
+    if (json.success && json.data) {
+        const d = json.data;
+        document.getElementById('akUtama').textContent = d.utama;
+        document.getElementById('akTambahan').textContent = d.tambahan;
+        document.getElementById('akPenunjang').textContent = d.penunjang;
+        document.getElementById('akTotal').textContent = d.total_ak;
+        document.getElementById('akSkp').textContent = d.skp;
+        document.getElementById('akPiket').textContent = d.piket;
+        document.getElementById('akDl').textContent = d.dinas_luar;
+    }
+});
+</script>
 {% endblock %}

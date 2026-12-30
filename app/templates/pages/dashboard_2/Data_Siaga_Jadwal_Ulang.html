@@ -356,7 +356,7 @@ $(document).ready(function() {
         }
         rollbackData.forEach(function(row) {
             $tbody.append(`
-                <tr data-nip="${escapeHtml(row.nip)}" data-id="${row.id_backup}" data-act="${escapeHtml(row.act_date)}" data-shift="${escapeHtml(row.shift)}">
+                <tr data-nip="${escapeHtml(row.nip)}" data-id="${escapeHtml(row.guid_log_backup || row.id_backup)}" data-act="${escapeHtml(row.act_date)}" data-shift="${escapeHtml(row.shift)}">
                     <td>${row.no}</td>
                     <td>${escapeHtml(row.nip)}</td>
                     <td class="text-start">${escapeHtml(row.nama)}</td>
@@ -443,7 +443,7 @@ $(document).ready(function() {
             url: '/api/rejadwal-siaga/rollback',
             method: 'POST',
             contentType: 'application/json',
-            data: JSON.stringify({ guid_log: guidLog, nip: nip, id_backup: String(idBackup), act_date: actDate, shift: shift }),
+            data: JSON.stringify({ guid_log: guidLog, nip: nip, guid_log_backup: String(idBackup), id_backup: String(idBackup), act_date: actDate, shift: shift }),
             success: function(r) {
                 if (r.success) {
                     showAlert('success', r.message);
@@ -573,10 +573,26 @@ $(document).ready(function() {
     // RESET
     // ============================================
     $('#btnReset').click(function() {
-        if (!guidLog) { showAlert('warning', 'Tidak ada jadwal untuk direset'); return; }
-        if (!confirm('Reset jadwal ini? Semua pengganti akan dihapus.')) return;
-        // TODO: Implement API reset
-        showAlert('info', 'Fitur reset akan segera hadir');
+        const unit = $('#unitKerja').val();
+        const tgl = $('#tglJadwal').val();
+        const shift = $('#shift').val();
+        if (!unit || !tgl || !shift) { showAlert('warning', 'Pilih Unit, Tanggal, dan Shift terlebih dahulu.'); return; }
+        if (!confirm('Reset jadwal ini? Semua pengganti akan dihapus dan jadwal aktif dipulihkan.')) return;
+        $.ajax({
+            url: '/api/rejadwal-siaga/reset',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ unit_kerja_id: unit, tgl: tgl, shift: shift }),
+            success: function(r) {
+                if (r.success) {
+                    showAlert('success', r.message);
+                    $('#btnShow').click();
+                } else {
+                    showAlert('danger', r.error || 'Gagal mereset jadwal.');
+                }
+            },
+            error: function() { showAlert('danger', 'Gagal mereset jadwal.'); }
+        });
     });
 
     // ============================================
