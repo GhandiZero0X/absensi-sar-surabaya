@@ -206,9 +206,9 @@ $(document).ready(function() {
                 <tr>
                     <td>${item.no}</td>
                     <td>
-                        <a href="/kepegawaian/data-pegawai?nip=${item.nip}" 
+                        <a href="/kepegawaian/data-pegawai?nip=${encodeURIComponent(item.nip)}" 
                            class="text-primary fw-bold text-decoration-none">
-                            ${item.nip}
+                            ${escapeHtml(item.nip)}
                         </a>
                     </td>
                     <td class="text-start">${escapeHtml(item.nama)}</td>

@@ -113,16 +113,17 @@
                         <label class="col-md-2 fw-bold text-dark">Foto</label>
                         <div class="col-md-10 d-flex align-items-start gap-4 flex-wrap">
                             <div class="border p-1 bg-white shadow-sm" style="width: 140px; height: 170px;">
-                                <div class="w-100 h-100 border border-dashed d-flex align-items-center justify-content-center text-center p-2 text-muted"
+                                <div id="fotoPreviewBox" class="w-100 h-100 border border-dashed d-flex align-items-center justify-content-center text-center p-2 text-muted overflow-hidden"
                                     style="font-size: 10px; background: #fafafa;">
                                     No picture available
                                 </div>
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <span class="fw-bold small">File foto <i class="bi bi-image text-muted"></i></span>
-                                <div class="input-group" style="width: 250px;">
-                                    <input type="text" class="form-control form-control-sm" readonly>
-                                    <button class="btn btn-sm btn-light border">Select</button>
+                                <div class="input-group" style="width: 280px;">
+                                    <input type="text" id="fotoFileName" class="form-control form-control-sm" readonly placeholder="Pilih foto...">
+                                    <input type="file" id="inputFotoFile" accept="image/jpeg,image/png,image/webp" class="d-none">
+                                    <button type="button" id="btnSelectFoto" class="btn btn-sm btn-light border">Select</button>
                                 </div>
                             </div>
                         </div>
@@ -192,6 +193,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
             displayNama.textContent = json.data.nama;
             selectLevel.value = json.data.init_level === 0 ? 'admin' : 'operator';
+            const fotoBox = document.getElementById('fotoPreviewBox');
+            if (fotoBox) {
+                if (json.data.foto_url) {
+                    fotoBox.innerHTML = `<img src="${escapeHtml(json.data.foto_url)}" alt="Foto" style="width:100%;height:100%;object-fit:cover;">`;
+                } else {
+                    fotoBox.textContent = 'No picture available';
+                }
+            }
             renderOperatorForms(json.data.operator_forms);
 
         } catch (err) {
@@ -212,6 +221,37 @@ document.addEventListener('DOMContentLoaded', function () {
                 form_id: formId,
                 type_akses: select ? select.value : 'M',
             };
+        });
+    }
+
+    const btnSelectFoto = document.getElementById('btnSelectFoto');
+    const inputFotoFile = document.getElementById('inputFotoFile');
+    const fotoFileName = document.getElementById('fotoFileName');
+    const fotoPreviewBox = document.getElementById('fotoPreviewBox');
+    if (btnSelectFoto && inputFotoFile) {
+        btnSelectFoto.addEventListener('click', function () {
+            if (!inputNip.value.trim()) { alert('Cari dan pilih pegawai terlebih dahulu.'); return; }
+            inputFotoFile.click();
+        });
+        inputFotoFile.addEventListener('change', async function () {
+            if (!this.files.length) return;
+            const file = this.files[0];
+            fotoFileName.value = file.name;
+            const fd = new FormData();
+            fd.append('nip', inputNip.value.trim());
+            fd.append('file', file);
+            try {
+                const res = await fetch('/api/user-account/upload-foto', { method: 'POST', body: fd });
+                const json = await res.json();
+                if (json.status === 'success' && json.data?.foto_url) {
+                    fotoPreviewBox.innerHTML = `<img src="${escapeHtml(json.data.foto_url)}" alt="Foto" style="width:100%;height:100%;object-fit:cover;">`;
+                    alert('Foto profil berhasil diupload.');
+                } else {
+                    alert(json.message || 'Gagal mengupload foto.');
+                }
+            } catch (e) {
+                alert('Gagal mengupload foto.');
+            }
         });
     }
 

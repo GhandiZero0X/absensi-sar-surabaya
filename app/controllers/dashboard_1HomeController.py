@@ -407,3 +407,64 @@ def _hitung_tanggal_kgb_berikutnya(tmt_pns, sampai_tanggal, siklus_tahun=2):
 
 def dashboard_trt():
     return render_template('pages/dashboard_1/Dashboard TRT.html')
+
+
+def api_dashboard_trt():
+    """Ringkasan Tunjangan Kinerja / Potongan per pegawai berdasarkan bulan (YYYY-MM)."""
+    from flask import jsonify
+    from app.models.organisasi import MasterTunkinClass
+
+    periode = (request.args.get('periode') or date.today().strftime('%Y-%m')).strip()
+    try:
+        tahun, bulan = map(int, periode.split('-'))
+        tgl_awal = date(tahun, bulan, 1)
+        tgl_akhir = (date(tahun + 1, 1, 1) if bulan == 12 else date(tahun, bulan + 1, 1)) - timedelta(days=1)
+    except ValueError:
+        return jsonify({'success': False, 'message': 'Format periode harus YYYY-MM.', 'data': []}), 400
+
+    class_map = {}
+    for tc in (
+        MasterTunkinClass.query.filter(MasterTunkinClass.tgl_mulai <= tgl_akhir)
+        .order_by(MasterTunkinClass.tgl_mulai.desc())
+        .all()
+    ):
+        class_map.setdefault(tc.class_level, float(tc.nominal_tunjangan or 0))
+
+    abs_rows = (
+        db.session.query(
+            Absensi.pegawai_id,
+            db.func.sum(Absensi.persen_pot_tlm).label('pot_tlm'),
+            db.func.sum(Absensi.persen_pot_psw).label('pot_psw'),
+            db.func.count(Absensi.id).label('jml_hari'),
+        )
+        .filter(Absensi.tgl_kerja.between(tgl_awal, tgl_akhir))
+        .group_by(Absensi.pegawai_id)
+        .all()
+    )
+    abs_map = {r.pegawai_id: r for r in abs_rows}
+
+    pegawai_list = Pegawai.query.filter(
+        Pegawai.is_keluar.is_(False),
+        Pegawai.status_aktif_pegawai.is_(True),
+    ).order_by(Pegawai.nama.asc()).all()
+
+    data = []
+    for i, peg in enumerate(pegawai_list, 1):
+        tunkin = class_map.get(peg.class_level, 0.0)
+        ab = abs_map.get(peg.id)
+        pot_pct = round(float((ab.pot_tlm or 0) + (ab.pot_psw or 0)) if ab else 0.0, 2)
+        pot_pct = min(100.0, pot_pct)
+        nilai_pot = round(tunkin * (pot_pct / 100.0), 2)
+        data.append({
+            'no': i,
+            'nip': peg.nip,
+            'nama': peg.nama,
+            'class_level': peg.class_level or '-',
+            'jml_hari': int(ab.jml_hari) if ab else 0,
+            'tunjangan': tunkin,
+            'persen_pot': pot_pct,
+            'nilai_pot': nilai_pot,
+            'bersih': round(tunkin - nilai_pot, 2),
+        })
+
+    return jsonify({'success': True, 'periode': periode, 'data': data})

@@ -558,6 +558,13 @@ $(document).ready(function() {
     function hideAlert() {
         $('#alertContainer').addClass('d-none').hide();
     }
+
+    // Auto-load jika URL membawa ?no_surat=...
+    const urlNoSurat = new URLSearchParams(window.location.search).get('no_surat');
+    if (urlNoSurat) {
+        $('#noSurat').val(urlNoSurat.trim());
+        $('#btnLoadSurat').trigger('click');
+    }
 });
 </script>
 {% endblock %}

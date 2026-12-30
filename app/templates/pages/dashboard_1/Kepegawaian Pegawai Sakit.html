@@ -11,130 +11,92 @@
                 <h5 class="m-b-10">Kepegawaian</h5>
             </div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="Kepegawaian Pegawai Sakit.html">Pegawai Sakit</a>
-                </li>
-                <li class="breadcrumb-item">Edit</li>
+                <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_pelanggaran') }}">Home</a></li>
+                <li class="breadcrumb-item">Pegawai Sakit</li>
             </ul>
         </div>
     </div>
 
     <div class="main-content master-siaga">
         <div class="container-fluid">
-
-            <!-- Custom Style Khusus Halaman Ini -->
             <style>
-                .sub-panel-card {
-                    border: 1px solid #dee2e6;
-                    border-radius: 8px;
-                    overflow: hidden;
-                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-                    background: #fff;
-                }
-
-                .sub-panel-header {
-                    background-color: #e65c00;
-                    color: #fff;
-                    font-weight: 600;
-                    font-size: 0.9rem;
-                    padding: 8px 15px;
-                    width: 100%;
-                }
-
-                .input-custom-style {
-                    border: 1px solid #ccc;
-                    border-radius: 3px;
-                    padding: 3px 8px;
-                    font-size: 0.85rem;
-                    width: 100%;
-                    background-color: #fff;
-                }
-
-                .input-custom-style:focus {
-                    border-color: #e65c00;
-                    outline: none;
-                }
-
-                .form-label-custom {
-                    font-size: 0.85rem;
-                    color: #333;
-                    font-weight: 600;
-                    margin-bottom: 0;
-                }
+                .input-custom-style { border: 1px solid #ccc; border-radius: 3px; padding: 5px 8px; font-size: 0.85rem; width: 100%; background-color: #fff; }
+                .input-custom-style:focus { border-color: #e65c00; outline: none; }
+                .form-label-custom { font-size: 0.85rem; color: #333; font-weight: 600; margin-bottom: 0; }
             </style>
 
-            <!-- CARD UTAMA: Dinas Luar Umum -->
             <div class="card mb-4 filter-card shadow-sm border-0" style="border-radius: 10px;">
-                <!-- Header Card -->
-                <div class="card-header-custom d-flex justify-content-between align-items-center p-3 border-bottom"
-                    style="border-radius: 10px 10px 0 0;">
+                <div class="card-header-custom d-flex justify-content-between align-items-center p-3 border-bottom" style="border-radius: 10px 10px 0 0;">
                     <h6 class="mb-0 fw-bold d-flex align-items-center gap-2 text-dark">
                         <i class="feather-heart"></i> Pegawai Sakit
                     </h6>
-
-                    <div class="header-actions">
-                        <button class="btn p-0 border-0 bg-transparent shadow-none d-md-none" type="button"
-                            data-bs-toggle="collapse" data-bs-target="#headerIconsCollapse">
-                            <i class="bi bi-three-dots-vertical" style="font-size: 1.5rem; color: #333;"></i>
-                        </button>
-
-                        <div class="collapse d-md-flex align-items-center" id="headerIconsCollapse">
-                            <div class="header-icons-wrapper d-flex gap-2 align-items-center">
-                                <a href=""
-                                    class="btn p-0 border-0 bg-transparent shadow-none text-decoration-none">
-                                    <i class="bi bi-search" style="color: #333; font-size: 1.1rem;"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
-                <!-- Body Card Utama -->
                 <div class="p-4">
-                    <!-- Pegawai -->
+                    <div id="alertSakit"></div>
+                    <div class="row mb-3 align-items-center position-relative">
+                        <label class="col-md-2 form-label-custom">Pegawai <span class="text-danger">*</span></label>
+                        <div class="col-md-8 position-relative">
+                            <input type="hidden" id="sakitNip">
+                            <input type="text" id="sakitPegawaiSearch" class="input-custom-style" placeholder="Ketik minimal 2 huruf nama/NIP pegawai..." autocomplete="off">
+                            <div id="sakitSearchDropdown" class="dropdown-menu w-100 shadow-sm" style="max-height: 220px; overflow-y: auto;"></div>
+                        </div>
+                    </div>
+
                     <div class="row mb-3 align-items-center">
-                        <label class="col-md-2 form-label-custom">Pegawai</label>
-                        <div class="col-md-8">
-                            <input type="text" class="input-custom-style">
-                        </div>
-                    </div>
-
-                    <!-- Tanggal s/d -->
-                    <div class="row mb-4 align-items-center">
-                        <label class="col-md-2 form-label-custom">Tanggal</label>
+                        <label class="col-md-2 form-label-custom">Tanggal <span class="text-danger">*</span></label>
                         <div class="col-md-8 d-flex align-items-center gap-2">
-                            <div class="input-group input-group-sm">
-                                <input type="date" class="form-control input-custom-style">
-                            </div>
+                            <input type="date" id="sakitTglAwal" class="form-control input-custom-style">
                             <span class="fw-bold px-1 small">s/d</span>
-                            <div class="input-group input-group-sm">
-                                <input type="date" class="form-control input-custom-style">
-                            </div>
+                            <input type="date" id="sakitTglAkhir" class="form-control input-custom-style">
                         </div>
                     </div>
 
-                    <!-- Pendukung -->
                     <div class="row mb-3 align-items-center">
                         <label class="col-md-2 form-label-custom">Pendukung</label>
                         <div class="col-md-8">
-                            <input type="text" class="input-custom-style">
+                            <select id="sakitPendukung" class="form-select input-custom-style">
+                                <option value="1">Surat Dokter (Ada)</option>
+                                <option value="0">Tanpa Surat Dokter</option>
+                            </select>
                         </div>
                     </div>
 
-                    <!-- Keterangan -->
                     <div class="row mb-3 align-items-center">
                         <label class="col-md-2 form-label-custom">Keterangan</label>
                         <div class="col-md-8">
-                            <input type="text" class="input-custom-style">
+                            <input type="text" id="sakitKeterangan" class="input-custom-style" placeholder="Keterangan sakit...">
                         </div>
                     </div>
 
-                    <!-- Tombol Insert Pegawai to table -->
                     <div class="text-center">
-                        <button type="button" class="btn btn-primary btn-sm px-3 rounded-pill"
-                            style="font-size: 0.75rem; background-color: #0000ff; border: none;">
-                            Save
-                        </button>
+                        <button type="button" id="btnSaveSakit" class="btn btn-primary btn-sm px-4 rounded-pill">Save</button>
                     </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0" style="border-radius: 10px;">
+                <div class="card-header p-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold">Riwayat Pegawai Sakit</h6>
+                    <button type="button" id="btnRefreshSakit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm table-striped mb-0 text-center">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>NIP</th>
+                                <th>Nama</th>
+                                <th>Periode</th>
+                                <th>Pendukung</th>
+                                <th>Keterangan</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodySakit">
+                            <tr><td colspan="7" class="py-3 text-muted">Memuat data...</td></tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -142,6 +104,106 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
-    
+{% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const alertBox = document.getElementById('alertSakit');
+    const searchInput = document.getElementById('sakitPegawaiSearch');
+    const nipInput = document.getElementById('sakitNip');
+    const dd = document.getElementById('sakitSearchDropdown');
+    const tbody = document.getElementById('tbodySakit');
+    let timer = null;
+
+    function showMsg(type, msg) {
+        alertBox.innerHTML = `<div class="alert alert-${type} alert-dismissible fade show py-2">${escapeHtml(msg)}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
+    }
+
+    searchInput.addEventListener('input', function () {
+        clearTimeout(timer);
+        const q = this.value.trim();
+        nipInput.value = '';
+        if (q.length < 2) { dd.classList.remove('show'); return; }
+        timer = setTimeout(async () => {
+            const res = await fetch(`/api/dinas-luar/search-pegawai?keyword=${encodeURIComponent(q)}`);
+            const json = await res.json();
+            const list = json.data || [];
+            dd.innerHTML = '';
+            list.forEach(p => {
+                const a = document.createElement('a');
+                a.href = '#';
+                a.className = 'dropdown-item';
+                a.textContent = `${p.nama} (${p.nip})`;
+                a.addEventListener('click', (ev) => {
+                    ev.preventDefault();
+                    nipInput.value = p.nip;
+                    searchInput.value = `${p.nama} (${p.nip})`;
+                    dd.classList.remove('show');
+                });
+                dd.appendChild(a);
+            });
+            dd.classList.toggle('show', list.length > 0);
+        }, 250);
+    });
+
+    async function loadList() {
+        const res = await fetch('/api/sakit/list');
+        const json = await res.json();
+        const rows = json.data || [];
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="py-3 text-muted">Belum ada data pegawai sakit.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map((r, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td>${escapeHtml(r.nip)}</td>
+                <td class="text-start">${escapeHtml(r.nama)}</td>
+                <td>${escapeHtml(r.tgl_awal)} s/d ${escapeHtml(r.tgl_akhir)}</td>
+                <td>${escapeHtml(r.pendukung_label)}</td>
+                <td class="text-start">${escapeHtml(r.keterangan)}</td>
+                <td><button class="btn btn-sm btn-outline-danger btn-del-sakit" data-id="${escapeHtml(r.id)}"><i class="bi bi-trash"></i></button></td>
+            </tr>
+        `).join('');
+        tbody.querySelectorAll('.btn-del-sakit').forEach(btn => {
+            btn.addEventListener('click', async function () {
+                if (!confirm('Hapus data pegawai sakit ini?')) return;
+                const dRes = await fetch('/api/sakit/delete', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({id: this.dataset.id}),
+                });
+                const dJson = await dRes.json();
+                showMsg(dJson.success ? 'success' : 'danger', dJson.message || dJson.error || 'Gagal menghapus.');
+                if (dJson.success) loadList();
+            });
+        });
+    }
+
+    document.getElementById('btnSaveSakit').addEventListener('click', async function () {
+        const payload = {
+            nip: nipInput.value.trim(),
+            tgl_awal: document.getElementById('sakitTglAwal').value,
+            tgl_akhir: document.getElementById('sakitTglAkhir').value,
+            pendukung: document.getElementById('sakitPendukung').value,
+            keterangan: document.getElementById('sakitKeterangan').value.trim(),
+        };
+        const res = await fetch('/api/sakit/save', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        showMsg(json.success ? 'success' : 'danger', json.message || json.error || 'Gagal menyimpan.');
+        if (json.success) {
+            nipInput.value = '';
+            searchInput.value = '';
+            document.getElementById('sakitKeterangan').value = '';
+            loadList();
+        }
+    });
+
+    document.getElementById('btnRefreshSakit').addEventListener('click', loadList);
+    loadList();
+});
+</script>
 {% endblock %}

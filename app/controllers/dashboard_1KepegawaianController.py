@@ -1,10 +1,12 @@
 import os
 import secrets
+import uuid
 from datetime import datetime, timedelta
 from types import SimpleNamespace
-from flask import render_template, request, jsonify, session
+from flask import current_app, render_template, request, jsonify, session, url_for
 from sqlalchemy.orm import joinedload
 from werkzeug.security import generate_password_hash
+from werkzeug.utils import secure_filename
 
 from app import db
 from app.models.absensi import Absensi, KetidakhadiranDinas, Sprin
@@ -19,7 +21,7 @@ from app.models.organisasi import (
     RiwayatKepegawaian,
     UnitKerja,
 )
-from app.utils.security import get_current_actor, safe_error_response
+from app.utils.security import get_current_actor, safe_error_response, validate_document_upload
 
 
 def _actor():
@@ -427,13 +429,16 @@ def _upsert_sprin(no_surat, tipe_sprin, tgl_awal, tgl_akhir, perihal, penempatan
     if not sprin and no_surat:
         sprin = Sprin.query.filter_by(no_sprin=no_surat).first()
 
+    tgl_aw = tgl_awal or datetime.today().date()
+    tgl_ak = tgl_akhir or tgl_aw
+
     if not sprin:
         sprin = Sprin(
             no_sprin=no_surat,
             tipe_sprin=tipe_sprin,
-            tgl_sprin=tgl_awal or datetime.today().date(),
-            tgl_awal=tgl_awal or datetime.today().date(),
-            tgl_akhir=tgl_akhir or tgl_awal or datetime.today().date(),
+            tgl_sprin=tgl_ak,
+            tgl_awal=tgl_aw,
+            tgl_akhir=tgl_ak,
             perihal=perihal or '-',
             created_by=_actor(),
         )
@@ -442,10 +447,10 @@ def _upsert_sprin(no_surat, tipe_sprin, tgl_awal, tgl_akhir, perihal, penempatan
         sprin.no_sprin = no_surat
         sprin.tipe_sprin = tipe_sprin
         if tgl_awal:
-            sprin.tgl_sprin = tgl_awal
             sprin.tgl_awal = tgl_awal
         if tgl_akhir:
             sprin.tgl_akhir = tgl_akhir
+            sprin.tgl_sprin = tgl_akhir
         sprin.perihal = perihal or sprin.perihal or '-'
 
     sprin.penempatan = penempatan or ''
@@ -1409,8 +1414,16 @@ def api_cuti_get_filter_fields():
 
 
 # ==============================================================================
-# SAKIT & TIDAK HADIR
+# SAKIT, TIDAK HADIR, CARI CUTI/MUTASI & UPLOAD LAMPIRAN DINAS LUAR
 # ==============================================================================
+
+def kepegawaian_cari_cuti():
+    return render_template('pages/dashboard_1/Kepegawaian Cari Cuti.html')
+
+
+def kepegawaian_cari_mutasi():
+    return render_template('pages/dashboard_1/Kepegawaian Cari Mutasi.html')
+
 
 def kepegawaian_pegawai_sakit():
     return render_template('pages/dashboard_1/Kepegawaian Pegawai Sakit.html')
@@ -1418,6 +1431,230 @@ def kepegawaian_pegawai_sakit():
 
 def kepegawaian_pegawai_tidak_hadir():
     return render_template('pages/dashboard_1/Kepegawaian Pegawai Tidak Hadir.html')
+
+
+def api_sakit_list():
+    try:
+        rows = (
+            db.session.query(KetidakhadiranDinas, Pegawai)
+            .join(Pegawai, KetidakhadiranDinas.pegawai_id == Pegawai.id)
+            .filter(KetidakhadiranDinas.kategori == 'Sakit')
+            .order_by(KetidakhadiranDinas.tgl_awal.desc(), KetidakhadiranDinas.id.desc())
+            .limit(200)
+            .all()
+        )
+        return jsonify({
+            'success': True,
+            'data': [
+                {
+                    'id': kd.id,
+                    'nip': peg.nip,
+                    'nama': peg.nama,
+                    'tgl_awal': kd.tgl_awal.isoformat() if kd.tgl_awal else '',
+                    'tgl_akhir': kd.tgl_akhir.isoformat() if kd.tgl_akhir else '',
+                    'pendukung_valid': bool(kd.pendukung_valid),
+                    'pendukung_label': 'Surat Dokter' if kd.pendukung_valid else 'Tanpa Surat Dokter',
+                    'keterangan': kd.keterangan or '',
+                    'updated_by': kd.updated_by or '-',
+                }
+                for kd, peg in rows
+            ],
+        })
+    except Exception as e:
+        return safe_error_response('Gagal memuat data pegawai sakit.', 500, exc=e, extra={'data': []})
+
+
+def api_sakit_save():
+    try:
+        data = request.get_json(silent=True) or {}
+        nip = (data.get('nip') or '').strip()
+        tgl_awal = _safe_date(data.get('tgl_awal'))
+        tgl_akhir = _safe_date(data.get('tgl_akhir')) or tgl_awal
+        pendukung_raw = str(data.get('pendukung', '')).strip().lower()
+        pendukung_valid = pendukung_raw in ('1', 'true', 'y', 'ya', 'ada', 'surat dokter')
+        keterangan = (data.get('keterangan') or '').strip()
+
+        if not nip or not tgl_awal:
+            return jsonify({'success': False, 'error': 'Pegawai (NIP) dan Tanggal wajib diisi.'}), 400
+        if tgl_akhir < tgl_awal:
+            return jsonify({'success': False, 'error': 'Tanggal akhir tidak boleh sebelum tanggal awal.'}), 400
+
+        peg = Pegawai.query.filter_by(nip=nip).first()
+        if not peg:
+            return jsonify({'success': False, 'error': 'Pegawai tidak ditemukan.'}), 404
+
+        closing_date = _get_closing_date()
+        if closing_date and tgl_awal <= closing_date:
+            return jsonify({'success': False, 'error': f'Tanggal sudah di-closing pada {closing_date}.'}), 400
+
+        kd = KetidakhadiranDinas(
+            pegawai_id=peg.id,
+            kategori='Sakit',
+            sub_jenis='S-1' if pendukung_valid else 'S-5',
+            tgl_awal=tgl_awal,
+            tgl_akhir=tgl_akhir,
+            keterangan=keterangan or ('Sakit (Surat Dokter)' if pendukung_valid else 'Sakit Tanpa Surat Dokter'),
+            pendukung_valid=pendukung_valid,
+            updated_by=_actor(),
+        )
+        db.session.add(kd)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Data pegawai sakit berhasil disimpan.', 'id': kd.id})
+    except Exception as e:
+        db.session.rollback()
+        return safe_error_response('Gagal menyimpan data pegawai sakit.', 500, exc=e)
+
+
+def api_sakit_delete():
+    try:
+        data = request.get_json(silent=True) or {}
+        rec_id = data.get('id')
+        if not rec_id or not str(rec_id).isdigit():
+            return jsonify({'success': False, 'error': 'ID tidak valid.'}), 400
+        kd = KetidakhadiranDinas.query.filter_by(id=int(rec_id), kategori='Sakit').first()
+        if not kd:
+            return jsonify({'success': False, 'error': 'Data tidak ditemukan.'}), 404
+        db.session.delete(kd)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Data pegawai sakit berhasil dihapus.'})
+    except Exception as e:
+        db.session.rollback()
+        return safe_error_response('Gagal menghapus data pegawai sakit.', 500, exc=e)
+
+
+def api_tidak_hadir_list():
+    try:
+        rows = (
+            db.session.query(KetidakhadiranDinas, Pegawai)
+            .join(Pegawai, KetidakhadiranDinas.pegawai_id == Pegawai.id)
+            .filter(KetidakhadiranDinas.kategori.in_(['Ijin', 'Alpa']))
+            .order_by(KetidakhadiranDinas.tgl_awal.desc(), KetidakhadiranDinas.id.desc())
+            .limit(200)
+            .all()
+        )
+        return jsonify({
+            'success': True,
+            'data': [
+                {
+                    'id': kd.id,
+                    'nip': peg.nip,
+                    'nama': peg.nama,
+                    'kategori': kd.kategori,
+                    'tgl_awal': kd.tgl_awal.isoformat() if kd.tgl_awal else '',
+                    'tgl_akhir': kd.tgl_akhir.isoformat() if kd.tgl_akhir else '',
+                    'pendukung_valid': bool(kd.pendukung_valid),
+                    'izin_label': 'Dengan Izin' if kd.kategori == 'Ijin' or kd.pendukung_valid else 'Tanpa Keterangan',
+                    'keterangan': kd.keterangan or '',
+                    'updated_by': kd.updated_by or '-',
+                }
+                for kd, peg in rows
+            ],
+        })
+    except Exception as e:
+        return safe_error_response('Gagal memuat data pegawai tidak hadir.', 500, exc=e, extra={'data': []})
+
+
+def api_tidak_hadir_save():
+    try:
+        data = request.get_json(silent=True) or {}
+        nip = (data.get('nip') or '').strip()
+        tgl_awal = _safe_date(data.get('tgl_awal'))
+        tgl_akhir = _safe_date(data.get('tgl_akhir')) or tgl_awal
+        izin_raw = str(data.get('izin', '')).strip().lower()
+        dengan_izin = izin_raw in ('1', 'true', 'y', 'ya', 'izin', 'ijin', 'dengan izin')
+        keterangan = (data.get('keterangan') or '').strip()
+
+        if not nip or not tgl_awal:
+            return jsonify({'success': False, 'error': 'Pegawai (NIP) dan Tanggal wajib diisi.'}), 400
+        if tgl_akhir < tgl_awal:
+            return jsonify({'success': False, 'error': 'Tanggal akhir tidak boleh sebelum tanggal awal.'}), 400
+
+        peg = Pegawai.query.filter_by(nip=nip).first()
+        if not peg:
+            return jsonify({'success': False, 'error': 'Pegawai tidak ditemukan.'}), 404
+
+        closing_date = _get_closing_date()
+        if closing_date and tgl_awal <= closing_date:
+            return jsonify({'success': False, 'error': f'Tanggal sudah di-closing pada {closing_date}.'}), 400
+
+        kd = KetidakhadiranDinas(
+            pegawai_id=peg.id,
+            kategori='Ijin' if dengan_izin else 'Alpa',
+            sub_jenis='I' if dengan_izin else 'TA',
+            tgl_awal=tgl_awal,
+            tgl_akhir=tgl_akhir,
+            keterangan=keterangan or ('Tidak Hadir Dengan Izin' if dengan_izin else 'Tidak Hadir Tanpa Keterangan'),
+            pendukung_valid=dengan_izin,
+            updated_by=_actor(),
+        )
+        db.session.add(kd)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Data pegawai tidak hadir berhasil disimpan.', 'id': kd.id})
+    except Exception as e:
+        db.session.rollback()
+        return safe_error_response('Gagal menyimpan data pegawai tidak hadir.', 500, exc=e)
+
+
+def api_tidak_hadir_delete():
+    try:
+        data = request.get_json(silent=True) or {}
+        rec_id = data.get('id')
+        if not rec_id or not str(rec_id).isdigit():
+            return jsonify({'success': False, 'error': 'ID tidak valid.'}), 400
+        kd = KetidakhadiranDinas.query.filter(
+            KetidakhadiranDinas.id == int(rec_id),
+            KetidakhadiranDinas.kategori.in_(['Ijin', 'Alpa']),
+        ).first()
+        if not kd:
+            return jsonify({'success': False, 'error': 'Data tidak ditemukan.'}), 404
+        db.session.delete(kd)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Data pegawai tidak hadir berhasil dihapus.'})
+    except Exception as e:
+        db.session.rollback()
+        return safe_error_response('Gagal menghapus data pegawai tidak hadir.', 500, exc=e)
+
+
+def api_upload_dokumen_dinas():
+    """Upload file fisik lampiran Dinas Luar (PDF/JPG/PNG/WEBP) ke static/dokumen_file/."""
+    if 'file' not in request.files:
+        return jsonify({'success': False, 'error': 'File lampiran wajib dipilih.'}), 400
+    file = request.files['file']
+    is_valid, ext, err_msg = validate_document_upload(file)
+    if not is_valid:
+        return jsonify({'success': False, 'error': err_msg}), 400
+
+    cleaned = secure_filename(file.filename or '')
+    display_name = cleaned if (cleaned and '.' in cleaned) else f'lampiran.{ext}'
+    unique_name = f'{uuid.uuid4().hex}.{ext}'
+    upload_dir = os.path.join(current_app.static_folder, 'dokumen_file')
+    os.makedirs(upload_dir, exist_ok=True)
+    target_path = os.path.join(upload_dir, unique_name)
+
+    try:
+        file.save(target_path)
+    except Exception as e:
+        return safe_error_response('Gagal menyimpan file lampiran.', 500, exc=e)
+
+    rel_path = f'dokumen_file/{unique_name}'
+    no_surat = (request.form.get('no_surat') or '').strip()
+    if no_surat:
+        sprin = Sprin.query.filter_by(no_sprin=no_surat).first()
+        if sprin:
+            sprin.lampiran_path = rel_path
+            KetidakhadiranDinas.query.filter_by(sprin_id=sprin.id).update({'lampiran_path': rel_path})
+            db.session.commit()
+
+    return jsonify({
+        'success': True,
+        'message': 'File lampiran berhasil diupload.',
+        'data': {
+            'filename': display_name,
+            'stored_name': unique_name,
+            'path': rel_path,
+            'url': url_for('static', filename=rel_path),
+        },
+    })
 
 
 # ==============================================================================

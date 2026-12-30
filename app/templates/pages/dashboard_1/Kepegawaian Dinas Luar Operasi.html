@@ -241,7 +241,27 @@ $(document).ready(function() {
     $('#fileUpload').change(function() {
         if (this.files.length > 0) {
             selectedFile = this.files[0];
-            $('#namaFile').val(selectedFile.name);
+            $('#namaFile').val('Mengupload ' + selectedFile.name + '...');
+            const fd = new FormData();
+            fd.append('file', selectedFile);
+            fd.append('no_surat', ($('#noSurat').val() || '').trim());
+            fetch('/api/upload/dokumen-dinas', { method: 'POST', body: fd })
+                .then(res => res.json())
+                .then(res => {
+                    if (res.success && res.data) {
+                        $('#namaFile').val(res.data.path);
+                        showAlert('success', 'File lampiran berhasil diupload.');
+                    } else {
+                        $('#namaFile').val('');
+                        selectedFile = null;
+                        showAlert('danger', res.error || 'Gagal mengupload file lampiran.');
+                    }
+                })
+                .catch(() => {
+                    $('#namaFile').val('');
+                    selectedFile = null;
+                    showAlert('danger', 'Gagal mengupload file lampiran.');
+                });
         }
     });
 

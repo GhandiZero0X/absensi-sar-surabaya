@@ -2,9 +2,11 @@ from datetime import date, datetime, time, timedelta
 from io import BytesIO
 import os
 import secrets
+import uuid
 import requests
 from werkzeug.security import generate_password_hash
-from flask import render_template, request, jsonify, session, current_app, send_file
+from werkzeug.utils import secure_filename
+from flask import render_template, request, jsonify, session, current_app, send_file, url_for
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from sqlalchemy.exc import IntegrityError
@@ -13,7 +15,7 @@ from app.models.organisasi import UnitKerja, Jabatan, MasterTunkinClass, Pegawai
 from app.models.auth import Role, User, UserRole
 from app.models.master_absensi import Kalender, JamKerjaShift, AturanPotongan, MasterTunjangan
 from app.models.kinerja import MasterButirKegiatan
-from app.utils.security import get_current_actor, sanitize_excel_cell, safe_error_response
+from app.utils.security import get_current_actor, sanitize_excel_cell, safe_error_response, validate_image_upload
 
 JENIS_TUNJANGAN_OPTIONS = ['U.Makan', 'U.Transport', 'U.Lembur', 'U.Siaga']
 GOOGLE_ID_HOLIDAY_CALENDAR_ID = 'id.indonesian#holiday@group.v.calendar.google.com'
@@ -650,7 +652,51 @@ def get_user_account_detail():
             'init_level': init_level,
             'level_label': LEVEL_LABEL.get(init_level, 'Operator'),
             'has_account': user is not None,
+            'foto_url': url_for('static', filename=pegawai.foto_path) if pegawai.foto_path else None,
             'operator_forms': [],
+        },
+    })
+
+
+def api_user_account_upload_foto():
+    nip = (request.form.get('nip') or '').strip()
+    if not nip:
+        return jsonify({'status': 'error', 'message': 'NIP wajib dipilih terlebih dahulu.'}), 400
+
+    pegawai = Pegawai.query.filter_by(nip=nip).first()
+    if not pegawai:
+        return jsonify({'status': 'error', 'message': 'Pegawai tidak ditemukan.'}), 404
+
+    if 'file' not in request.files:
+        return jsonify({'status': 'error', 'message': 'File foto wajib dipilih.'}), 400
+
+    file = request.files['file']
+    is_valid, ext, err_msg = validate_image_upload(file, {'jpg', 'jpeg', 'png', 'webp'})
+    if not is_valid:
+        return jsonify({'status': 'error', 'message': err_msg}), 400
+
+    unique_name = f'{uuid.uuid4().hex}.{ext}'
+    upload_dir = os.path.join(current_app.static_folder, 'dokumen_file', 'foto_user')
+    os.makedirs(upload_dir, exist_ok=True)
+    target_path = os.path.join(upload_dir, unique_name)
+
+    try:
+        file.save(target_path)
+    except Exception as e:
+        return safe_error_response('Gagal menyimpan foto profil.', 500, exc=e, key='message')
+
+    rel_path = f'dokumen_file/foto_user/{unique_name}'
+    pegawai.foto_path = rel_path
+    pegawai.updated_by = get_current_actor()
+    db.session.commit()
+
+    return jsonify({
+        'status': 'success',
+        'message': 'Foto profil berhasil diupload.',
+        'data': {
+            'filename': secure_filename(file.filename or '') or unique_name,
+            'foto_path': rel_path,
+            'foto_url': url_for('static', filename=rel_path),
         },
     })
 
@@ -800,6 +846,47 @@ def get_jabatan_list():
         for idx, row in enumerate(rows)
     ]
     return jsonify({'status': 'success', 'data': data})
+
+
+def export_jabatan_excel():
+    rows = Jabatan.query.order_by(Jabatan.urut_jabatan.asc(), Jabatan.id.asc()).all()
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Master Jabatan'
+    ws.append(['No', 'Kode Jabatan', 'Nama Jabatan', 'Tipe', 'Urut', 'Status', 'Updated'])
+    header_fill = PatternFill(start_color='EB6831', end_color='EB6831', fill_type='solid')
+    header_font = Font(color='FFFFFF', bold=True)
+    for cell in ws[1]:
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal='center')
+
+    for idx, row in enumerate(rows, 1):
+        ws.append([
+            sanitize_excel_cell(v) for v in [
+                idx,
+                row.kode_jabatan,
+                row.nama_jabatan,
+                row.tipe_jabatan,
+                row.urut_jabatan,
+                'Aktif' if row.is_aktif else 'Non Aktif',
+                row.updated_at.strftime('%d-%m-%Y %H:%M') if row.updated_at else '-',
+            ]
+        ])
+
+    for col_cells in ws.columns:
+        max_len = max((len(str(c.value)) for c in col_cells if c.value is not None), default=10)
+        ws.column_dimensions[col_cells[0].column_letter].width = max_len + 4
+
+    buffer = BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name=f'master_jabatan_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx',
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
 
 
 def cari_master_jam_finger():
