@@ -1,155 +1,150 @@
 <!-- partials/nav_dashboard2.html -->
-<nav class="nxl-navigation">
+<nav class="nxl-navigation" aria-label="Navigasi Modul Piket Siaga">
     <div class="navbar-wrapper">
+        <a href="{{ url_for('main.view_dashboard_tim_siaga') }}" class="sar-sidebar-brand">
+            <img src="{{ url_for('static', filename='images/logo-sar.png') }}" alt="Logo Basarnas Surabaya">
+            <div class="sar-brand-text">
+                <span class="sar-brand-title">SAR SURABAYA</span>
+                <span class="sar-brand-sub">Modul Piket Siaga</span>
+            </div>
+        </a>
+
         <div class="navbar-content">
             <ul class="nxl-navbar">
-                <div class="custom-nav-header">
-                    <div class="header-container">
-                        <img src="{{ url_for('static', filename='static_dashboard_1/assets/images/logo-full.png') }}"
-                            alt="" width="40" height="auto">
-                        <div class="nxl-navigation-toggle toggle-btn-action">
-                        </div>
-                        <span class="nav-text-label nxl-mtext">HRIS Kansar</span>
-                    </div>
-                    <div class="header-container">
-                        <div class="nxl-navigation-toggle toggle-btn-action">
-                            <div id="menu-mini-button" class="btn-mini-style" style="cursor: pointer;">
-                                <i class="feather-menu"></i>
-                            </div>
-                            <div id="menu-expend-button" class="btn-expand-style" style="display: none;">
-                                <i class="feather-menu"></i>
-                            </div>
-                        </div>
-                        <span class="nav-text-label nxl-mtext">Navigation</span>
-                    </div>
-                    <div class="nav-separator"></div>
-                </div>
                 <li class="nxl-item nxl-caption">
-                    <label>Navigation</label>
+                    <label>Operasional Siaga</label>
                 </li>
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-microsoft"></i></span>
-                        <span class="nxl-mtext">Dashboards</span><span class="nxl-arrow"><i
-                                class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon"><i class="bi bi-speedometer2"></i></span>
+                        <span class="nxl-mtext">Beranda</span>
+                        <span class="nxl-arrow"><i class="bi bi-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_dashboard_tim_siaga') }}">
-                                <span class="nxl-micon"><i class="bi bi-layout-text-window-reverse"></i></span>
-                                <span class="nxl-mtext">Dashboard Siaga</span>
+                                <span class="nxl-micon"><i class="bi bi-shield-check"></i></span>
+                                <span class="nxl-mtext">Ringkasan Piket Siaga</span>
                             </a>
                         </li>
                     </ul>
                 </li>
+
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-bar-chart-line-fill"></i></span>
-                        <span class="nxl-mtext">Master Data</span><span class="nxl-arrow"><i
-                                class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon"><i class="bi bi-hdd-stack"></i></span>
+                        <span class="nxl-mtext">Data Master Siaga</span>
+                        <span class="nxl-arrow"><i class="bi bi-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_master_data_tim_siaga') }}">
-                                <span class="nxl-micon"><i class="bi bi-layout-text-window-reverse"></i></span>
-                                <span class="nxl-mtext">Tim Siaga</span>
+                                <span class="nxl-micon"><i class="bi bi-people"></i></span>
+                                <span class="nxl-mtext">Master Tim Siaga</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_master_data_user_account') }}">
-                                <span class="nxl-micon"><i class="bi bi-person"></i></span>
-                                <span class="nxl-mtext">User Account</span>
+                                <span class="nxl-micon"><i class="bi bi-person-badge"></i></span>
+                                <span class="nxl-mtext">Akun Pengguna Siaga</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_master_data_kgr') }}">
-                                <span class="nxl-micon"><i class="bi bi-layout-text-window-reverse"></i></span>
-                                <span class="nxl-mtext">KGR</span>
+                                <span class="nxl-micon"><i class="bi bi-diagram-3"></i></span>
+                                <span class="nxl-mtext">Master KGR / Wilayah</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_master_data_email_broadcast') }}">
                                 <span class="nxl-micon"><i class="bi bi-envelope"></i></span>
-                                <span class="nxl-mtext">Email Broadcast</span>
+                                <span class="nxl-mtext">Siaran Email Notifikasi</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_master_data_nominal_ut_piket') }}">
-                                <span class="nxl-micon"><i class="bi bi-currency-dollar"></i></span>
-                                <span class="nxl-mtext">Nominal UT.Piket</span>
+                                <span class="nxl-micon"><i class="bi bi-cash-coin"></i></span>
+                                <span class="nxl-mtext">Nominal Uang Piket</span>
                             </a>
                         </li>
                     </ul>
                 </li>
+
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-file-earmark-bar-graph"></i></span>
-                        <span class="nxl-mtext">Data Siaga</span><span class="nxl-arrow"><i
-                                class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon"><i class="bi bi-calendar-check"></i></span>
+                        <span class="nxl-mtext">Operasional Piket</span>
+                        <span class="nxl-arrow"><i class="bi bi-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
+                            <a class="nxl-link" href="{{ url_for('main.view_data_siaga_membuat_jadwal_piket_siaga') }}">
+                                <span class="nxl-micon"><i class="bi bi-calendar-plus"></i></span>
+                                <span class="nxl-mtext">Penyusunan Jadwal Piket</span>
+                            </a>
+                        </li>
+                        <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_data_siaga_absensi_kehadiran') }}">
-                                <span class="nxl-micon"><i class="bi bi-layout-text-window-reverse"></i></span>
-                                <span class="nxl-mtext">Absen Kehadiran Piket</span></a>
+                                <span class="nxl-micon"><i class="bi bi-person-check"></i></span>
+                                <span class="nxl-mtext">Kehadiran Piket Siaga</span>
+                            </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_data_siaga_jadwal_ulang') }}">
-                                <span class="nxl-micon"><i class="bi bi-journal-text"></i></span>
-                                <span class="nxl-mtext">Ubah Jadwal Piket</span>
-                            </a>
-                        </li>
-                        <li class="nxl-item">
-                            <a class="nxl-link" href="{{ url_for('main.view_data_siaga_cetak_uang_siaga') }}">
-                                <span class="nxl-micon"><i class="bi bi-currency-dollar"></i></span>
-                                <span class="nxl-mtext">Cetak Uang Siaga</span>
-                            </a>
-                        </li>
-                        <li class="nxl-item">
-                            <a class="nxl-link" href="{{ url_for('main.view_data_siaga_membuat_jadwal_piket_siaga') }}">
-                                <span class="nxl-micon"><i class="bi bi-journal-text"></i></span>
-                                <span class="nxl-mtext">Membuat Jadwal Piket</span>
+                                <span class="nxl-micon"><i class="bi bi-arrow-repeat"></i></span>
+                                <span class="nxl-mtext">Penjadwalan Ulang Piket</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_data_siaga_cetak_rekap_siaga') }}">
-                                <span class="nxl-micon"><i class="bi bi-folder"></i></span>
-                                <span class="nxl-mtext">Rekap Piket Siaga</span>
+                                <span class="nxl-micon"><i class="bi bi-file-earmark-spreadsheet"></i></span>
+                                <span class="nxl-mtext">Cetak Rekap Piket Siaga</span>
+                            </a>
+                        </li>
+                        <li class="nxl-item">
+                            <a class="nxl-link" href="{{ url_for('main.view_data_siaga_cetak_uang_siaga') }}">
+                                <span class="nxl-micon"><i class="bi bi-receipt"></i></span>
+                                <span class="nxl-mtext">Cetak Uang Siaga</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_data_siaga_cetak_daftar_lembur_siaga') }}">
-                                <span class="nxl-micon"><i class="bi bi-calendar"></i></span>
-                                <span class="nxl-mtext">Daftar Lembur</span>
+                                <span class="nxl-micon"><i class="bi bi-printer"></i></span>
+                                <span class="nxl-mtext">Cetak Daftar Lembur Siaga</span>
                             </a>
                         </li>
                     </ul>
                 </li>
+
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-pencil-square"></i></span>
-                        <span class="nxl-mtext">Otoritas</span><span class="nxl-arrow"><i
-                                class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon"><i class="bi bi-patch-check"></i></span>
+                        <span class="nxl-mtext">Otoritas Persetujuan</span>
+                        <span class="nxl-arrow"><i class="bi bi-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_otorisasi_persetujuan_kepala_seksi_operasi') }}">
-                                <span class="nxl-micon"><i class="bi bi-person"></i></span>
-                                <span class="nxl-mtext">Otoritas Kasi OPS</span>
+                                <span class="nxl-micon"><i class="bi bi-person-check"></i></span>
+                                <span class="nxl-mtext">Persetujuan Kasi Operasi</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_otorisasi_persetujuan_kepala_kantor') }}">
-                                <span class="nxl-micon"><i class="bi bi-person"></i></span>
-                                <span class="nxl-mtext">Otoritas KanKanSar</span>
+                                <span class="nxl-micon"><i class="bi bi-person-workspace"></i></span>
+                                <span class="nxl-mtext">Persetujuan Kepala Kantor</span>
                             </a>
                         </li>
                     </ul>
                 </li>
-                <li class="nxl-item nxl-hasmenu">
+
+                <li class="nxl-item nxl-caption">
+                    <label>Navigasi Portal</label>
+                </li>
+                <li class="nxl-item">
                     <a href="{{ url_for('main.index') }}" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-house-fill"></i></span>
-                        <span class="nxl-mtext">Portal</span>
+                        <span class="nxl-micon"><i class="bi bi-house-door"></i></span>
+                        <span class="nxl-mtext">Kembali ke Portal Utama</span>
                     </a>
                 </li>
             </ul>

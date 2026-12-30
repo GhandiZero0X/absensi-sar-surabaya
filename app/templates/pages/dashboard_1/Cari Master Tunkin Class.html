@@ -6,23 +6,24 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master File</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pencarian Master Kelas Tunkin</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_tunkin_class') }}">Data Master</a></li>
+                    <li class="breadcrumb-item active">Cari Kelas Tunkin</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_tunkin_class') }}">Master Tunkin Class</a>
-                </li>
-                <li class="breadcrumb-item">Cari Tunkin Class</li>
-            </ul>
+            <p class="sar-page-subtitle">Penelusuran daftar nominal tunjangan kinerja menurut kelas jabatan dan nomor dokumen referensi.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_master_tunkin_class') }}" class="btn btn-sm btn-primary"><i class="bi bi-pencil-square me-1"></i>Kelola Kelas Tunkin</a></div>
     </div>
 
     <div class="main-content master-siaga">
         <div class="container-fluid">
             <div class="card mb-4 filter-card">
                 <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0"><i class="bi bi-search me-2"></i> Cari Transaksi</h6>
+                    <h6 class="mb-0"><i class="bi bi-search me-2"></i> Pencarian &amp; Filter Data</h6>
                     <a href="{{ url_for('main.view_master_tunkin_class') }}" class="btn-close-custom">
                         <i class="bi bi-x-lg"></i>
                     </a>
@@ -68,7 +69,7 @@
                             </div>
 
                             <button id="btnRefreshTunkinClass" class="btn-refresh-custom ms-md-auto mt-2 mt-md-0 w-mobile-100">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                                <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                             </button>
                         </div>
                         <p class="mb-1 fw-semibold text-dark" style="font-size: 12px;">
@@ -76,19 +77,19 @@
                         </p>
                         <div class="table-responsive">
                             <table class="table table-bordered table-striped text-center align-middle">
-                                <thead style="background:#EB6831;">
+                                <thead>
                                     <tr>
-                                        <th style="color:white; vertical-align: middle;">No</th>
-                                        <th style="color:white; vertical-align: middle;">Class</th>
-                                        <th style="color:white; vertical-align: middle;">Tunjangan</th>
-                                        <th style="color:white; vertical-align: middle;">Tanggal Mulai</th>
-                                        <th style="color:white; vertical-align: middle;">No Surat</th>
-                                        <th style="color:white; vertical-align: middle;">Updated</th>
+                                        <th>No</th>
+                                        <th>Class</th>
+                                        <th>Tunjangan</th>
+                                        <th>Tanggal Mulai</th>
+                                        <th>No Surat</th>
+                                        <th>Updated</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tunkinClassTableBody">
                                     <tr>
-                                        <td colspan="6" style="vertical-align: middle; padding: 20px;">No records to display.</td>
+                                        <td colspan="6" style="vertical-align: middle; padding: 20px;">Belum ada data untuk ditampilkan.</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -133,7 +134,7 @@ function loadTunkinClassList() {
             }
 
             if (data.data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="padding:20px;">No records to display.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" style="padding:20px;">Belum ada data untuk ditampilkan.</td></tr>';
                 return;
             }
 

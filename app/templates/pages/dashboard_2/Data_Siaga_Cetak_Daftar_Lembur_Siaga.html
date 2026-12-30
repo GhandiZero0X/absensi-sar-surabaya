@@ -4,16 +4,20 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">Data Siaga</h5></div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_siaga_cetak_daftar_lembur_siaga') }}">Cetak Daftar Lembur Siaga</a></li>
-            </ul>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Cetak Daftar Lembur Siaga</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}">Operasional Piket</a></li>
+                    <li class="breadcrumb-item active">Daftar Lembur Siaga</li>
+                </ul>
+            </div>
+            <p class="sar-page-subtitle">Unduh daftar lembur operasional piket siaga per bulan, unit kerja, dan shift.</p>
         </div>
     </div>
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+            <div class="card mb-4">
                 <div class="card-header-custom p-3 border-bottom"><h6 class="mb-0 fw-bold"><i class="bi bi-file-earmark-excel me-2"></i>Cetak Daftar Lembur Siaga</h6></div>
                 <div class="card-body">
                     <div class="row g-3 align-items-end">
@@ -24,7 +28,7 @@
                         <div class="col-md-3"><label class="form-label small fw-bold">Shift</label>
                             <select id="cetakShift" class="form-select form-select-sm"><option value="">Semua Shift</option>{% for s in shift_list %}<option value="{{ s.kode_shift }}">{{ s.nama_shift }}</option>{% endfor %}</select>
                         </div>
-                        <div class="col-md-2"><button type="button" id="btnDownloadLemburSiaga" class="btn btn-sm btn-success w-100"><i class="bi bi-download me-1"></i>Download</button></div>
+                        <div class="col-md-2"><button type="button" id="btnDownloadLemburSiaga" class="btn btn-sm btn-success w-100"><i class="bi bi-file-earmark-excel me-1"></i>Unduh Excel</button></div>
                     </div>
                 </div>
             </div>

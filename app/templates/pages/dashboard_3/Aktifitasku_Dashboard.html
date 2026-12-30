@@ -1,22 +1,86 @@
 <!-- pages/dashboard_3/Aktifitasku_Dashboard.html -->
 {% extends "layout/baseDashboard3.html" %}
-{% block title %}- Aktifitasku Dashboard{% endblock %}
+{% block title %}- Ringkasan Aktivitas{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Aktifitasku</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Dashboard</li></ul></div></div>
-    <div class="main-content"><div class="container-fluid">
-        <div class="row g-3 mb-4">
-            <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Kegiatan Utama</div><h3 class="fw-bold mb-0 text-primary" id="akUtama">0</h3></div></div>
-            <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Kegiatan Tambahan</div><h3 class="fw-bold mb-0 text-info" id="akTambahan">0</h3></div></div>
-            <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Kegiatan Penunjang</div><h3 class="fw-bold mb-0 text-secondary" id="akPenunjang">0</h3></div></div>
-            <div class="col-md-3"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Total Angka Kredit (Approved)</div><h3 class="fw-bold mb-0 text-success" id="akTotal">0</h3></div></div>
+    <div class="page-header">
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Ringkasan Aktivitas Saya</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_kinerja') }}">Layanan Pegawai</a></li>
+                    <li class="breadcrumb-item active">Ringkasan Aktivitas</li>
+                </ul>
+            </div>
+            <p class="sar-page-subtitle">Rekapitulasi jumlah kegiatan utama, tambahan, penunjang, dan angka kredit yang telah disetujui.</p>
         </div>
-        <div class="row g-3">
-            <div class="col-md-4"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Total Target SKP</div><h4 class="fw-bold mb-2" id="akSkp">0</h4><a href="{{ url_for('main.view_aktifitasku_skp') }}" class="btn btn-sm btn-outline-primary">Lihat SKP</a></div></div>
-            <div class="col-md-4"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Jadwal Piket Siaga</div><h4 class="fw-bold mb-2" id="akPiket">0</h4><a href="{{ url_for('main.view_aktifitasku_jadwal_piket') }}" class="btn btn-sm btn-outline-primary">Lihat Jadwal Piket</a></div></div>
-            <div class="col-md-4"><div class="card shadow-sm border-0 p-3"><div class="small text-muted">Riwayat Dinas Luar</div><h4 class="fw-bold mb-2" id="akDl">0</h4><a href="{{ url_for('main.view_aktifitasku_dinas_luar') }}" class="btn btn-sm btn-outline-primary">Lihat Dinas Luar</a></div></div>
+        <div class="page-header-right">
+            <a href="{{ url_for('main.view_aktifitasku_buku_harian') }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-journal-text me-1"></i>Buka Buku Harian
+            </a>
         </div>
-    </div></div>
+    </div>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="summary-card" style="border-left:4px solid #EA580C !important;">
+                        <div class="small text-muted fw-semibold">Kegiatan Utama</div>
+                        <div class="fs-3 fw-bold tabular-nums text-dark mt-1" id="akUtama">0</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="summary-card" style="border-left:4px solid #0369A1 !important;">
+                        <div class="small text-muted fw-semibold">Kegiatan Tambahan</div>
+                        <div class="fs-3 fw-bold tabular-nums mt-1" style="color:#0369A1;" id="akTambahan">0</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="summary-card" style="border-left:4px solid #475569 !important;">
+                        <div class="small text-muted fw-semibold">Kegiatan Penunjang</div>
+                        <div class="fs-3 fw-bold tabular-nums text-secondary mt-1" id="akPenunjang">0</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="summary-card bg-success-card">
+                        <div class="small text-muted fw-semibold">Total Angka Kredit Disetujui</div>
+                        <div class="fs-3 fw-bold tabular-nums mt-1" style="color:#15803D;" id="akTotal">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="card p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="small text-muted fw-semibold">Total Target SKP</div>
+                            <h3 class="fw-bold tabular-nums my-2" id="akSkp">0</h3>
+                        </div>
+                        <a href="{{ url_for('main.view_aktifitasku_skp') }}" class="btn btn-sm btn-outline-primary">Lihat Capaian SKP</a>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="small text-muted fw-semibold">Jadwal Piket Siaga</div>
+                            <h3 class="fw-bold tabular-nums my-2" id="akPiket">0</h3>
+                        </div>
+                        <a href="{{ url_for('main.view_aktifitasku_jadwal_piket') }}" class="btn btn-sm btn-outline-primary">Lihat Jadwal Piket</a>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="small text-muted fw-semibold">Riwayat Dinas Luar</div>
+                            <h3 class="fw-bold tabular-nums my-2" id="akDl">0</h3>
+                        </div>
+                        <a href="{{ url_for('main.view_aktifitasku_dinas_luar') }}" class="btn btn-sm btn-outline-primary">Lihat Dinas Luar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 {% block script %}

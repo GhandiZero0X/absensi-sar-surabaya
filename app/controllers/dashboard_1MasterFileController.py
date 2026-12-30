@@ -1,24 +1,38 @@
-from datetime import date, datetime, time, timedelta
-from io import BytesIO
+"""Controller Master File Dashboard 1 (HTTP adapter ke master_file_service & export_service)."""
+
+from datetime import date, datetime
 import os
 import secrets
 import uuid
-import requests
+
+from flask import current_app, jsonify, render_template, request, session, url_for
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
 from werkzeug.utils import secure_filename
-from flask import render_template, request, jsonify, session, current_app, send_file, url_for
-from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment
-from sqlalchemy.exc import IntegrityError
+
 from app import db
-from app.models.organisasi import UnitKerja, Jabatan, MasterTunkinClass, Pegawai
 from app.models.auth import Role, User, UserRole
-from app.models.master_absensi import Kalender, JamKerjaShift, AturanPotongan, MasterTunjangan
 from app.models.kinerja import MasterButirKegiatan
-from app.utils.security import get_current_actor, sanitize_excel_cell, safe_error_response, validate_image_upload
+from app.models.master_absensi import AturanPotongan, JamKerjaShift, Kalender, MasterTunjangan
+from app.models.organisasi import Jabatan, MasterTunkinClass, Pegawai, UnitKerja
+from app.services.datetime_service import jakarta_now, jakarta_today
+from app.services.export_service import create_simple_excel_response
+from app.services.kepegawaian_service import get_active_unit_kerja_list
+from app.services.master_file_service import (
+    generate_kalender_tahun,
+    query_jabatan,
+    query_jam_finger,
+    query_jam_kerja,
+    query_pegawai_vip,
+    query_potongan,
+    query_tunjangan,
+    query_tunkin_class,
+    query_unit_kerja,
+    query_user_account,
+)
+from app.utils.security import get_current_actor, safe_error_response, validate_image_upload
 
 JENIS_TUNJANGAN_OPTIONS = ['U.Makan', 'U.Transport', 'U.Lembur', 'U.Siaga']
-GOOGLE_ID_HOLIDAY_CALENDAR_ID = 'id.indonesian#holiday@group.v.calendar.google.com'
 LEVEL_LABEL = {0: 'Admin', 1: 'Operator'}
 LEVEL_VALUE = {'admin': 0, 'operator': 1}
 
@@ -39,9 +53,7 @@ def get_joblist_list():
     jabatan_id = request.args.get('group_jabatan_id', type=int)
     if jabatan_id is None:
         return jsonify({'status': 'error', 'message': 'Group Jabatan wajib dipilih terlebih dahulu'}), 400
-
-    jab = Jabatan.query.get(jabatan_id)
-    if jab is None:
+    if db.session.get(Jabatan, jabatan_id) is None:
         return jsonify({'status': 'error', 'message': 'Group Jabatan tidak ditemukan'}), 404
 
     rows = (
@@ -49,10 +61,7 @@ def get_joblist_list():
         .order_by(MasterButirKegiatan.kode_item.asc())
         .all()
     )
-    data = [
-        {'no': idx + 1, 'item_id': row.kode_item, 'deskripsi': row.deskripsi or '-'}
-        for idx, row in enumerate(rows)
-    ]
+    data = [{'no': idx + 1, 'item_id': row.kode_item, 'deskripsi': row.deskripsi or '-'} for idx, row in enumerate(rows)]
     return jsonify({'status': 'success', 'data': data})
 
 
@@ -70,7 +79,7 @@ def save_joblist():
     except (TypeError, ValueError):
         return jsonify({'status': 'error', 'message': 'Group Jabatan ID harus berupa angka'}), 400
 
-    if Jabatan.query.get(jabatan_id) is None:
+    if db.session.get(Jabatan, jabatan_id) is None:
         return jsonify({'status': 'error', 'message': 'Group Jabatan tidak ditemukan'}), 400
 
     if MasterButirKegiatan.query.filter_by(jabatan_id=jabatan_id, kode_item=item_id).first():
@@ -93,14 +102,8 @@ def save_joblist():
 
 def master_jabatan():
     jabs = Jabatan.query.order_by(Jabatan.urut_jabatan.asc()).all()
-    group_jabatan_list = [
-        {'GROUP_JABATAN_ID': j.id, 'NAMA_GROUP_JABATAN': j.group_nama or j.nama_jabatan}
-        for j in jabs
-    ]
-    sub_group_jabatan_list = [
-        {'SUB_GROUP_JABATAN_ID': j.id, 'NAMA_SUB_GROUP_JABATAN': j.sub_group_nama or j.nama_jabatan}
-        for j in jabs
-    ]
+    group_jabatan_list = [{'GROUP_JABATAN_ID': j.id, 'NAMA_GROUP_JABATAN': j.group_nama or j.nama_jabatan} for j in jabs]
+    sub_group_jabatan_list = [{'SUB_GROUP_JABATAN_ID': j.id, 'NAMA_SUB_GROUP_JABATAN': j.sub_group_nama or j.nama_jabatan} for j in jabs]
     return render_template(
         'pages/dashboard_1/Master File Master Jabatan.html',
         group_jabatan_list=group_jabatan_list,
@@ -121,7 +124,6 @@ def save_jabatan():
 
     if not nama_jabatan or jabatan_id_raw in (None, '') or level_raw in (None, '') or not type_jabatan or is_aktif_raw is None:
         return jsonify({'status': 'error', 'message': 'Semua field wajib harus diisi'}), 400
-
     if type_jabatan not in ('FT', 'FU', 'STRUKTURAL'):
         return jsonify({'status': 'error', 'message': 'Type harus "FT", "FU", atau "STRUKTURAL"'}), 400
 
@@ -135,15 +137,13 @@ def save_jabatan():
         return jsonify({'status': 'error', 'message': 'Level Jabatan harus berupa angka bulat'}), 400
 
     parent_id = None
-    if parent_raw not in (None, '', 0, '0'):
-        p_obj = Jabatan.query.filter(
-            (Jabatan.id == int(parent_raw)) | (Jabatan.kode_jabatan == str(parent_raw))
-        ).first() if str(parent_raw).isdigit() else None
+    if parent_raw not in (None, '', 0, '0') and str(parent_raw).isdigit():
+        p_obj = Jabatan.query.filter((Jabatan.id == int(parent_raw)) | (Jabatan.kode_jabatan == str(parent_raw))).first()
         if p_obj:
             parent_id = p_obj.id
 
-    grp_ref = Jabatan.query.get(int(group_jab_raw)) if str(group_jab_raw).isdigit() else None
-    sub_ref = Jabatan.query.get(int(sub_group_raw)) if str(sub_group_raw).isdigit() else None
+    grp_ref = db.session.get(Jabatan, int(group_jab_raw)) if str(group_jab_raw).isdigit() else None
+    sub_ref = db.session.get(Jabatan, int(sub_group_raw)) if str(sub_group_raw).isdigit() else None
 
     jabatan = Jabatan(
         kode_jabatan=kode_jab,
@@ -232,8 +232,7 @@ def save_jam_kerja():
     if not all([shift_raw, tgl_mulai_raw, hari_kerja_raw, jam_masuk_raw, jam_pulang_raw]) or penggantian_tlm1_raw is None:
         return jsonify({'status': 'error', 'message': 'Semua field wajib harus diisi'}), 400
 
-    agenda_map = {'1': 'Senin-Kamis', '2': "Jum'at"}
-    agenda = agenda_map.get(hari_kerja_raw)
+    agenda = {'1': 'Senin-Kamis', '2': "Jum'at"}.get(hari_kerja_raw)
     if agenda is None:
         return jsonify({'status': 'error', 'message': 'Hari Kerja tidak valid'}), 400
 
@@ -271,31 +270,6 @@ def master_kalender():
     return render_template('pages/dashboard_1/Master File Master Kalender.html')
 
 
-def _get_indonesian_holidays(tahun):
-    api_key = current_app.config.get('GOOGLE_CALENDAR_API_KEY')
-    if not api_key:
-        return {}
-    url = f'https://www.googleapis.com/calendar/v3/calendars/{GOOGLE_ID_HOLIDAY_CALENDAR_ID}/events'
-    params = {
-        'key': api_key,
-        'timeMin': f'{tahun}-01-01T00:00:00Z',
-        'timeMax': f'{tahun}-12-31T23:59:59Z',
-        'singleEvents': 'true',
-        'orderBy': 'startTime',
-    }
-    holidays = {}
-    try:
-        resp = requests.get(url, params=params, timeout=10)
-        resp.raise_for_status()
-        for event in resp.json().get('items', []):
-            tgl_str = event.get('start', {}).get('date')
-            if tgl_str:
-                holidays[date.fromisoformat(tgl_str)] = (event.get('summary') or 'Hari Libur Nasional')[:150]
-    except requests.RequestException:
-        pass
-    return holidays
-
-
 def create_kalender_tahun():
     payload = request.get_json(silent=True) or {}
     tahun_raw = payload.get('tahun')
@@ -305,39 +279,7 @@ def create_kalender_tahun():
     if tahun < 1900 or tahun > 2200:
         return jsonify({'status': 'error', 'message': 'Tahun tidak valid'}), 400
 
-    holidays = _get_indonesian_holidays(tahun)
-    hari_nama = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
-    current_nip = get_current_actor()
-
-    d = date(tahun, 1, 1)
-    akhir_tahun = date(tahun, 12, 31)
-    existing_map = {
-        k.tgl_kerja: k
-        for k in Kalender.query.filter(Kalender.tgl_kerja.between(d, akhir_tahun)).all()
-    }
-
-    inserted, updated = 0, 0
-    while d <= akhir_tahun:
-        holiday_name = holidays.get(d)
-        is_weekend = d.weekday() >= 5
-        if holiday_name:
-            is_libur, ket = True, holiday_name
-        elif is_weekend:
-            is_libur, ket = True, hari_nama[d.weekday()]
-        else:
-            is_libur, ket = False, 'Hari Kerja'
-
-        row = existing_map.get(d)
-        if row is None:
-            db.session.add(Kalender(tgl_kerja=d, is_libur=is_libur, keterangan=ket, updated_by=current_nip))
-            inserted += 1
-        else:
-            row.is_libur = is_libur
-            row.keterangan = ket
-            row.updated_by = current_nip
-            updated += 1
-        d += timedelta(days=1)
-
+    inserted, updated = generate_kalender_tahun(tahun, get_current_actor())
     db.session.commit()
     return jsonify({
         'status': 'success',
@@ -372,40 +314,20 @@ def get_kalender_list():
 
 
 def master_pegawai_vip():
-    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(
-        UnitKerja.urut_report.asc(), UnitKerja.nama_unit.asc()
-    ).all()
-    return render_template('pages/dashboard_1/Master File Master Pegawai VIP.html', unit_kerja_list=unit_kerja_list)
+    return render_template(
+        'pages/dashboard_1/Master File Master Pegawai VIP.html',
+        unit_kerja_list=get_active_unit_kerja_list(),
+    )
 
 
 def get_pegawai_vip_list():
-    unit_kerja_id = request.args.get('unit_kerja_id', type=int)
-    field1 = request.args.get('field1')
-    keyword1 = request.args.get('keyword1', '').strip()
-    field2 = request.args.get('field2')
-    keyword2 = request.args.get('keyword2', '').strip()
-
-    field_map = {
-        'Nama Peg': Pegawai.nama,
-        'NIP': Pegawai.nip,
-        'Jabatan': Jabatan.nama_jabatan,
-        'Jenis Kelamin': Pegawai.jenis_kelamin,
-        'Unit Kerja': UnitKerja.nama_unit,
-    }
-
-    query = (
-        Pegawai.query.outerjoin(Jabatan, Pegawai.jabatan_id == Jabatan.id)
-        .outerjoin(UnitKerja, Pegawai.unit_kerja_id == UnitKerja.id)
-        .filter(Pegawai.is_keluar.is_(False))
+    pegawai_list = query_pegawai_vip(
+        request.args.get('unit_kerja_id', type=int),
+        request.args.get('field1'),
+        request.args.get('keyword1', '').strip(),
+        request.args.get('field2'),
+        request.args.get('keyword2', '').strip(),
     )
-    if unit_kerja_id:
-        query = query.filter(Pegawai.unit_kerja_id == unit_kerja_id)
-
-    for field, keyword in [(field1, keyword1), (field2, keyword2)]:
-        if field and keyword and field in field_map:
-            query = query.filter(field_map[field].ilike(f'%{keyword}%'))
-
-    pegawai_list = query.order_by(Pegawai.nama.asc()).all()
     data = [
         {
             'no': idx + 1,
@@ -462,7 +384,7 @@ def save_potongan():
         persen_pot = float(persen_pot_raw) if persen_pot_raw not in (None, '') else 0.0
         range_awal = int(float(range_awal_raw)) if range_awal_raw not in (None, '') else 0
         range_akhir = int(float(range_akhir_raw)) if range_akhir_raw not in (None, '') else 0
-        tgl_mulai = datetime.strptime(tgl_mulai_raw, '%Y-%m-%d').date() if tgl_mulai_raw else date.today()
+        tgl_mulai = datetime.strptime(tgl_mulai_raw, '%Y-%m-%d').date() if tgl_mulai_raw else jakarta_today()
     except (TypeError, ValueError):
         return jsonify({'status': 'error', 'message': 'Format angka/tanggal tidak valid'}), 400
 
@@ -483,34 +405,17 @@ def save_potongan():
 
 
 def get_potongan_list():
-    periode_raw = request.args.get('periode', '').strip()
-    field1 = request.args.get('field1')
-    keyword1 = request.args.get('keyword1', '').strip()
-    field2 = request.args.get('field2')
-    keyword2 = request.args.get('keyword2', '').strip()
+    try:
+        pot_list = query_potongan(
+            request.args.get('periode', '').strip(),
+            request.args.get('field1'),
+            request.args.get('keyword1', '').strip(),
+            request.args.get('field2'),
+            request.args.get('keyword2', '').strip(),
+        )
+    except ValueError:
+        return jsonify({'status': 'error', 'message': 'Format filter tidak valid'}), 400
 
-    query = AturanPotongan.query
-    if periode_raw:
-        try:
-            periode_date = datetime.strptime(periode_raw, '%Y-%m-%d').date()
-            query = query.filter(AturanPotongan.tgl_mulai == periode_date)
-        except ValueError:
-            return jsonify({'status': 'error', 'message': 'Format periode harus YYYY-MM-DD'}), 400
-
-    for field, keyword in [(field1, keyword1), (field2, keyword2)]:
-        if not field or not keyword:
-            continue
-        if field == 'Potongan(%)':
-            try:
-                query = query.filter(AturanPotongan.persen_pot == float(keyword))
-            except ValueError:
-                return jsonify({'status': 'error', 'message': 'Potongan(%) harus berupa angka'}), 400
-        elif field == 'Kategori':
-            query = query.filter(AturanPotongan.kategori == keyword.upper())
-        elif field == 'Tingkat':
-            query = query.filter(AturanPotongan.tingkat.ilike(f'%{keyword}%'))
-
-    pot_list = query.order_by(AturanPotongan.updated_at.desc()).all()
     data = [
         {
             'no': idx + 1,
@@ -702,7 +607,6 @@ def api_user_account_upload_foto():
 
 
 def save_user_account():
-    # Double-check RBAC di level controller untuk mencegah self-privilege escalation
     actor_roles = {str(r).strip().lower() for r in (session.get('roles') or [])}
     actor_nip = session.get('nip')
     is_superadmin = 'superadmin' in actor_roles
@@ -715,8 +619,6 @@ def save_user_account():
 
     if not nip or level_raw not in LEVEL_VALUE:
         return jsonify({'status': 'error', 'message': 'NIP dan Level ("operator"/"admin") wajib valid'}), 400
-
-    # Cegah pengguna mengubah level/hak akses dirinya sendiri
     if actor_nip and nip == actor_nip:
         return jsonify({'status': 'error', 'message': 'Anda tidak diperbolehkan mengubah level atau hak akses akun sendiri.'}), 403
 
@@ -811,28 +713,19 @@ def save_uang_makan():
     return jsonify({'status': 'success', 'message': f'Data {jenis_tunjangan} berhasil disimpan', 'data': tunjangan.to_dict()})
 
 
+# ==============================================================================
+# CARI & EXPORT MASTER FILE
+# ==============================================================================
+
 def cari_master_jabatan():
     return render_template('pages/dashboard_1/Cari Master Jabatan.html')
 
 
 def get_jabatan_list():
-    field1 = request.args.get('field1')
-    keyword1 = request.args.get('keyword1', '').strip()
-    field2 = request.args.get('field2')
-    keyword2 = request.args.get('keyword2', '').strip()
-
-    query = Jabatan.query
-    for field, keyword in [(field1, keyword1), (field2, keyword2)]:
-        if not field or not keyword:
-            continue
-        if field == 'Jabatan ID':
-            query = query.filter(Jabatan.kode_jabatan.ilike(f'%{keyword}%'))
-        elif field == 'Nama Jabatan':
-            query = query.filter(Jabatan.nama_jabatan.ilike(f'%{keyword}%'))
-        elif field == 'Isi Aktif':
-            query = query.filter(Jabatan.is_aktif.is_(keyword.lower() in ('aktif', '1')))
-
-    rows = query.order_by(Jabatan.urut_jabatan.asc(), Jabatan.id.asc()).all()
+    rows = query_jabatan(
+        request.args.get('field1'), request.args.get('keyword1', '').strip(),
+        request.args.get('field2'), request.args.get('keyword2', '').strip(),
+    )
     data = [
         {
             'no': idx + 1,
@@ -849,43 +742,20 @@ def get_jabatan_list():
 
 
 def export_jabatan_excel():
-    rows = Jabatan.query.order_by(Jabatan.urut_jabatan.asc(), Jabatan.id.asc()).all()
-    wb = Workbook()
-    ws = wb.active
-    ws.title = 'Master Jabatan'
-    ws.append(['No', 'Kode Jabatan', 'Nama Jabatan', 'Tipe', 'Urut', 'Status', 'Updated'])
-    header_fill = PatternFill(start_color='EB6831', end_color='EB6831', fill_type='solid')
-    header_font = Font(color='FFFFFF', bold=True)
-    for cell in ws[1]:
-        cell.fill = header_fill
-        cell.font = header_font
-        cell.alignment = Alignment(horizontal='center')
-
-    for idx, row in enumerate(rows, 1):
-        ws.append([
-            sanitize_excel_cell(v) for v in [
-                idx,
-                row.kode_jabatan,
-                row.nama_jabatan,
-                row.tipe_jabatan,
-                row.urut_jabatan,
-                'Aktif' if row.is_aktif else 'Non Aktif',
-                row.updated_at.strftime('%d-%m-%Y %H:%M') if row.updated_at else '-',
-            ]
-        ])
-
-    for col_cells in ws.columns:
-        max_len = max((len(str(c.value)) for c in col_cells if c.value is not None), default=10)
-        ws.column_dimensions[col_cells[0].column_letter].width = max_len + 4
-
-    buffer = BytesIO()
-    wb.save(buffer)
-    buffer.seek(0)
-    return send_file(
-        buffer,
-        as_attachment=True,
-        download_name=f'master_jabatan_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx',
-        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    rows = query_jabatan()
+    table_rows = [
+        [
+            idx, row.kode_jabatan, row.nama_jabatan, row.tipe_jabatan, row.urut_jabatan,
+            'Aktif' if row.is_aktif else 'Non Aktif',
+            row.updated_at.strftime('%d-%m-%Y %H:%M') if row.updated_at else '-',
+        ]
+        for idx, row in enumerate(rows, 1)
+    ]
+    return create_simple_excel_response(
+        'Master Jabatan',
+        ['No', 'Kode Jabatan', 'Nama Jabatan', 'Tipe', 'Urut', 'Status', 'Updated'],
+        table_rows,
+        f'master_jabatan_{jakarta_now().strftime("%Y%m%d_%H%M%S")}.xlsx',
     )
 
 
@@ -893,26 +763,12 @@ def cari_master_jam_finger():
     return render_template('pages/dashboard_1/Cari Master Jam Finger.html')
 
 
-def _query_jam_finger(periode_raw, field1, keyword1, field2, keyword2):
-    query = JamKerjaShift.query.filter(JamKerjaShift.scan_in_start.isnot(None))
-    if periode_raw:
-        periode_date = datetime.strptime(periode_raw, '%Y-%m-%d').date()
-        query = query.filter(JamKerjaShift.tgl_mulai_berlaku == periode_date)
-    for field, keyword in [(field1, keyword1), (field2, keyword2)]:
-        if field == 'Tanggal Mulai' and keyword:
-            tgl = datetime.strptime(keyword, '%Y-%m-%d').date()
-            query = query.filter(JamKerjaShift.tgl_mulai_berlaku == tgl)
-    return query.order_by(JamKerjaShift.tgl_mulai_berlaku.desc()).all()
-
-
 def get_jam_finger_list():
     try:
-        rows = _query_jam_finger(
+        rows = query_jam_finger(
             request.args.get('periode', '').strip(),
-            request.args.get('field1'),
-            request.args.get('keyword1', '').strip(),
-            request.args.get('field2'),
-            request.args.get('keyword2', '').strip(),
+            request.args.get('field1'), request.args.get('keyword1', '').strip(),
+            request.args.get('field2'), request.args.get('keyword2', '').strip(),
         )
     except ValueError:
         return jsonify({'status': 'error', 'message': 'Format tanggal harus YYYY-MM-DD'}), 400
@@ -935,54 +791,32 @@ def get_jam_finger_list():
 
 def export_jam_finger_excel():
     try:
-        rows = _query_jam_finger(
+        rows = query_jam_finger(
             request.args.get('periode', '').strip(),
-            request.args.get('field1'),
-            request.args.get('keyword1', '').strip(),
-            request.args.get('field2'),
-            request.args.get('keyword2', '').strip(),
+            request.args.get('field1'), request.args.get('keyword1', '').strip(),
+            request.args.get('field2'), request.args.get('keyword2', '').strip(),
         )
     except ValueError:
         return jsonify({'status': 'error', 'message': 'Format tanggal harus YYYY-MM-DD'}), 400
 
-    wb = Workbook()
-    ws = wb.active
-    ws.title = 'Jam Finger'
-    ws.append(['No', 'Tgl Mulai', 'Shift', 'Start Finger (In)', 'End Finger (In)', 'Start Finger (Out)', 'End Finger (Out)', 'Updated'])
-
-    header_fill = PatternFill(start_color='EB6831', end_color='EB6831', fill_type='solid')
-    header_font = Font(color='FFFFFF', bold=True)
-    for cell in ws[1]:
-        cell.fill = header_fill
-        cell.font = header_font
-        cell.alignment = Alignment(horizontal='center')
-
-    for idx, row in enumerate(rows, 1):
-        ws.append([
-            sanitize_excel_cell(v) for v in [
-                idx,
-                row.tgl_mulai_berlaku.strftime('%d-%m-%Y') if row.tgl_mulai_berlaku else '-',
-                row.kode_shift or '-',
-                row.scan_in_start.strftime('%H:%M') if row.scan_in_start else '-',
-                row.scan_in_end.strftime('%H:%M') if row.scan_in_end else '-',
-                row.scan_out_start.strftime('%H:%M') if row.scan_out_start else '-',
-                row.scan_out_end.strftime('%H:%M') if row.scan_out_end else '-',
-                row.updated_at.strftime('%d-%m-%Y %H:%M') if row.updated_at else '-',
-            ]
-        ])
-
-    for col_cells in ws.columns:
-        max_len = max((len(str(c.value)) for c in col_cells if c.value is not None), default=10)
-        ws.column_dimensions[col_cells[0].column_letter].width = max_len + 4
-
-    buffer = BytesIO()
-    wb.save(buffer)
-    buffer.seek(0)
-    return send_file(
-        buffer,
-        as_attachment=True,
-        download_name=f'jam_finger_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx',
-        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    table_rows = [
+        [
+            idx,
+            row.tgl_mulai_berlaku.strftime('%d-%m-%Y') if row.tgl_mulai_berlaku else '-',
+            row.kode_shift or '-',
+            row.scan_in_start.strftime('%H:%M') if row.scan_in_start else '-',
+            row.scan_in_end.strftime('%H:%M') if row.scan_in_end else '-',
+            row.scan_out_start.strftime('%H:%M') if row.scan_out_start else '-',
+            row.scan_out_end.strftime('%H:%M') if row.scan_out_end else '-',
+            row.updated_at.strftime('%d-%m-%Y %H:%M') if row.updated_at else '-',
+        ]
+        for idx, row in enumerate(rows, 1)
+    ]
+    return create_simple_excel_response(
+        'Jam Finger',
+        ['No', 'Tgl Mulai', 'Shift', 'Start Finger (In)', 'End Finger (In)', 'Start Finger (Out)', 'End Finger (Out)', 'Updated'],
+        table_rows,
+        f'jam_finger_{jakarta_now().strftime("%Y%m%d_%H%M%S")}.xlsx',
     )
 
 
@@ -991,33 +825,15 @@ def cari_master_jam_kerja():
 
 
 def get_jam_kerja_list():
-    periode_raw = request.args.get('periode', '').strip()
-    field1 = request.args.get('field1')
-    keyword1 = request.args.get('keyword1', '').strip()
-    field2 = request.args.get('field2')
-    keyword2 = request.args.get('keyword2', '').strip()
+    try:
+        rows = query_jam_kerja(
+            request.args.get('periode', '').strip(),
+            request.args.get('field1'), request.args.get('keyword1', '').strip(),
+            request.args.get('field2'), request.args.get('keyword2', '').strip(),
+        )
+    except ValueError:
+        return jsonify({'status': 'error', 'message': 'Format tanggal harus YYYY-MM-DD'}), 400
 
-    query = JamKerjaShift.query
-    if periode_raw:
-        try:
-            query = query.filter(JamKerjaShift.tgl_mulai_berlaku == datetime.strptime(periode_raw, '%Y-%m-%d').date())
-        except ValueError:
-            return jsonify({'status': 'error', 'message': 'Format periode harus YYYY-MM-DD'}), 400
-
-    for field, keyword in [(field1, keyword1), (field2, keyword2)]:
-        if not field or not keyword:
-            continue
-        if field == 'Hari Kerja Senin-Kamis(1)/Jumat(2)':
-            agenda = {'1': 'Senin-Kamis', '2': "Jum'at"}.get(keyword)
-            if agenda:
-                query = query.filter(JamKerjaShift.agenda.ilike(f'%{agenda}%'))
-        elif field == 'Tanggal(yyyy-mm-dd)':
-            try:
-                query = query.filter(JamKerjaShift.tgl_mulai_berlaku == datetime.strptime(keyword, '%Y-%m-%d').date())
-            except ValueError:
-                return jsonify({'status': 'error', 'message': 'Format Tanggal harus YYYY-MM-DD'}), 400
-
-    rows = query.order_by(JamKerjaShift.tgl_mulai_berlaku.desc()).all()
     data = [
         {
             'no': idx + 1,
@@ -1047,30 +863,15 @@ def cari_master_tunkin_class():
 
 
 def get_tunkin_class_list():
-    periode_raw = request.args.get('periode', '').strip()
-    field1 = request.args.get('field1')
-    keyword1 = request.args.get('keyword1', '').strip()
-    field2 = request.args.get('field2')
-    keyword2 = request.args.get('keyword2', '').strip()
+    try:
+        rows = query_tunkin_class(
+            request.args.get('periode', '').strip(),
+            request.args.get('field1'), request.args.get('keyword1', '').strip(),
+            request.args.get('field2'), request.args.get('keyword2', '').strip(),
+        )
+    except ValueError:
+        return jsonify({'status': 'error', 'message': 'Format filter tidak valid'}), 400
 
-    query = MasterTunkinClass.query
-    if periode_raw:
-        try:
-            query = query.filter(MasterTunkinClass.tgl_mulai == datetime.strptime(periode_raw, '%Y-%m-%d').date())
-        except ValueError:
-            return jsonify({'status': 'error', 'message': 'Format periode harus YYYY-MM-DD'}), 400
-
-    for field, keyword in [(field1, keyword1), (field2, keyword2)]:
-        if not field or not keyword:
-            continue
-        if field == 'Class':
-            query = query.filter(MasterTunkinClass.class_level == int(keyword))
-        elif field == 'Tunjangan':
-            query = query.filter(MasterTunkinClass.nominal_tunjangan == float(keyword))
-        elif field == 'No Surat':
-            query = query.filter(MasterTunkinClass.dok_referensi.ilike(f'%{keyword}%'))
-
-    rows = query.order_by(MasterTunkinClass.class_level.asc()).all()
     data = [
         {
             'no': idx + 1,
@@ -1089,33 +890,12 @@ def cari_master_uang_makan():
     return render_template('pages/dashboard_1/Cari Master Uang Makan.html')
 
 
-def _query_tunjangan(periode_raw, field1, keyword1, field2, keyword2):
-    query = MasterTunjangan.query
-    if periode_raw:
-        query = query.filter(MasterTunjangan.tgl_mulai == datetime.strptime(periode_raw, '%Y-%m-%d').date())
-
-    for field, keyword in [(field1, keyword1), (field2, keyword2)]:
-        if not field or not keyword:
-            continue
-        if field == 'Jenis Tunjangan':
-            query = query.filter(MasterTunjangan.jenis_tunjangan == keyword)
-        elif field == 'No Surat':
-            query = query.filter(MasterTunjangan.dok_referensi.ilike(f'%{keyword}%'))
-        elif field == 'Nominal':
-            query = query.filter(MasterTunjangan.nominal == float(keyword))
-        elif field == 'Tanggal Mulai':
-            query = query.filter(MasterTunjangan.tgl_mulai == datetime.strptime(keyword, '%Y-%m-%d').date())
-    return query.order_by(MasterTunjangan.id.desc()).all()
-
-
 def get_tunjangan_list():
     try:
-        rows = _query_tunjangan(
+        rows = query_tunjangan(
             request.args.get('periode', '').strip(),
-            request.args.get('field1'),
-            request.args.get('keyword1', '').strip(),
-            request.args.get('field2'),
-            request.args.get('keyword2', '').strip(),
+            request.args.get('field1'), request.args.get('keyword1', '').strip(),
+            request.args.get('field2'), request.args.get('keyword2', '').strip(),
         )
     except ValueError:
         return jsonify({'status': 'error', 'message': 'Format filter tidak valid'}), 400
@@ -1141,55 +921,34 @@ def get_tunjangan_list():
 
 def export_tunjangan_excel():
     try:
-        rows = _query_tunjangan(
+        rows = query_tunjangan(
             request.args.get('periode', '').strip(),
-            request.args.get('field1'),
-            request.args.get('keyword1', '').strip(),
-            request.args.get('field2'),
-            request.args.get('keyword2', '').strip(),
+            request.args.get('field1'), request.args.get('keyword1', '').strip(),
+            request.args.get('field2'), request.args.get('keyword2', '').strip(),
         )
     except ValueError:
         return jsonify({'status': 'error', 'message': 'Format filter tidak valid'}), 400
 
-    wb = Workbook()
-    ws = wb.active
-    ws.title = 'Uang Makan'
-    ws.append(['No', 'Jenis Tunjangan', 'Activity', 'Nominal', 'Tgl Mulai', 'Hari Kerja', 'Shift', 'Fungsional', 'No Surat', 'Updated'])
-    header_fill = PatternFill(start_color='EB6831', end_color='EB6831', fill_type='solid')
-    header_font = Font(color='FFFFFF', bold=True)
-    for cell in ws[1]:
-        cell.fill = header_fill
-        cell.font = header_font
-        cell.alignment = Alignment(horizontal='center')
-
-    for idx, row in enumerate(rows, 1):
-        ws.append([
-            sanitize_excel_cell(v) for v in [
-                idx,
-                row.jenis_tunjangan or '-',
-                row.activity or '-',
-                float(row.nominal or 0),
-                row.tgl_mulai.strftime('%d-%m-%Y') if row.tgl_mulai else '-',
-                {0: 'Hari Libur', 1: 'Hari Kerja'}.get(row.hari_kerja, '-'),
-                row.kode_shift or '-',
-                row.fungsional or '-',
-                row.dok_referensi or '-',
-                row.updated_at.strftime('%d-%m-%Y %H:%M') if row.updated_at else '-',
-            ]
-        ])
-
-    for col_cells in ws.columns:
-        max_len = max((len(str(c.value)) for c in col_cells if c.value is not None), default=10)
-        ws.column_dimensions[col_cells[0].column_letter].width = max_len + 4
-
-    buffer = BytesIO()
-    wb.save(buffer)
-    buffer.seek(0)
-    return send_file(
-        buffer,
-        as_attachment=True,
-        download_name=f'uang_makan_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx',
-        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    table_rows = [
+        [
+            idx,
+            row.jenis_tunjangan or '-',
+            row.activity or '-',
+            float(row.nominal or 0),
+            row.tgl_mulai.strftime('%d-%m-%Y') if row.tgl_mulai else '-',
+            {0: 'Hari Libur', 1: 'Hari Kerja'}.get(row.hari_kerja, '-'),
+            row.kode_shift or '-',
+            row.fungsional or '-',
+            row.dok_referensi or '-',
+            row.updated_at.strftime('%d-%m-%Y %H:%M') if row.updated_at else '-',
+        ]
+        for idx, row in enumerate(rows, 1)
+    ]
+    return create_simple_excel_response(
+        'Uang Makan',
+        ['No', 'Jenis Tunjangan', 'Activity', 'Nominal', 'Tgl Mulai', 'Hari Kerja', 'Shift', 'Fungsional', 'No Surat', 'Updated'],
+        table_rows,
+        f'uang_makan_{jakarta_now().strftime("%Y%m%d_%H%M%S")}.xlsx',
     )
 
 
@@ -1198,21 +957,10 @@ def cari_master_unit_kerja():
 
 
 def get_unit_kerja_list():
-    field1 = request.args.get('field1')
-    keyword1 = request.args.get('keyword1', '').strip()
-    field2 = request.args.get('field2')
-    keyword2 = request.args.get('keyword2', '').strip()
-
-    query = UnitKerja.query
-    for field, keyword in [(field1, keyword1), (field2, keyword2)]:
-        if not field or not keyword:
-            continue
-        if field == 'Unit Kerja ID':
-            query = query.filter(UnitKerja.kode_unit.ilike(f'%{keyword}%'))
-        elif field == 'Nama Unit Kerja':
-            query = query.filter(UnitKerja.nama_unit.ilike(f'%{keyword}%'))
-
-    rows = query.order_by(UnitKerja.urut_report.asc(), UnitKerja.nama_unit.asc()).all()
+    rows = query_unit_kerja(
+        request.args.get('field1'), request.args.get('keyword1', '').strip(),
+        request.args.get('field2'), request.args.get('keyword2', '').strip(),
+    )
     data = [
         {
             'no': idx + 1,
@@ -1232,30 +980,10 @@ def cari_user_account():
 
 
 def get_user_account_list():
-    field1 = request.args.get('field1')
-    keyword1 = request.args.get('keyword1', '').strip()
-    field2 = request.args.get('field2')
-    keyword2 = request.args.get('keyword2', '').strip()
-
-    field_map = {
-        'Nama Peg': Pegawai.nama,
-        'NIP': Pegawai.nip,
-        'Jabatan': Jabatan.nama_jabatan,
-        'Jenis Kelamin': Pegawai.jenis_kelamin,
-        'Unit Kerja': UnitKerja.nama_unit,
-    }
-
-    query = (
-        db.session.query(User, Pegawai)
-        .join(Pegawai, User.pegawai_id == Pegawai.id)
-        .outerjoin(Jabatan, Pegawai.jabatan_id == Jabatan.id)
-        .outerjoin(UnitKerja, Pegawai.unit_kerja_id == UnitKerja.id)
+    rows = query_user_account(
+        request.args.get('field1'), request.args.get('keyword1', '').strip(),
+        request.args.get('field2'), request.args.get('keyword2', '').strip(),
     )
-    for field, keyword in [(field1, keyword1), (field2, keyword2)]:
-        if field and keyword and field in field_map:
-            query = query.filter(field_map[field].ilike(f'%{keyword}%'))
-
-    rows = query.order_by(Pegawai.nama.asc()).all()
     data = []
     for idx, (user, peg) in enumerate(rows, 1):
         role_names = ', '.join(ur.role.nama_role for ur in user.user_roles if ur.role) or '-'

@@ -1,0 +1,1683 @@
+/* ==========================================================================
+   BASARNAS / SAR SURABAYA — Operational & Administrative Design System
+   Palette: Deep Operational Navy (#0F172A) + SAR Safety Orange (#EA580C)
+   Canvas: Crisp Light (#F8FAFC / #FFFFFF) with 1px solid #E2E8F0 borders
+   ========================================================================== */
+
+:root {
+    --sar-navy: #0F172A;
+    --sar-navy-elevated: #1E293B;
+    --sar-navy-hover: #263548;
+    --sar-navy-border: #334155;
+    --sar-navy-text: #CBD5E1;
+    --sar-navy-muted: #94A3B8;
+
+    --sar-orange: #EA580C;
+    --sar-orange-hover: #C2410C;
+    --sar-orange-soft: #FFF7ED;
+    --sar-orange-border: #FDBA74;
+
+    --sar-bg: #F8FAFC;
+    --sar-surface: #FFFFFF;
+    --sar-subtle: #F1F5F9;
+    --sar-border: #E2E8F0;
+    --sar-border-strong: #CBD5E1;
+
+    --sar-text: #0F172A;
+    --sar-text-secondary: #475569;
+    --sar-text-muted: #64748B;
+
+    /* Semantic Operational Status */
+    --sar-success: #15803D;
+    --sar-success-bg: #DCFCE7;
+    --sar-success-border: #BBF7D0;
+
+    --sar-warning: #B45309;
+    --sar-warning-bg: #FEF3C7;
+    --sar-warning-border: #FDE68A;
+
+    --sar-danger: #B91C1C;
+    --sar-danger-bg: #FEE2E2;
+    --sar-danger-border: #FECACA;
+
+    --sar-info: #0369A1;
+    --sar-info-bg: #E0F2FE;
+    --sar-info-border: #BAE6FD;
+
+    --sar-sidebar-width: 268px;
+    --sar-sidebar-mini-width: 72px;
+    --sar-header-height: 62px;
+    --sar-radius: 6px;
+    --sar-radius-lg: 8px;
+
+    /* Bootstrap 5 variable alignment */
+    --bs-primary: #EA580C;
+    --bs-primary-rgb: 234, 88, 12;
+    --bs-body-bg: #F8FAFC;
+    --bs-body-color: #0F172A;
+    --bs-border-color: #E2E8F0;
+    --bs-link-color: #0369A1;
+    --bs-link-hover-color: #075985;
+}
+
+/* Base Reset & Typography */
+html,
+body {
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--sar-bg);
+    color: var(--sar-text);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+}
+
+/* Tabular Numbers for NIP, timestamps, delays, and currency */
+.tabular-nums,
+table td,
+table th,
+.sar-kpi-value,
+.sar-meta-nip,
+input[type="date"],
+input[type="time"],
+input[type="month"],
+input[type="number"],
+#dkNip {
+    font-variant-numeric: tabular-nums;
+}
+
+a {
+    color: var(--sar-info);
+    text-decoration: none;
+}
+
+a:hover {
+    color: #075985;
+}
+
+/* ==========================================================================
+   BUTTONS & ACTIONS
+   ========================================================================== */
+.btn {
+    border-radius: var(--sar-radius);
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.45rem 0.95rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-sm {
+    font-size: 0.8125rem;
+    padding: 0.3rem 0.7rem;
+}
+
+.btn-primary,
+.btn-orange,
+.btn-orange-figma {
+    background-color: var(--sar-orange) !important;
+    border: 1px solid var(--sar-orange) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-orange:hover,
+.btn-orange:focus,
+.btn-orange-figma:hover,
+.btn-orange-figma:focus {
+    background-color: var(--sar-orange-hover) !important;
+    border-color: var(--sar-orange-hover) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-orange-outline,
+.btn-outline-primary {
+    background-color: transparent !important;
+    border: 1px solid var(--sar-orange) !important;
+    color: var(--sar-orange) !important;
+}
+
+.btn-orange-outline:hover,
+.btn-outline-primary:hover {
+    background-color: var(--sar-orange) !important;
+    border-color: var(--sar-orange) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-sar-navy {
+    background-color: var(--sar-navy);
+    border: 1px solid var(--sar-navy);
+    color: #FFFFFF;
+}
+
+.btn-sar-navy:hover {
+    background-color: var(--sar-navy-elevated);
+    border-color: var(--sar-navy-elevated);
+    color: #FFFFFF;
+}
+
+.text-orange,
+.color-primary {
+    color: var(--sar-orange) !important;
+}
+
+.bg-orange {
+    background-color: var(--sar-orange) !important;
+}
+
+/* Semantic Status Badges */
+.sar-badge,
+.badge {
+    font-weight: 600;
+    border-radius: 4px;
+    letter-spacing: 0.01em;
+}
+
+.sar-badge-hadir {
+    background-color: var(--sar-success-bg) !important;
+    color: var(--sar-success) !important;
+    border: 1px solid var(--sar-success-border);
+}
+
+.sar-badge-terlambat {
+    background-color: var(--sar-warning-bg) !important;
+    color: var(--sar-warning) !important;
+    border: 1px solid var(--sar-warning-border);
+}
+
+.sar-badge-alfa {
+    background-color: var(--sar-danger-bg) !important;
+    color: var(--sar-danger) !important;
+    border: 1px solid var(--sar-danger-border);
+}
+
+.sar-badge-siaga {
+    background-color: var(--sar-info-bg) !important;
+    color: var(--sar-info) !important;
+    border: 1px solid var(--sar-info-border);
+}
+
+.sar-badge-priority {
+    background-color: var(--sar-orange) !important;
+    color: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   DASHBOARD SHELL — HEADER (DEEP OPERATIONAL NAVY)
+   ========================================================================== */
+.nxl-header {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: var(--sar-sidebar-width);
+    height: var(--sar-header-height);
+    background-color: var(--sar-navy);
+    border-bottom: 1px solid var(--sar-navy-border);
+    z-index: 1030;
+    transition: left 0.2s ease;
+}
+
+html.minimenu .nxl-header {
+    left: var(--sar-sidebar-mini-width);
+}
+
+.nxl-header .header-wrapper {
+    height: 100%;
+    padding: 0 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.sar-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.sar-sidebar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--sar-radius);
+    border: 1px solid var(--sar-navy-border);
+    background-color: var(--sar-navy-elevated);
+    color: #F8FAFC;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sar-sidebar-toggle:hover {
+    background-color: var(--sar-navy-hover);
+    border-color: var(--sar-orange);
+    color: #FFFFFF;
+}
+
+/* Module Switcher in Topbar */
+.sar-module-switcher {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    background-color: #0B1120;
+    border: 1px solid var(--sar-navy-border);
+    border-radius: var(--sar-radius);
+    padding: 3px;
+}
+
+.sar-module-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--sar-navy-text);
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sar-module-pill:hover {
+    background-color: var(--sar-navy-elevated);
+    color: #FFFFFF;
+}
+
+.sar-module-pill.active {
+    background-color: var(--sar-orange);
+    color: #FFFFFF;
+}
+
+/* User Identity & Profile Dropdown */
+.sar-user-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--sar-radius);
+    border: 1px solid var(--sar-navy-border);
+    background-color: var(--sar-navy-elevated);
+    color: #F8FAFC;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.sar-user-trigger:hover {
+    border-color: var(--sar-orange);
+    background-color: var(--sar-navy-hover);
+    color: #FFFFFF;
+}
+
+.sar-user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--sar-orange);
+    background-color: var(--sar-navy);
+}
+
+.sar-user-meta {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    line-height: 1.2;
+}
+
+.sar-user-name {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #FFFFFF;
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sar-user-role {
+    font-size: 0.7rem;
+    color: var(--sar-navy-muted);
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.custom-profile-dropdown {
+    min-width: 300px;
+    padding: 0;
+    border: 1px solid var(--sar-border) !important;
+    border-radius: var(--sar-radius-lg);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12) !important;
+    background-color: #FFFFFF;
+    margin-top: 0.5rem !important;
+}
+
+.sar-profile-head {
+    background-color: var(--sar-navy);
+    color: #FFFFFF;
+    padding: 1rem 1.15rem;
+    border-bottom: 2px solid var(--sar-orange);
+    border-top-left-radius: calc(var(--sar-radius-lg) - 1px);
+    border-top-right-radius: calc(var(--sar-radius-lg) - 1px);
+}
+
+.sar-profile-body {
+    padding: 0.9rem 1.15rem;
+}
+
+.sar-profile-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--sar-subtle);
+    font-size: 0.8125rem;
+}
+
+.sar-profile-row:last-child {
+    border-bottom: none;
+}
+
+.sar-profile-label {
+    color: var(--sar-text-muted);
+    font-weight: 500;
+}
+
+.sar-profile-val {
+    color: var(--sar-text);
+    font-weight: 600;
+    text-align: right;
+}
+
+/* ==========================================================================
+   DASHBOARD SHELL — SIDEBAR (DEEP OPERATIONAL NAVY)
+   ========================================================================== */
+.nxl-navigation {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sar-sidebar-width);
+    background-color: var(--sar-navy);
+    border-right: 1px solid var(--sar-navy-border);
+    z-index: 1035;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.2s ease, transform 0.2s ease;
+}
+
+html.minimenu .nxl-navigation {
+    width: var(--sar-sidebar-mini-width);
+}
+
+.nxl-navigation .navbar-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
+.sar-sidebar-brand {
+    height: var(--sar-header-height);
+    padding: 0 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    border-bottom: 1px solid var(--sar-navy-border);
+    background-color: #0B1120;
+    flex-shrink: 0;
+}
+
+.sar-sidebar-brand img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.sar-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    min-width: 0;
+}
+
+.sar-brand-title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.sar-brand-sub {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: #FB923C;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+html.minimenu .sar-brand-text {
+    display: none;
+}
+
+.nxl-navigation .navbar-content {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0.75rem 0 1.5rem;
+}
+
+.nxl-navigation .navbar-content::-webkit-scrollbar {
+    width: 5px;
+}
+
+.nxl-navigation .navbar-content::-webkit-scrollbar-thumb {
+    background-color: var(--sar-navy-border);
+    border-radius: 4px;
+}
+
+.nxl-navbar {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nxl-caption {
+    padding: 0.85rem 1.15rem 0.35rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748B;
+}
+
+.nxl-caption label {
+    margin: 0;
+    cursor: default;
+}
+
+html.minimenu .nxl-caption {
+    display: none;
+}
+
+.nxl-item {
+    list-style: none;
+}
+
+.nxl-link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 1.1rem;
+    color: var(--sar-navy-text);
+    font-size: 0.845rem;
+    font-weight: 500;
+    border-left: 3px solid transparent;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+}
+
+.nxl-link:hover {
+    background-color: var(--sar-navy-elevated);
+    color: #FFFFFF;
+}
+
+.nxl-item.active > .nxl-link,
+.nxl-link.active {
+    background-color: var(--sar-navy-elevated);
+    color: #FFFFFF;
+    border-left-color: var(--sar-orange);
+    font-weight: 600;
+}
+
+.nxl-item.active > .nxl-link .nxl-micon,
+.nxl-link.active .nxl-micon {
+    color: #FB923C;
+}
+
+.nxl-micon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    font-size: 1rem;
+    color: var(--sar-navy-muted);
+    flex-shrink: 0;
+}
+
+.nxl-mtext {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nxl-arrow {
+    font-size: 0.75rem;
+    color: #64748B;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}
+
+.nxl-hasmenu.nxl-trigger > .nxl-link {
+    background-color: rgba(30, 41, 59, 0.7);
+    color: #FFFFFF;
+}
+
+.nxl-hasmenu.nxl-trigger > .nxl-link .nxl-arrow {
+    transform: rotate(90deg);
+    color: #FB923C;
+}
+
+.nxl-submenu {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0.2rem 0 0.35rem;
+    background-color: #0B1120;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+}
+
+.nxl-hasmenu.nxl-trigger > .nxl-submenu {
+    display: block;
+}
+
+.nxl-submenu .nxl-link {
+    padding: 0.45rem 1rem 0.45rem 2.7rem;
+    font-size: 0.8125rem;
+    color: #94A3B8;
+}
+
+.nxl-submenu .nxl-link:hover {
+    color: #FFFFFF;
+    background-color: var(--sar-navy-elevated);
+}
+
+.nxl-submenu .nxl-item.active > .nxl-link,
+.nxl-submenu .nxl-link.active {
+    color: #FFFFFF;
+    background-color: var(--sar-navy-elevated);
+    border-left-color: var(--sar-orange);
+}
+
+.nxl-submenu .nxl-micon {
+    width: 16px;
+    height: 16px;
+    font-size: 0.85rem;
+}
+
+html.minimenu .nxl-mtext,
+html.minimenu .nxl-arrow,
+html.minimenu .nxl-submenu {
+    display: none !important;
+}
+
+html.minimenu .nxl-link {
+    justify-content: center;
+    padding: 0.7rem 0;
+}
+
+/* ==========================================================================
+   MAIN CONTENT AREA & PAGE HEADER
+   ========================================================================== */
+.nxl-container {
+    margin-left: var(--sar-sidebar-width);
+    padding-top: var(--sar-header-height);
+    min-height: 100vh;
+    background-color: var(--sar-bg);
+    transition: margin-left 0.2s ease;
+}
+
+html.minimenu .nxl-container {
+    margin-left: var(--sar-sidebar-mini-width);
+}
+
+.nxl-content {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - var(--sar-header-height));
+}
+
+.page-header {
+    background-color: var(--sar-surface);
+    border-bottom: 1px solid var(--sar-border);
+    padding: 0.9rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.page-header-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.page-header-title h5,
+.page-header-title h4 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--sar-text);
+    padding-right: 0.75rem;
+    border-right: 1px solid var(--sar-border);
+}
+
+.page-header .breadcrumb {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-size: 0.8125rem;
+}
+
+.page-header .breadcrumb-item,
+.page-header .breadcrumb-item a {
+    color: var(--sar-text-muted);
+    font-weight: 500;
+}
+
+.page-header .breadcrumb-item a:hover {
+    color: var(--sar-orange);
+}
+
+.main-content {
+    padding: 1.25rem 1.5rem 2rem;
+    flex: 1 1 auto;
+}
+
+/* ==========================================================================
+   CARDS, TABLES, FORMS & INNER PAGE COMPATIBILITY
+   ========================================================================== */
+.card {
+    background-color: var(--sar-surface);
+    border: 1px solid var(--sar-border) !important;
+    border-radius: var(--sar-radius-lg) !important;
+    box-shadow: none !important;
+}
+
+.card-header {
+    background-color: var(--sar-surface);
+    border-bottom: 1px solid var(--sar-border) !important;
+    padding: 0.85rem 1.15rem;
+    font-weight: 700;
+    color: var(--sar-text);
+}
+
+.card-body {
+    padding: 1.15rem;
+}
+
+.table {
+    color: var(--sar-text);
+    border-color: var(--sar-border);
+    font-size: 0.85rem;
+    margin-bottom: 0;
+}
+
+.table thead th {
+    background-color: var(--sar-subtle);
+    color: var(--sar-text);
+    font-weight: 700;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--sar-border-strong);
+    padding: 0.65rem 0.75rem;
+    vertical-align: middle;
+}
+
+.table tbody td {
+    padding: 0.55rem 0.75rem;
+    vertical-align: middle;
+    border-color: var(--sar-border);
+}
+
+.table-hover tbody tr:hover {
+    background-color: #F8FAFC;
+}
+
+.form-label {
+    font-weight: 600;
+    font-size: 0.8125rem;
+    color: var(--sar-text);
+    margin-bottom: 0.35rem;
+}
+
+.form-control,
+.form-select,
+.custom-input-field,
+.custom-select {
+    border: 1px solid var(--sar-border-strong);
+    border-radius: var(--sar-radius);
+    font-size: 0.875rem;
+    color: var(--sar-text);
+    background-color: #FFFFFF;
+}
+
+.form-control:focus,
+.form-select:focus,
+.custom-input-field:focus,
+.custom-select:focus {
+    border-color: var(--sar-orange);
+    box-shadow: 0 0 0 0.18rem rgba(234, 88, 12, 0.16);
+}
+
+.custom-tab-btn {
+    border: 1px solid var(--sar-border);
+    background-color: var(--sar-surface);
+    color: var(--sar-text-secondary);
+    font-weight: 600;
+    border-radius: var(--sar-radius);
+}
+
+.custom-tab-btn.active {
+    background-color: var(--sar-orange);
+    border-color: var(--sar-orange);
+    color: #FFFFFF;
+}
+
+.custom-dropdown-scroll {
+    max-height: 260px;
+    overflow-y: auto;
+    border: 1px solid var(--sar-border-strong);
+    border-radius: var(--sar-radius);
+    background-color: #FFFFFF;
+}
+
+.custom-combogrid,
+.custom-multi-select {
+    position: relative;
+}
+
+.icon-append {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.6rem;
+    color: var(--sar-text-muted);
+}
+
+/* Select2 Alignment */
+.select2-container--default .select2-selection--single,
+.select2-container--default .select2-selection--multiple {
+    border: 1px solid var(--sar-border-strong);
+    border-radius: var(--sar-radius);
+    min-height: 36px;
+}
+
+.select2-container--default.select2-container--focus .select2-selection--single,
+.select2-container--default.select2-container--focus .select2-selection--multiple {
+    border-color: var(--sar-orange);
+}
+
+/* Mobile Backdrop */
+.sar-mobile-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.55);
+    z-index: 1032;
+}
+
+.sar-mobile-backdrop.show {
+    display: block;
+}
+
+/* Responsive Shell Breakpoint */
+@media (max-width: 1024px) {
+    .nxl-navigation {
+        transform: translateX(-100%);
+        width: var(--sar-sidebar-width) !important;
+    }
+
+    html.sar-mobile-nav-open .nxl-navigation {
+        transform: translateX(0);
+    }
+
+    .nxl-header {
+        left: 0 !important;
+    }
+
+    .nxl-container {
+        margin-left: 0 !important;
+    }
+
+    .sar-module-switcher {
+        display: none;
+    }
+}
+
+/* ==========================================================================
+   PORTAL HOME (index.html) — BASARNAS / SAR SURABAYA OPERATIONAL PORTAL
+   ========================================================================== */
+.sar-portal-body {
+    background-color: var(--sar-bg);
+    color: var(--sar-text);
+}
+
+.sar-portal-nav {
+    background-color: var(--sar-navy);
+    border-bottom: 2px solid var(--sar-orange);
+}
+
+.sar-portal-nav .navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.sar-portal-nav .nav-link {
+    color: #E2E8F0 !important;
+    font-weight: 600;
+    font-size: 0.845rem;
+    letter-spacing: 0.02em;
+    padding: 0.5rem 0.85rem !important;
+    border-radius: var(--sar-radius);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sar-portal-nav .nav-link:hover,
+.sar-portal-nav .nav-link:focus,
+.sar-portal-nav .nav-link.active {
+    color: #FFFFFF !important;
+    background-color: var(--sar-navy-elevated);
+}
+
+.sar-portal-nav .dropdown-menu {
+    border: 1px solid var(--sar-border);
+    border-radius: var(--sar-radius);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+    font-size: 0.845rem;
+    padding: 0.35rem;
+}
+
+.sar-portal-nav .dropdown-item {
+    border-radius: 4px;
+    padding: 0.45rem 0.75rem;
+    font-weight: 500;
+    color: var(--sar-text);
+}
+
+.sar-portal-nav .dropdown-item:hover {
+    background-color: var(--sar-orange-soft);
+    color: var(--sar-orange-hover);
+}
+
+/* Operational Hero */
+.sar-hero {
+    position: relative;
+    background-color: var(--sar-navy);
+    overflow: hidden;
+    border-bottom: 1px solid var(--sar-navy-border);
+}
+
+.sar-hero .carousel-item {
+    height: 460px;
+}
+
+.sar-hero .carousel-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(0.42) contrast(1.05);
+}
+
+.sar-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.90) 0%, rgba(15, 23, 42, 0.62) 55%, rgba(15, 23, 42, 0.35) 100%);
+    z-index: 2;
+    pointer-events: none;
+}
+
+.sar-hero .carousel-caption {
+    inset: 0;
+    z-index: 3;
+    text-align: left;
+    display: flex !important;
+    align-items: center;
+    padding: 0;
+}
+
+.sar-hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.75rem;
+    background-color: rgba(234, 88, 12, 0.2);
+    border: 1px solid var(--sar-orange);
+    border-radius: 4px;
+    color: #FDBA74;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 1rem;
+}
+
+.sar-hero-title {
+    font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+    font-weight: 800;
+    color: #FFFFFF;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    max-width: 780px;
+    margin-bottom: 0.85rem;
+}
+
+.sar-hero-subtitle {
+    font-size: 1rem;
+    color: #CBD5E1;
+    max-width: 640px;
+    margin-bottom: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .sar-hero .carousel-item {
+        height: 380px;
+    }
+}
+
+/* Announcement Ticker Strip */
+.sar-ticker-bar {
+    background-color: #0B1120;
+    border-bottom: 1px solid var(--sar-navy-border);
+    color: #F8FAFC;
+    padding: 0.6rem 0;
+}
+
+.sar-ticker-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background-color: var(--sar-orange);
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.25rem 0.65rem;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.sar-ticker-viewport {
+    overflow: hidden;
+    white-space: nowrap;
+    flex: 1 1 auto;
+}
+
+.sar-ticker-text {
+    display: inline-block;
+    padding-left: 100%;
+    font-size: 0.875rem;
+    color: #E2E8F0;
+    animation: sar-marquee 26s linear infinite;
+}
+
+.sar-ticker-viewport:hover .sar-ticker-text {
+    animation-play-state: paused;
+}
+
+@keyframes sar-marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+}
+
+/* Portal Stat & Module Cards */
+.sar-stat-card {
+    background-color: var(--sar-surface);
+    border: 1px solid var(--sar-border);
+    border-radius: var(--sar-radius-lg);
+    padding: 1rem 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    height: 100%;
+}
+
+.sar-stat-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--sar-radius);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.sar-module-card {
+    background-color: var(--sar-surface);
+    border: 1px solid var(--sar-border);
+    border-top: 3px solid var(--sar-navy);
+    border-radius: var(--sar-radius-lg);
+    padding: 1.35rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s ease;
+}
+
+.sar-module-card:hover {
+    border-top-color: var(--sar-orange);
+    border-color: var(--sar-border-strong);
+}
+
+.sar-section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--sar-orange);
+    margin-bottom: 0.35rem;
+}
+
+.sar-section-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--sar-text);
+    margin-bottom: 0.35rem;
+}
+
+.sar-portal-footer {
+    background-color: var(--sar-navy);
+    color: var(--sar-navy-text);
+    border-top: 3px solid var(--sar-orange);
+    padding: 1.75rem 0;
+}
+
+/* ==========================================================================
+   UNIFIED PAGE COMPONENTS — DASHBOARD 1, 2, & 3 CONTENT PAGES
+   ========================================================================== */
+
+/* Page Header with Title, Functional Subtitle, Breadcrumb & Right Actions */
+.page-header {
+    background-color: var(--sar-surface);
+    border-bottom: 1px solid var(--sar-border);
+    padding: 0.95rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+}
+
+.page-header-left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.sar-header-top-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.page-header-title h5,
+.page-header-title h4 {
+    margin: 0;
+    font-size: 1.075rem;
+    font-weight: 700;
+    color: var(--sar-text);
+    letter-spacing: -0.01em;
+    padding-right: 0.75rem;
+    border-right: 1px solid var(--sar-border);
+}
+
+.sar-page-subtitle {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--sar-text-muted);
+    line-height: 1.35;
+}
+
+.page-header-right,
+.sar-page-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* Card Header Standardization */
+.card-header-custom,
+.card-header-customm {
+    background-color: var(--sar-surface) !important;
+    border-bottom: 1px solid var(--sar-border) !important;
+    padding: 0.85rem 1.15rem !important;
+    border-radius: var(--sar-radius-lg) var(--sar-radius-lg) 0 0 !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.card-header-custom h6,
+.card-header-customm h6 {
+    margin: 0;
+    font-size: 0.925rem;
+    font-weight: 700;
+    color: var(--sar-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.card-header-custom h6 i,
+.card-header-customm h6 i {
+    color: var(--sar-orange);
+}
+
+.btn-close-custom {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--sar-radius);
+    border: 1px solid var(--sar-border);
+    background-color: var(--sar-bg);
+    color: var(--sar-text-secondary);
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-close-custom:hover {
+    background-color: var(--sar-danger-bg);
+    border-color: var(--sar-danger-border);
+    color: var(--sar-danger);
+}
+
+/* Unified Filter / Search Panels */
+.sar-filter-panel {
+    background-color: var(--sar-bg);
+    border: 1px solid var(--sar-border);
+    border-radius: var(--sar-radius);
+    padding: 0.9rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.filter-label-wide {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--sar-text);
+    margin-bottom: 0;
+    white-space: nowrap;
+}
+
+.text-dan {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--sar-text-muted);
+    text-transform: uppercase;
+}
+
+.input-group-custom {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--sar-border-strong);
+    border-radius: var(--sar-radius);
+    background-color: #FFFFFF;
+    overflow: hidden;
+    min-height: 34px;
+}
+
+.input-group-custom input {
+    border: none !important;
+    outline: none !important;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.845rem;
+    min-width: 150px;
+    background: transparent;
+}
+
+.input-group-custom:focus-within {
+    border-color: var(--sar-orange);
+    box-shadow: 0 0 0 0.16rem rgba(234, 88, 12, 0.15);
+}
+
+.btn-refresh-custom {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    background-color: var(--sar-orange);
+    border: 1px solid var(--sar-orange);
+    color: #FFFFFF;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    padding: 0.38rem 0.9rem;
+    border-radius: var(--sar-radius);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-refresh-custom:hover {
+    background-color: var(--sar-orange-hover);
+    border-color: var(--sar-orange-hover);
+    color: #FFFFFF;
+}
+
+/* Unified Section Panels & Long Forms */
+.sub-panel-card,
+.inner-report-card {
+    background-color: var(--sar-surface);
+    border: 1px solid var(--sar-border) !important;
+    border-radius: var(--sar-radius-lg) !important;
+    overflow: hidden;
+    box-shadow: none !important;
+}
+
+.sub-panel-header,
+.orange-section-header {
+    background-color: var(--sar-navy) !important;
+    color: #FFFFFF !important;
+    border-left: 4px solid var(--sar-orange);
+    font-weight: 700;
+    font-size: 0.845rem;
+    letter-spacing: 0.02em;
+    padding: 0.6rem 1rem !important;
+    border-radius: 0 !important;
+}
+
+.form-label-custom,
+.form-label-bold {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--sar-text);
+    margin-bottom: 0.25rem;
+}
+
+.input-custom-style {
+    display: block;
+    width: 100%;
+    padding: 0.38rem 0.65rem;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--sar-text);
+    background-color: #FFFFFF;
+    border: 1px solid var(--sar-border-strong);
+    border-radius: var(--sar-radius);
+    min-height: 34px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-custom-style:focus {
+    border-color: var(--sar-orange);
+    outline: none;
+    box-shadow: 0 0 0 0.16rem rgba(234, 88, 12, 0.15);
+}
+
+.input-custom-style:disabled,
+.input-custom-style[readonly] {
+    background-color: var(--sar-subtle);
+    color: var(--sar-text-secondary);
+}
+
+.field-keluar {
+    display: none;
+}
+
+.btn-pill-run,
+.btn-pill-blue,
+.btn-save {
+    background-color: var(--sar-orange) !important;
+    border: 1px solid var(--sar-orange) !important;
+    color: #FFFFFF !important;
+    border-radius: var(--sar-radius) !important;
+    padding: 0.45rem 1.25rem !important;
+    font-size: 0.845rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-pill-run:hover,
+.btn-pill-blue:hover,
+.btn-save:hover {
+    background-color: var(--sar-orange-hover) !important;
+    border-color: var(--sar-orange-hover) !important;
+    color: #FFFFFF !important;
+}
+
+.dropdown-toggle-custom {
+    background-color: #FFFFFF !important;
+    color: var(--sar-text) !important;
+    border: 1px solid var(--sar-border-strong) !important;
+    min-height: 36px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--sar-radius);
+}
+
+.dropdown-toggle-custom i {
+    color: var(--sar-text-muted) !important;
+}
+
+.dropdown-toggle-custom::after {
+    display: none;
+}
+
+.dropdown-toggle-custom:focus,
+.dropdown-toggle-custom:hover {
+    border-color: var(--sar-orange) !important;
+}
+
+.dropdown-item-custom {
+    padding: 0.38rem 0.85rem;
+    list-style: none;
+    font-size: 0.825rem;
+}
+
+.dropdown-item-custom:hover {
+    background-color: var(--sar-orange-soft);
+}
+
+.dropdown-item-custom .form-check-input:checked {
+    background-color: var(--sar-orange);
+    border-color: var(--sar-orange);
+}
+
+.pegawai-item {
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid var(--sar-subtle);
+    cursor: pointer;
+    font-size: 0.84rem;
+}
+
+.pegawai-item:hover {
+    background-color: var(--sar-orange-soft);
+}
+
+/* Tab Bars inside Dashboards (Normalisasi, Profile, etc.) */
+.orange-tab-bar {
+    background-color: var(--sar-subtle) !important;
+    border-bottom: 1px solid var(--sar-border) !important;
+    padding: 0.4rem 0.75rem 0 !important;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.25rem;
+}
+
+.orange-tab-bar .nav-link,
+.nav-tabs .nav-link {
+    color: var(--sar-text-secondary);
+    font-weight: 600;
+    font-size: 0.835rem;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: var(--sar-radius) var(--sar-radius) 0 0;
+    padding: 0.5rem 0.95rem;
+    white-space: nowrap;
+}
+
+.orange-tab-bar .nav-link:hover,
+.nav-tabs .nav-link:hover {
+    color: var(--sar-text);
+    background-color: rgba(255, 255, 255, 0.7);
+}
+
+.orange-tab-bar .nav-link.active,
+.nav-tabs .nav-link.active {
+    color: var(--sar-orange) !important;
+    background-color: #FFFFFF !important;
+    border-color: var(--sar-border) var(--sar-border) #FFFFFF !important;
+    border-top: 2px solid var(--sar-orange) !important;
+}
+
+.tab-action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background-color: var(--sar-bg);
+    border-bottom: 1px solid var(--sar-border);
+}
+
+/* Semantic KPI Summary Cards (Dashboard 2 & 3) */
+.summary-card {
+    background-color: var(--sar-surface) !important;
+    border: 1px solid var(--sar-border) !important;
+    border-radius: var(--sar-radius-lg) !important;
+    padding: 1rem 1.15rem !important;
+    color: var(--sar-text) !important;
+    height: 100%;
+}
+
+.summary-card h6 {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.25rem;
+}
+
+.summary-card small {
+    color: var(--sar-text-muted) !important;
+    font-size: 0.78rem;
+}
+
+.bg-success-card {
+    border-left: 4px solid var(--sar-success) !important;
+}
+
+.bg-success-card h6 {
+    color: var(--sar-success) !important;
+}
+
+.bg-warning-card {
+    border-left: 4px solid var(--sar-warning) !important;
+}
+
+.bg-warning-card h6 {
+    color: var(--sar-warning) !important;
+}
+
+.bg-danger-card {
+    border-left: 4px solid var(--sar-danger) !important;
+}
+
+.bg-danger-card h6 {
+    color: var(--sar-danger) !important;
+}
+
+/* Operational Tables, Badges, and Row Action Controls */
+.table-responsive {
+    border-radius: var(--sar-radius);
+    border: 1px solid var(--sar-border);
+    background-color: #FFFFFF;
+}
+
+.table-responsive .table {
+    margin-bottom: 0;
+}
+
+.table > thead,
+.table > thead.table-light,
+.table > thead[style] {
+    background-color: var(--sar-subtle) !important;
+}
+
+.table > thead > tr > th,
+.table > thead[style] > tr > th {
+    background-color: var(--sar-subtle) !important;
+    color: var(--sar-text) !important;
+    border-bottom: 1px solid var(--sar-border-strong) !important;
+    font-weight: 700 !important;
+    font-size: 0.76rem !important;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    vertical-align: middle !important;
+    white-space: nowrap;
+}
+
+.sar-empty-state {
+    padding: 2rem 1rem !important;
+    text-align: center !important;
+    color: var(--sar-text-muted) !important;
+    font-size: 0.85rem;
+}
+
+.badge-in {
+    display: inline-block;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background-color: var(--sar-success-bg);
+    color: var(--sar-success);
+    border: 1px solid var(--sar-success-border);
+}
+
+.badge-out {
+    display: inline-block;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background-color: var(--sar-info-bg);
+    color: var(--sar-info);
+    border: 1px solid var(--sar-info-border);
+}
+
+.invalid-row {
+    background-color: #FEF2F2 !important;
+}
+
+.invalid-cell {
+    color: var(--sar-danger) !important;
+    font-weight: 600;
+}
+
+.text-magenta {
+    color: var(--sar-danger) !important;
+    font-weight: 600;
+}
+
+.btn-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 4px;
+}
+
+.btn-approve {
+    background-color: var(--sar-success) !important;
+    border: 1px solid var(--sar-success) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-approve:hover {
+    background-color: #166534 !important;
+}
+
+.btn-reject {
+    background-color: var(--sar-danger) !important;
+    border: 1px solid var(--sar-danger) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-reject:hover {
+    background-color: #991B1B !important;
+}
+
+/* Unified Modals */
+.modal-content {
+    border: 1px solid var(--sar-border);
+    border-radius: var(--sar-radius-lg);
+    overflow: hidden;
+}
+
+.modal-header {
+    background-color: var(--sar-navy);
+    color: #FFFFFF;
+    border-bottom: 2px solid var(--sar-orange);
+    padding: 0.85rem 1.15rem;
+}
+
+.modal-header .modal-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #FFFFFF;
+}
+
+.modal-header .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* Mobile & Field Usability Safeguards */
+@media (max-width: 768px) {
+    .page-header {
+        padding: 0.8rem 1rem;
+    }
+
+    .page-header-title h5,
+    .page-header-title h4 {
+        border-right: none;
+        padding-right: 0;
+        font-size: 1rem;
+    }
+
+    .main-content {
+        padding: 0.9rem 0.85rem 1.75rem;
+    }
+
+    .card-body {
+        padding: 0.9rem;
+    }
+
+    .w-mobile-100,
+    .sar-filter-panel .form-select,
+    .sar-filter-panel .form-control,
+    .sar-filter-panel .btn-refresh-custom,
+    .input-group-custom {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .card-header .nav-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .form-control,
+    .form-select,
+    .input-custom-style,
+    .btn {
+        min-height: 38px;
+    }
+
+    .btn-sm {
+        min-height: 34px;
+    }
+}
+

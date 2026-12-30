@@ -4,39 +4,44 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">Dashboard</h5></div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}">Dashboard Piket Siaga</a></li>
-            </ul>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Ringkasan Piket Siaga</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}">Piket Siaga</a></li>
+                    <li class="breadcrumb-item active">Ringkasan Piket Siaga</li>
+                </ul>
+            </div>
+            <p class="sar-page-subtitle">Matriks pemantauan kelengkapan absensi piket siaga 24 jam per tanggal, shift, dan pos SAR.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_data_siaga_absensi_kehadiran') }}" class="btn btn-sm btn-primary"><i class="bi bi-person-check me-1"></i>Absen Kehadiran</a></div>
     </div>
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+            <div class="card mb-4">
                 <div class="card-body">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
                         <h6 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-2"></i>Matriks Kehadiran Piket Siaga</h6>
                         <div class="d-flex align-items-center gap-2">
                             <input type="month" id="siagaMatrixPeriode" class="form-control form-control-sm" style="width:170px;">
-                            <button type="button" id="btnRefreshMatrix" class="btn btn-sm btn-primary"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                            <button type="button" id="btnRefreshMatrix" class="btn btn-sm btn-primary"><i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang</button>
                         </div>
                     </div>
                     <div class="row g-3 mb-4">
                         <div class="col-lg-4 col-md-6">
-                            <div class="summary-card bg-success-card p-3 rounded text-white">
+                            <div class="summary-card bg-success-card">
                                 <h6 class="mb-1">ABSENSI KEHADIRAN KOMPLIT (<span id="cntKomplit">0</span>)</h6>
                                 <small>Seluruh personel piket siaga telah terabsen.</small>
                             </div>
                         </div>
                         <div class="col-lg-4 col-md-6">
-                            <div class="summary-card bg-warning-card p-3 rounded text-dark">
+                            <div class="summary-card bg-warning-card">
                                 <h6 class="mb-1">SEBAGIAN BELUM DIABSEN (<span id="cntSebagian">0</span>)</h6>
                                 <small>Sebagian personel piket siaga belum terabsen.</small>
                             </div>
                         </div>
                         <div class="col-lg-4 col-md-12">
-                            <div class="summary-card bg-danger-card p-3 rounded text-white">
+                            <div class="summary-card bg-danger-card">
                                 <h6 class="mb-1">BELUM DIABSEN (<span id="cntBelum">0</span>)</h6>
                                 <small>Semua personel piket siaga belum terabsen.</small>
                             </div>

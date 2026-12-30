@@ -1,9 +1,9 @@
-from datetime import datetime, timezone
 from flask import request, jsonify, session
 from flask_wtf.csrf import generate_csrf
 from werkzeug.security import check_password_hash, generate_password_hash
 from app import db
 from app.models.auth import User
+from app.services.datetime_service import utc_now
 from app.utils.security import login_rate_limiter
 
 # Dummy hash untuk menyamakan waktu proses saat NIP tidak ditemukan (mitigasi timing enumeration)
@@ -98,6 +98,11 @@ def login():
     session['nama'] = pegawai.nama if pegawai else 'Administrator Sistem'
     session['jabatan'] = jabatan_label
     session['unit_kerja_id'] = pegawai.unit_kerja_id if pegawai else None
+    session['unit_kerja'] = (
+        pegawai.unit_kerja.nama_unit
+        if pegawai and pegawai.unit_kerja
+        else 'Kantor Pencarian dan Pertolongan Surabaya'
+    )
     session['roles'] = roles_list
     session['role'] = primary_role or 'pegawai'
     session['role_level'] = init_level
@@ -105,7 +110,7 @@ def login():
     session['hak_akses'] = hak_akses
     new_csrf_token = generate_csrf()
 
-    user.last_login_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    user.last_login_at = utc_now()
     db.session.commit()
 
     return jsonify({

@@ -1,30 +1,52 @@
 <!-- pages/dashboard_3/Aktifitasku_Buku_Harian.html -->
 {% extends "layout/baseDashboard3.html" %}
-{% block title %}- Buku Harian{% endblock %}
+{% block title %}- Buku Harian Kerja{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Aktifitasku</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Buku Harian</li></ul></div></div>
-    <div class="main-content"><div class="container-fluid">
-        <div class="card shadow-sm border-0" style="border-radius:10px;">
-            <div class="card-header p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <h6 class="mb-0 fw-bold">Daftar Buku Harian</h6>
-                <div class="d-flex flex-wrap gap-2">
-                    <select id="filterUnsurBh" class="form-select form-select-sm" style="width:150px;">
-                        <option value="">Semua Unsur</option><option value="Utama">Utama</option><option value="Tambahan">Tambahan</option><option value="Penunjang">Penunjang</option>
-                    </select>
-                    <a href="{{ url_for('main.view_aktifitasku_buku_harian_baru_utama') }}" class="btn btn-sm btn-primary">+ Utama</a>
-                    <a href="{{ url_for('main.view_aktifitasku_buku_harian_baru_tambahan') }}" class="btn btn-sm btn-info text-white">+ Tambahan</a>
-                    <a href="{{ url_for('main.view_aktifitasku_buku_harian_baru_penunjang') }}" class="btn btn-sm btn-secondary">+ Penunjang</a>
+    <div class="page-header">
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Buku Harian Kerja</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_aktifitasku_dashboard') }}">Aktivitas Saya</a></li>
+                    <li class="breadcrumb-item active">Buku Harian</li>
+                </ul>
+            </div>
+            <p class="sar-page-subtitle">Catatan aktivitas harian unsur utama, tambahan, dan penunjang untuk penilaian angka kredit.</p>
+        </div>
+        <div class="page-header-right">
+            <a href="{{ url_for('main.view_aktifitasku_buku_harian_baru_utama') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Unsur Utama</a>
+            <a href="{{ url_for('main.view_aktifitasku_buku_harian_baru_tambahan') }}" class="btn btn-sm btn-sar-navy"><i class="bi bi-plus-lg me-1"></i>Tambahan</a>
+            <a href="{{ url_for('main.view_aktifitasku_buku_harian_baru_penunjang') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-plus-lg me-1"></i>Penunjang</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-journal-text me-2 text-orange"></i>Daftar Catatan Buku Harian</h6>
+                    <div class="d-flex align-items-center gap-2 w-mobile-100">
+                        <label class="form-label mb-0 small text-nowrap" for="filterUnsurBh">Unsur:</label>
+                        <select id="filterUnsurBh" class="form-select form-select-sm" style="min-width:150px;">
+                            <option value="">Semua Unsur</option>
+                            <option value="Utama">Utama</option>
+                            <option value="Tambahan">Tambahan</option>
+                            <option value="Penunjang">Penunjang</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive border-0">
+                        <table class="table table-bordered table-sm table-hover text-center align-middle mb-0">
+                            <thead><tr><th>No</th><th>Tanggal</th><th>Unsur</th><th>Deskripsi Kegiatan</th><th>Kuantitas</th><th>Angka Kredit</th><th>Status</th><th>Aksi</th></tr></thead>
+                            <tbody id="tbodyBh"><tr><td colspan="8" class="sar-empty-state">Memuat data...</td></tr></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
-            <div class="card-body">
-                <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
-                    <thead class="table-light"><tr><th>#</th><th>Tanggal</th><th>Unsur</th><th>Deskripsi Kegiatan</th><th>Qty</th><th>AK</th><th>Status</th><th>Aksi</th></tr></thead>
-                    <tbody id="tbodyBh"><tr><td colspan="8" class="py-3 text-muted">Memuat data...</td></tr></tbody>
-                </table></div>
-            </div>
         </div>
-    </div></div>
+    </div>
 </div>
 {% endblock %}
 {% block script %}
@@ -32,16 +54,22 @@
 document.addEventListener('DOMContentLoaded', function () {
     const sel = document.getElementById('filterUnsurBh');
     const tbody = document.getElementById('tbodyBh');
+    function statusBadge(st) {
+        const s = String(st || '').toLowerCase();
+        if (s === 'approved' || s === 'disetujui') return '<span class="badge sar-badge-hadir">Disetujui</span>';
+        if (s === 'rejected' || s === 'ditolak') return '<span class="badge sar-badge-alfa">Ditolak</span>';
+        return '<span class="badge sar-badge-terlambat">' + escapeHtml(st || 'Menunggu') + '</span>';
+    }
     async function load() {
         const res = await fetch('/api/kinerja/buku-harian/list?unsur=' + encodeURIComponent(sel.value));
         const json = await res.json();
         const rows = json.data || [];
-        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8" class="py-3 text-muted">Belum ada catatan buku harian.</td></tr>'; return; }
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8" class="sar-empty-state"><i class="bi bi-inbox me-1"></i>Belum ada catatan buku harian pada filter ini.</td></tr>'; return; }
         tbody.innerHTML = rows.map((r, i) => `
-            <tr><td>${i+1}</td><td>${escapeHtml(r.tgl_kegiatan)}</td><td>${escapeHtml(r.unsur)}</td>
-            <td class="text-start">${escapeHtml(r.deskripsi)}</td><td>${r.qty} ${escapeHtml(r.satuan_qty)}</td><td>${r.angka_kredit}</td>
-            <td><span class="badge ${r.status_approval === 'approved' ? 'bg-success' : (r.status_approval === 'rejected' ? 'bg-danger' : 'bg-warning text-dark')}">${escapeHtml(r.status_approval)}</span></td>
-            <td>${r.status_approval !== 'approved' ? `<button class="btn btn-sm btn-outline-danger btn-del-bh" data-id="${r.id}"><i class="bi bi-trash"></i></button>` : '-'}</td></tr>
+            <tr><td class="tabular-nums">${i+1}</td><td class="tabular-nums text-nowrap">${escapeHtml(r.tgl_kegiatan)}</td><td><span class="badge sar-badge-siaga">${escapeHtml(r.unsur)}</span></td>
+            <td class="text-start">${escapeHtml(r.deskripsi)}</td><td class="tabular-nums">${r.qty} ${escapeHtml(r.satuan_qty)}</td><td class="tabular-nums fw-semibold">${r.angka_kredit}</td>
+            <td>${statusBadge(r.status_approval)}</td>
+            <td>${r.status_approval !== 'approved' ? `<button class="btn btn-sm btn-outline-danger btn-action btn-del-bh" data-id="${r.id}" title="Hapus catatan"><i class="bi bi-trash"></i></button>` : '-'}</td></tr>
         `).join('');
         tbody.querySelectorAll('.btn-del-bh').forEach(btn => {
             btn.addEventListener('click', async function () {

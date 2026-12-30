@@ -6,6 +6,7 @@ from app import db
 from app.models.organisasi import UnitKerja
 from app.models.siaga import JadwalSiaga
 from app.utils.security import safe_error_response
+from app.services.datetime_service import jakarta_today
 
 
 def dashboard_tim_siaga():
@@ -22,7 +23,7 @@ def dashboard_tim_siaga():
 def api_dashboard_piket_siaga_matrix():
     """Matriks kehadiran piket siaga dinamis per tanggal, shift, dan unit kerja."""
     try:
-        periode = (request.args.get('periode') or date.today().strftime('%Y-%m')).strip()
+        periode = (request.args.get('periode') or jakarta_today().strftime('%Y-%m')).strip()
         try:
             tahun, bulan = map(int, periode.split('-'))
             tgl_awal = date(tahun, bulan, 1)

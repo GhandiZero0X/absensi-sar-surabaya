@@ -9,6 +9,7 @@ from app.models.master_absensi import AturanPotongan
 from app.models.auth import User
 from app.models.kinerja import SkpPegawai
 from app.models.konten import AppSetting, KritikSaran
+from app.services.datetime_service import jakarta_now, utc_now
 from app.utils.security import safe_error_response
 
 
@@ -21,8 +22,8 @@ def home():
     running_text = get_latest_running_text() or 'Selamat Datang di Portal Internal Basarnas Surabaya'
     hero_images = get_hero_images()
 
-    # Dynamic stats for Portal Home widgets
-    cutoff_24h = datetime.now() - timedelta(hours=24)
+    # Dynamic stats for Portal Home widgets (last_login_at disimpan dalam UTC)
+    cutoff_24h = utc_now() - timedelta(hours=24)
     online_count = User.query.filter(
         User.is_active.is_(True),
         User.last_login_at.isnot(None),
@@ -47,7 +48,7 @@ def home():
     if saran_min and saran_max:
         saran_periode_str = f"Periode {saran_min.strftime('%Y.%m.%d')} s.d {saran_max.strftime('%Y.%m.%d')} ({saran_count} masukan)"
     else:
-        today = datetime.now()
+        today = jakarta_now()
         saran_periode_str = f"Periode {today.strftime('%Y.%m.01')} s.d {today.strftime('%Y.%m.%d')} ({saran_count} masukan)"
 
     return render_template(

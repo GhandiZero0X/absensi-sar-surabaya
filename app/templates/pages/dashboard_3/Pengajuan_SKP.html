@@ -3,36 +3,78 @@
 {% block title %}- Pengajuan SKP{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Pengajuan</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Pengajuan SKP</li></ul></div></div>
-    <div class="main-content"><div class="container-fluid">
-        <div class="card shadow-sm border-0 mb-4" style="border-radius:10px;">
-            <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Input Target SKP</h6></div>
-            <div class="card-body">
-                <div id="alertSkp"></div>
-                <div class="row g-3 mb-2">
-                    <div class="col-md-4"><label class="form-label small fw-bold">Jabatan Aktif</label><input type="text" class="form-control form-control-sm" readonly value="{{ pegawai.jabatan_ref.nama_jabatan if pegawai and pegawai.jabatan_ref else '-' }}"></div>
-                    <div class="col-md-4"><label class="form-label small fw-bold">Pejabat Penilai (Atasan)</label><input type="text" class="form-control form-control-sm" readonly value="{{ (atasan.nama ~ ' (' ~ atasan.nip ~ ')') if atasan else '-' }}"></div>
-                    <div class="col-md-2"><label class="form-label small fw-bold">Tahun *</label><input type="number" id="skpTahun" class="form-control form-control-sm" min="2020" max="2040"></div>
-                    <div class="col-md-2"><label class="form-label small fw-bold">Tgl Mulai</label><input type="date" id="skpTglMulai" class="form-control form-control-sm"></div>
-                    <div class="col-md-6"><label class="form-label small fw-bold">Butir Kegiatan (Opsional)</label>
-                        <select id="skpButir" class="form-select form-select-sm"><option value="">-- Pilih Butir Kegiatan --</option>{% for b in butir_list %}<option value="{{ b.id }}" data-desc="{{ b.deskripsi }}" data-ak="{{ b.angka_kredit }}" data-satuan="{{ b.satuan_qty or 'Kegiatan' }}">[{{ b.kode_item }}] {{ b.deskripsi[:90] }}</option>{% endfor %}</select>
+    <div class="page-header">
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pengajuan SKP</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_kinerja') }}">Layanan Pegawai</a></li>
+                    <li class="breadcrumb-item active">Pengajuan SKP</li>
+                </ul>
+            </div>
+            <p class="sar-page-subtitle">Penyusunan dan pengajuan target Sasaran Kinerja Pegawai (SKP) tahunan kepada pejabat penilai.</p>
+        </div>
+        <div class="page-header-right">
+            <a href="{{ url_for('main.view_aktifitasku_skp') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-list-check me-1"></i>Lihat Capaian SKP
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-award me-2 text-orange"></i>Input Target SKP</h6>
+                </div>
+                <div class="card-body">
+                    <div id="alertSkp"></div>
+                    <div class="sub-panel-card mb-3">
+                        <div class="sub-panel-header">Informasi Jabatan &amp; Periode Penilaian</div>
+                        <div class="p-3">
+                            <div class="row g-3">
+                                <div class="col-md-4"><label class="form-label">Jabatan Aktif</label><input type="text" class="form-control form-control-sm" readonly value="{{ pegawai.jabatan_ref.nama_jabatan if pegawai and pegawai.jabatan_ref else '-' }}"></div>
+                                <div class="col-md-4"><label class="form-label">Pejabat Penilai (Atasan)</label><input type="text" class="form-control form-control-sm" readonly value="{{ (atasan.nama ~ ' (' ~ atasan.nip ~ ')') if atasan else '-' }}"></div>
+                                <div class="col-6 col-md-2"><label class="form-label">Tahun <span class="text-danger">*</span></label><input type="number" id="skpTahun" class="form-control form-control-sm tabular-nums" min="2020" max="2040"></div>
+                                <div class="col-6 col-md-2"><label class="form-label">Tgl Mulai</label><input type="date" id="skpTglMulai" class="form-control form-control-sm"></div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="col-md-2"><label class="form-label small fw-bold">Target Qty</label><input type="number" step="0.01" id="skpQty" class="form-control form-control-sm" value="1"></div>
-                    <div class="col-md-2"><label class="form-label small fw-bold">Satuan</label><input type="text" id="skpSatuan" class="form-control form-control-sm" value="Kegiatan"></div>
-                    <div class="col-md-2"><label class="form-label small fw-bold">Target AK</label><input type="number" step="0.0001" id="skpAk" class="form-control form-control-sm" value="0"></div>
-                    <div class="col-md-10"><label class="form-label small fw-bold">Deskripsi Target SKP *</label><input type="text" id="skpDeskripsi" class="form-control form-control-sm" placeholder="Uraian sasaran kinerja pegawai..."></div>
-                    <div class="col-md-2 d-flex align-items-end"><button type="button" id="btnSaveSkp" class="btn btn-sm btn-primary w-100">Ajukan SKP</button></div>
+
+                    <div class="sub-panel-card">
+                        <div class="sub-panel-header">Rincian Sasaran Kinerja</div>
+                        <div class="p-3">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Butir Kegiatan (Opsional)</label>
+                                    <select id="skpButir" class="form-select form-select-sm"><option value="">-- Pilih Butir Kegiatan --</option>{% for b in butir_list %}<option value="{{ b.id }}" data-desc="{{ b.deskripsi }}" data-ak="{{ b.angka_kredit }}" data-satuan="{{ b.satuan_qty or 'Kegiatan' }}">[{{ b.kode_item }}] {{ b.deskripsi[:90] }}</option>{% endfor %}</select>
+                                </div>
+                                <div class="col-4 col-md-2"><label class="form-label">Target Qty</label><input type="number" step="0.01" id="skpQty" class="form-control form-control-sm tabular-nums" value="1"></div>
+                                <div class="col-4 col-md-2"><label class="form-label">Satuan</label><input type="text" id="skpSatuan" class="form-control form-control-sm" value="Kegiatan"></div>
+                                <div class="col-4 col-md-2"><label class="form-label">Target AK</label><input type="number" step="0.0001" id="skpAk" class="form-control form-control-sm tabular-nums" value="0"></div>
+                                <div class="col-md-10"><label class="form-label">Deskripsi Target SKP <span class="text-danger">*</span></label><input type="text" id="skpDeskripsi" class="form-control form-control-sm" placeholder="Uraian sasaran kinerja pegawai..."></div>
+                                <div class="col-md-2 d-flex align-items-end"><button type="button" id="btnSaveSkp" class="btn btn-sm btn-primary w-100"><i class="bi bi-check-lg me-1"></i>Ajukan SKP</button></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-table me-2 text-orange"></i>Daftar Target SKP Saya</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive border-0">
+                        <table class="table table-bordered table-sm table-hover text-center align-middle mb-0">
+                            <thead><tr><th>No</th><th>Tahun</th><th>Deskripsi</th><th>Target</th><th>Angka Kredit</th><th>Status</th><th>Aksi</th></tr></thead>
+                            <tbody id="tbodySkp"><tr><td colspan="7" class="sar-empty-state">Memuat data...</td></tr></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
-        <div class="card shadow-sm border-0" style="border-radius:10px;">
-            <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Daftar Target SKP Saya</h6></div>
-            <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center mb-0">
-                <thead class="table-light"><tr><th>#</th><th>Tahun</th><th>Deskripsi</th><th>Target</th><th>AK</th><th>Status</th><th>Aksi</th></tr></thead>
-                <tbody id="tbodySkp"><tr><td colspan="7" class="py-3 text-muted">Memuat data...</td></tr></tbody>
-            </table></div>
-        </div>
-    </div></div>
+    </div>
 </div>
 {% endblock %}
 {% block script %}
@@ -44,6 +86,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const alertBox = document.getElementById('alertSkp');
     const tbody = document.getElementById('tbodySkp');
     function showMsg(type, msg) { alertBox.innerHTML = `<div class="alert alert-${type} py-2">${escapeHtml(msg)}</div>`; }
+    function statusBadge(st) {
+        const s = String(st || '').toLowerCase();
+        if (s === 'approved' || s === 'disetujui') return '<span class="badge sar-badge-hadir">Disetujui</span>';
+        if (s === 'rejected' || s === 'ditolak') return '<span class="badge sar-badge-alfa">Ditolak</span>';
+        return '<span class="badge sar-badge-terlambat">' + escapeHtml(st || 'Menunggu') + '</span>';
+    }
 
     document.getElementById('skpButir').addEventListener('change', function () {
         const opt = this.options[this.selectedIndex];
@@ -58,12 +106,12 @@ document.addEventListener('DOMContentLoaded', function () {
         const res = await fetch('/api/kinerja/skp/list');
         const json = await res.json();
         const rows = json.data || [];
-        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" class="py-3 text-muted">Belum ada target SKP.</td></tr>'; return; }
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" class="sar-empty-state"><i class="bi bi-inbox me-1"></i>Belum ada target SKP yang diajukan.</td></tr>'; return; }
         tbody.innerHTML = rows.map((r, i) => `
-            <tr><td>${i+1}</td><td>${r.tahun}</td><td class="text-start">${escapeHtml(r.deskripsi)}</td>
-            <td>${r.target_qty} ${escapeHtml(r.satuan_qty)}</td><td>${r.target_ak}</td>
-            <td><span class="badge bg-info text-dark">${escapeHtml(r.status)}</span></td>
-            <td>${r.status !== 'approved' ? `<button class="btn btn-sm btn-outline-danger btn-del-skp" data-id="${r.id}"><i class="bi bi-trash"></i></button>` : '-'}</td></tr>
+            <tr><td class="tabular-nums">${i+1}</td><td class="tabular-nums">${r.tahun}</td><td class="text-start">${escapeHtml(r.deskripsi)}</td>
+            <td class="tabular-nums">${r.target_qty} ${escapeHtml(r.satuan_qty)}</td><td class="tabular-nums">${r.target_ak}</td>
+            <td>${statusBadge(r.status)}</td>
+            <td>${r.status !== 'approved' ? `<button class="btn btn-sm btn-outline-danger btn-action btn-del-skp" data-id="${r.id}" title="Hapus target SKP"><i class="bi bi-trash"></i></button>` : '-'}</td></tr>
         `).join('');
         tbody.querySelectorAll('.btn-del-skp').forEach(btn => {
             btn.addEventListener('click', async function () {

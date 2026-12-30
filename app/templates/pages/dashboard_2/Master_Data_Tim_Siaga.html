@@ -6,14 +6,17 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master Data</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Master Tim Siaga</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}">Data Master Siaga</a></li>
+                    <li class="breadcrumb-item active">Master Tim Siaga</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_data_tim_siaga') }}">Tim Siaga</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Penyusunan regu dan anggota tim siaga per periode, shift, fungsi operasional, dan pos SAR.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_cari_data_tim_siaga') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search me-1"></i>Cari Tim Siaga</a></div>
     </div>
 
     <div class="main-content master-siaga">
@@ -128,7 +131,7 @@
                                         </thead>
                                         <tbody id="tbodyAnggota">
                                             <tr>
-                                                <td colspan="3" class="text-center py-4 text-muted">No records to display.</td>
+                                                <td colspan="3" class="text-center py-4 text-muted">Belum ada data untuk ditampilkan.</td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -209,23 +212,6 @@
         </div>
     </div>
 </div>
-
-<style>
-    .form-label-custom { font-size: 0.85rem; font-weight: 600; color: #333; min-width: 120px; }
-    .card-header-customm { background-color: #e66b30; color: white; padding: 8px 15px; border-radius: 10px 10px 0 0; }
-    .btn-orange-figma {
-        background-color: #E29526;
-        color: white;
-        border: none;
-        font-weight: 600;
-        padding: 8px 30px;
-        border-radius: 6px;
-        cursor: pointer;
-        font-size: 0.9rem;
-    }
-    .btn-orange-figma:hover { background-color: #c97e1e; }
-    .btn-orange-figma:disabled { background-color: #ccc; cursor: not-allowed; }
-</style>
 {% endblock %}
 
 {% block script %}
@@ -318,7 +304,7 @@
     function renderAnggota() {
         const tbody = document.getElementById('tbodyAnggota');
         if (anggotaTable.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-muted">No records to display.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-muted">Belum ada data untuk ditampilkan.</td></tr>';
             return;
         }
         tbody.innerHTML = anggotaTable.map((a, i) => `

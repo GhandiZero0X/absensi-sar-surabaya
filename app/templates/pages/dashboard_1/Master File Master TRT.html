@@ -6,13 +6,15 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master File</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Master Tunjangan Risiko Tugas</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_trt') }}">Data Master</a></li>
+                    <li class="breadcrumb-item active">Master TRT</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_trt') }}">Master TRT</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Referensi dan pengelolaan ketentuan Tunjangan Risiko Tugas (TRT) di lingkungan Kantor SAR Surabaya.</p>
         </div>
     </div>
 
@@ -20,7 +22,7 @@
         <div class="container-fluid">
             <div class="card mb-4 filter-card">
                 <div class="card-header-custom d-flex justify-content-between align-items-center"
-                    style="border-radius: 10px;">
+                    >
                     <h6 class="mb-0">
                         <i class="ti ti-cash me-2"></i> Master TRT
                     </h6>

@@ -6,20 +6,23 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Data Absensi</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Normalisasi Absensi Fingerprint</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_absensi_normalisasi_finger') }}">Data Absensi</a></li>
+                    <li class="breadcrumb-item active">Normalisasi Fingerprint</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_absensi_normalisasi_finger') }}">Absensi Finger</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Impor log mesin fingerprint, kalkulasi TLM/PSW otomatis, export ke tabel absensi, dan pengaturan tanggal closing.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_cari_absensi_normalisasi_finger') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search me-1"></i>Cari Log Finger</a></div>
     </div>
 
     <div class="main-content master-siaga">
         <div class="container-fluid">
             <div class="card mb-4 filter-card">
-                <div class="card-header-custom d-flex justify-content-between align-items-center" style="border-radius: 10px;">
+                <div class="card-header-custom d-flex justify-content-between align-items-center" >
                     <h6 class="mb-0">
                         <i class="ti ti-fingerprint me-2"></i> Absensi Finger
                     </h6>
@@ -65,60 +68,6 @@
                     </div>
 
                     <!-- Custom Style -->
-                    <style>
-                        .orange-tab-bar {
-                            background-color: #e66b30 !important;
-                            padding: 5px 10px;
-                            border-radius: 8px 8px 0 0;
-                            border-bottom: none !important;
-                            display: flex;
-                            flex-wrap: nowrap;
-                            gap: 5px;
-                            align-items: center;
-                            overflow-x: auto;
-                        }
-                        .orange-tab-bar::-webkit-scrollbar { display: none; }
-                        .orange-tab-bar .nav-item { flex-shrink: 0; }
-                        .orange-tab-bar .nav-link {
-                            color: #ffffff !important;
-                            font-weight: 500;
-                            border: none !important;
-                            background: transparent !important;
-                            padding: 6px 12px;
-                            font-size: 0.85rem;
-                            border-radius: 5px !important;
-                            transition: all 0.2s ease;
-                            white-space: nowrap;
-                        }
-                        .orange-tab-bar .nav-link.active {
-                            background-color: rgba(255, 255, 255, 0.25) !important;
-                            color: #ffffff !important;
-                        }
-                        .orange-tab-bar .nav-link:hover:not(.active) { background-color: rgba(255, 255, 255, 0.1); }
-                        .tab-action-bar { padding: 12px 5px; }
-                        .btn-pill-blue {
-                            background-color: #0000ff;
-                            color: white !important;
-                            border-radius: 50px;
-                            padding: 4px 18px;
-                            font-size: 0.8rem;
-                            border: none;
-                            font-weight: 500;
-                            cursor: pointer;
-                        }
-                        .btn-pill-blue:hover { background-color: #0000cc; }
-                        .table-custom-header th {
-                            background-color: #f1f3f5 !important;
-                            color: #495057 !important;
-                            font-size: 0.8rem;
-                            font-weight: 500;
-                            border-bottom: none;
-                            padding: 8px 10px;
-                        }
-                        .form-label-bold { font-weight: 600; font-size: 13px; }
-                        .filter-label-wide { min-width: 60px; font-weight: 600; font-size: 13px; }
-                        .text-dan { color: #EB6831; }
-                    </style>
 
                     <!-- Navigasi Tab -->
                     <ul class="nav nav-tabs orange-tab-bar" id="absensiTab" role="tablist">
@@ -159,7 +108,7 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr><td colspan="8" style="padding: 25px;" class="text-start text-muted ps-3">No records to display.</td></tr>
+                                        <tr><td colspan="8" style="padding: 25px;" class="text-start text-muted ps-3">Belum ada data untuk ditampilkan.</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -187,7 +136,7 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr><td colspan="19" style="padding: 25px;" class="text-start text-muted ps-3">No records to display.</td></tr>
+                                        <tr><td colspan="19" style="padding: 25px;" class="text-start text-muted ps-3">Belum ada data untuk ditampilkan.</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -210,7 +159,7 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr><td colspan="18" style="padding: 25px;" class="text-start text-muted ps-3">No records to display.</td></tr>
+                                        <tr><td colspan="18" style="padding: 25px;" class="text-start text-muted ps-3">Belum ada data untuk ditampilkan.</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -357,7 +306,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function renderNormalisasi(rows) {
         if (!rows || rows.length === 0) {
-            renderEmptyRow(tbodyNormalisasi, 19, 'No records to display.');
+            renderEmptyRow(tbodyNormalisasi, 19, 'Belum ada data untuk ditampilkan.');
             return;
         }
         tbodyNormalisasi.innerHTML = rows.map(r => `
@@ -439,7 +388,7 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(res => {
                 if (res.error) { alert(res.error); return; }
                 if (!res.data || res.data.length === 0) {
-                    renderEmptyRow(tbodyExport, 18, 'No records to display.');
+                    renderEmptyRow(tbodyExport, 18, 'Belum ada data untuk ditampilkan.');
                     return;
                 }
                 tbodyExport.innerHTML = res.data.map(r => `

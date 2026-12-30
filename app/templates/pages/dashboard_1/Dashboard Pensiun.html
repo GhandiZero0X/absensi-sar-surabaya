@@ -6,23 +6,26 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Dashboard</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pengingat Pegawai Pensiun</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_pelanggaran') }}">Beranda</a></li>
+                    <li class="breadcrumb-item active">Pengingat Pensiun</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_pensiun') }}">Pensiun</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Daftar personel yang memasuki Batas Usia Pensiun (BUP) pada tahun berjalan dan proyeksi berikutnya.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_kepegawaian_cari_data_pegawai') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-people me-1"></i>Data Pegawai</a></div>
     </div>
 
     <div class="main-content master-siaga">
         <div class="container-fluid">
             <div class="card mb-4 filter-card">
                 <div class="card-header-custom d-flex justify-content-start align-items-center gap-3"
-                    style="border-radius: 10px; padding: 10px 15px;">
+                    >
                     <h6 class="mb-0">
-                        <i class="ti ti-speakerphone me-2"></i> Reminder
+                        <i class="bi bi-bell me-2"></i>Pengingat Tahunan
                     </h6>
 
                     <!-- ✅ GANTI: Select Tahun -->
@@ -38,28 +41,6 @@
                     <div class="row g-3"></div>
                     <div class="row border-0">
                         <div class="col-12 mt-2">
-                            <style>
-                                .btn-orange {
-                                    background-color: #EB6831;
-                                    color: white;
-                                    border: 1px solid #1E1E1E;
-                                }
-                                .btn-orange:hover {
-                                    background-color: #d95c28;
-                                    color: white;
-                                    border: 1px solid #1E1E1E;
-                                }
-                                .btn-orange-outline {
-                                    border: 1px solid #1E1E1E;
-                                    color: #1E1E1E;
-                                    background: transparent;
-                                }
-                                .btn-orange-outline:hover {
-                                    background-color: #EB6831;
-                                    color: white;
-                                    border: 1px solid #1E1E1E;
-                                }
-                            </style>
 
                             <div class="button-responsive-wrapper"
                                 style="overflow-x: auto; white-space: nowrap; padding-bottom: 5px;">
@@ -79,12 +60,12 @@
 
                         <div class="table-responsive">
                             <table class="table table-bordered table-striped text-center align-middle">
-                                <thead style="background:#EB6831;">
+                                <thead>
                                     <tr>
-                                        <th style="color:white;">No</th>
-                                        <th style="color:white;">NIP</th>
-                                        <th style="color:white;">Tanggal Lahir</th>
-                                        <th style="color:white;">Umur</th>
+                                        <th>No</th>
+                                        <th>NIP</th>
+                                        <th>Tanggal Lahir</th>
+                                        <th>Umur</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -99,7 +80,7 @@
                                         {% endfor %}
                                     {% else %}
                                         <tr>
-                                            <td colspan="4" style="vertical-align: middle; padding: 20px;">No records to display.</td>
+                                            <td colspan="4" style="vertical-align: middle; padding: 20px;">Belum ada data untuk ditampilkan.</td>
                                         </tr>
                                     {% endif %}
                                 </tbody>

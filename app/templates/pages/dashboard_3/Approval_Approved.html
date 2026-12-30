@@ -1,23 +1,39 @@
 <!-- pages/dashboard_3/Approval_Approved.html -->
 {% extends "layout/baseDashboard3.html" %}
-{% block title %}- Has Been Approved{% endblock %}
+{% block title %}- Riwayat Persetujuan{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Approval</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Has Been Approved</li></ul></div></div>
-    <div class="main-content"><div class="container-fluid">
-        <div class="card shadow-sm border-0" style="border-radius:10px;">
-            <div class="card-header p-3 border-bottom d-flex justify-content-between align-items-center">
-                <h6 class="mb-0 fw-bold">Riwayat Persetujuan Bawahan</h6>
-                <button type="button" id="btnRefreshHist" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+    <div class="page-header">
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Riwayat Persetujuan Atasan</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_approved_request') }}">Persetujuan Atasan</a></li>
+                    <li class="breadcrumb-item active">Riwayat Persetujuan</li>
+                </ul>
             </div>
-            <div class="card-body">
-                <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
-                    <thead class="table-light"><tr><th>#</th><th>Pegawai</th><th>Tanggal</th><th>Kategori</th><th>Deskripsi</th><th>Catatan</th><th>Status</th></tr></thead>
-                    <tbody id="tbodyHist"><tr><td colspan="7" class="py-3 text-muted">Memuat data...</td></tr></tbody>
-                </table></div>
+            <p class="sar-page-subtitle">Daftar pengajuan bawahan yang telah disetujui atau ditolak beserta catatan keputusan.</p>
+        </div>
+        <div class="page-header-right">
+            <button type="button" id="btnRefreshHist" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-header"><h6 class="mb-0 fw-bold"><i class="bi bi-check-circle me-2 text-orange"></i>Daftar Keputusan Persetujuan</h6></div>
+                <div class="card-body p-0">
+                    <div class="table-responsive border-0">
+                        <table class="table table-bordered table-sm table-hover text-center align-middle mb-0">
+                            <thead><tr><th>No</th><th>Pegawai</th><th>Tanggal</th><th>Kategori</th><th>Deskripsi</th><th>Catatan</th><th>Status</th></tr></thead>
+                            <tbody id="tbodyHist"><tr><td colspan="7" class="sar-empty-state">Memuat data...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
-    </div></div>
+    </div>
 </div>
 {% endblock %}
 {% block script %}
@@ -28,14 +44,14 @@ document.addEventListener('DOMContentLoaded', function () {
         const res = await fetch('/api/kinerja/approval/history');
         const json = await res.json();
         const rows = json.data || [];
-        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" class="py-3 text-muted">Belum ada riwayat persetujuan.</td></tr>'; return; }
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" class="sar-empty-state"><i class="bi bi-inbox me-1"></i>Belum ada riwayat persetujuan.</td></tr>'; return; }
         tbody.innerHTML = rows.map((r, i) => `
             <tr>
-                <td>${i+1}</td>
-                <td class="text-start"><strong>${escapeHtml(r.nama)}</strong><br><small class="text-muted">${escapeHtml(r.nip)}</small></td>
-                <td>${escapeHtml(r.tanggal)}</td><td>${escapeHtml(r.kategori)}</td>
-                <td class="text-start">${escapeHtml(r.deskripsi)}</td><td>${escapeHtml(r.catatan)}</td>
-                <td><span class="badge ${r.status === 'approved' ? 'bg-success' : 'bg-danger'}">${escapeHtml(r.status)}</span></td>
+                <td class="tabular-nums">${i+1}</td>
+                <td class="text-start"><strong>${escapeHtml(r.nama)}</strong><br><small class="text-muted tabular-nums">${escapeHtml(r.nip)}</small></td>
+                <td class="tabular-nums text-nowrap">${escapeHtml(r.tanggal)}</td><td><span class="badge sar-badge-siaga">${escapeHtml(r.kategori)}</span></td>
+                <td class="text-start">${escapeHtml(r.deskripsi)}</td><td class="text-start">${escapeHtml(r.catatan)}</td>
+                <td><span class="badge ${r.status === 'approved' ? 'sar-badge-hadir' : 'sar-badge-alfa'}">${r.status === 'approved' ? 'Disetujui' : 'Ditolak'}</span></td>
             </tr>
         `).join('');
     }

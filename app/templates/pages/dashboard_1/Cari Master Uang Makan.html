@@ -6,23 +6,25 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master File</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pencarian Master Uang Makan</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_uang_makan') }}">Data Master</a></li>
+                    <li class="breadcrumb-item active">Cari Uang Makan</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_uang_makan') }}">Master Uang Makan</a></li>
-                <li class="breadcrumb-item">Cari Master Uang Makan</li>
-            </ul>
+            <p class="sar-page-subtitle">Penelusuran tarif uang makan, lembur, dan tunjangan operasional beserta export Excel.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_master_uang_makan') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tambah Tarif</a></div>
     </div>
 
     <div class="main-content">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm" style="border-radius: 10px; overflow: hidden; border: none;">
+            <div class="card mb-4">
                 <div class="card-header-custom d-flex justify-content-between align-items-center p-3"
-                    style="background: #ffffff; border-bottom: 1px solid #eee;">
-                    <h6 class="mb-0"><i class="bi bi-search me-2"></i> Cari Transaksi</h6>
+                    >
+                    <h6 class="mb-0"><i class="bi bi-search me-2"></i> Pencarian &amp; Filter Data</h6>
                     <a href="{{ url_for('main.view_master_uang_makan') }}" class="btn-close-custom">
                         <i class="bi bi-x-lg"></i>
                     </a>
@@ -63,32 +65,31 @@
                             </div>
 
                             <button class="btn-refresh-custom ms-md-auto mt-2 mt-md-0 w-mobile-100" id="btnRefreshTunjangan">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                                <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                             </button>
                         </div>
                     </div>
 
                     <div class="d-flex justify-content-end mb-2">
-                        <button class="btn btn-sm p-0 border-0 shadow-none" id="btnExportExcel" title="Export Excel">
-                            <img src="https://cdn-icons-png.flaticon.com/512/732/732220.png" alt="Excel"
-                                style="width: 25px; height: 25px;">
+                        <button type="button" class="btn btn-sm btn-outline-success" id="btnExportExcel" title="Export Excel">
+                            <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
                         </button>
                     </div>
 
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped text-center align-middle"
                             style="min-width: 1000px;">
-                            <thead style="background:#EB6831;">
+                            <thead>
                                 <tr>
-                                    <th style="color:white; vertical-align: middle;">No</th>
-                                    <th style="color:white; vertical-align: middle;">Jenis Tunjangan</th>
-                                    <th style="color:white; vertical-align: middle;">TGL Mulai</th>
-                                    <th style="color:white; vertical-align: middle;">Nominal</th>
-                                    <th style="color:white; vertical-align: middle;">Hari Kerja</th>
-                                    <th style="color:white; vertical-align: middle;">Shift</th>
-                                    <th style="color:white; vertical-align: middle;">Fungsional</th>
-                                    <th style="color:white; vertical-align: middle;">No Surat</th>
-                                    <th style="color:white; vertical-align: middle;">Updated</th>
+                                    <th>No</th>
+                                    <th>Jenis Tunjangan</th>
+                                    <th>TGL Mulai</th>
+                                    <th>Nominal</th>
+                                    <th>Hari Kerja</th>
+                                    <th>Shift</th>
+                                    <th>Fungsional</th>
+                                    <th>No Surat</th>
+                                    <th>Updated</th>
                                 </tr>
                             </thead>
                             <tbody id="tunjanganTableBody">
@@ -152,7 +153,7 @@ document.addEventListener('DOMContentLoaded', function () {
         tbody.innerHTML = '';
 
         if (!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="9" style="padding:20px;">No records to display.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" style="padding:20px;">Belum ada data untuk ditampilkan.</td></tr>';
             return;
         }
 

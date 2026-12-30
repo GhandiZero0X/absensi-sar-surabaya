@@ -4,16 +4,20 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">Master Data</h5></div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_data_user_account') }}">User Account</a></li>
-            </ul>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Akun Pengguna Modul Siaga</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}">Data Master Siaga</a></li>
+                    <li class="breadcrumb-item active">Akun Pengguna Siaga</li>
+                </ul>
+            </div>
+            <p class="sar-page-subtitle">Pengaturan peran otorisasi Kasi Operasi, Kepala Kantor, dan operator piket siaga.</p>
         </div>
     </div>
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+            <div class="card mb-4">
                 <div class="card-header-custom p-3 border-bottom">
                     <h6 class="mb-0 fw-bold"><i class="bi bi-people me-2"></i>Manajemen Akses User Modul Siaga</h6>
                 </div>
@@ -39,7 +43,7 @@
                     </div>
                     <div class="table-responsive">
                         <table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
-                            <thead style="background:#EB6831;color:#fff;">
+                            <thead>
                                 <tr><th>No</th><th>NIP / Username</th><th>Nama</th><th>Role</th><th>Modul</th><th>Status</th></tr>
                             </thead>
                             <tbody id="tbodySiagaUsers"><tr><td colspan="6" class="py-3 text-muted">Memuat data...</td></tr></tbody>

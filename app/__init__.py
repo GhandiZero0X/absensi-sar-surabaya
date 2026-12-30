@@ -79,6 +79,25 @@ def create_app():
     from app.routes.routes import main
     app.register_blueprint(main)
 
+    @app.context_processor
+    def inject_shell_context():
+        from flask import session
+        from app.models.organisasi import UnitKerja
+
+        unit_name = session.get('unit_kerja')
+        if not unit_name and session.get('unit_kerja_id'):
+            uk = db.session.get(UnitKerja, session.get('unit_kerja_id'))
+            if uk:
+                unit_name = uk.nama_unit
+                session['unit_kerja'] = unit_name
+        return {
+            'shell_unit_kerja': unit_name or 'Kantor SAR Surabaya',
+            'shell_jabatan': session.get('jabatan') or '-',
+            'shell_nama': session.get('nama') or 'Tamu',
+            'shell_nip': session.get('nip') or '-',
+            'shell_roles': session.get('roles') or [],
+        }
+
     _register_cli_commands(app)
 
     return app

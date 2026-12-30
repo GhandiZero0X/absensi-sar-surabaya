@@ -3,29 +3,46 @@
 {% block title %}- Rekap Uang Makan{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Benefit</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Rekap Uang Makan</li></ul></div></div>
-    <div class="main-content"><div class="container-fluid">
-        <div class="card shadow-sm border-0 mb-3" style="border-radius:10px;">
-            <div class="card-header p-3 border-bottom d-flex justify-content-between align-items-center">
-                <h6 class="mb-0 fw-bold">Rekap Uang Makan Saya</h6>
-                <div class="d-flex gap-2">
-                    <input type="month" id="umPeriode" class="form-control form-control-sm" style="width:160px;">
-                    <button type="button" id="btnRefreshUm" class="btn btn-sm btn-primary">Refresh</button>
-                </div>
+    <div class="page-header">
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Rekap Uang Makan</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_kinerja') }}">Hak &amp; Tunjangan</a></li>
+                    <li class="breadcrumb-item active">Uang Makan</li>
+                </ul>
             </div>
-            <div class="card-body">
-                <div class="row g-3 mb-4">
-                    <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Hari Hadir Berhak</div><h5 class="fw-bold mb-0" id="umHari">0 hari</h5></div></div>
-                    <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Tarif / Hari</div><h5 class="fw-bold mb-0" id="umTarif">Rp 0</h5></div></div>
-                    <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Estimasi Total</div><h5 class="fw-bold mb-0 text-success" id="umTotal">Rp 0</h5></div></div>
-                </div>
-                <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center mb-0">
-                    <thead class="table-light"><tr><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th><th>Nominal</th></tr></thead>
-                    <tbody id="tbodyUm"><tr><td colspan="5" class="py-3 text-muted">Memuat data...</td></tr></tbody>
-                </table></div>
+            <p class="sar-page-subtitle">Estimasi hari hadir berhak uang makan, tarif harian, dan rincian kehadiran per bulan.</p>
+        </div>
+        <div class="page-header-right">
+            <div class="d-flex align-items-center gap-2">
+                <input type="month" id="umPeriode" class="form-control form-control-sm" style="width:165px;">
+                <button type="button" id="btnRefreshUm" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
             </div>
         </div>
-    </div></div>
+    </div>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <div class="row g-3 mb-4">
+                <div class="col-md-4"><div class="summary-card" style="border-left:4px solid #0369A1 !important;"><div class="small text-muted fw-semibold">Hari Hadir Berhak</div><h4 class="fw-bold tabular-nums mb-0 mt-1" id="umHari">0 hari</h4></div></div>
+                <div class="col-md-4"><div class="summary-card" style="border-left:4px solid #EA580C !important;"><div class="small text-muted fw-semibold">Tarif / Hari</div><h4 class="fw-bold tabular-nums mb-0 mt-1" id="umTarif">Rp 0</h4></div></div>
+                <div class="col-md-4"><div class="summary-card bg-success-card"><div class="small text-muted fw-semibold">Estimasi Total</div><h4 class="fw-bold tabular-nums mb-0 mt-1" style="color:#15803D;" id="umTotal">Rp 0</h4></div></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h6 class="mb-0 fw-bold"><i class="bi bi-receipt me-2 text-orange"></i>Rincian Kehadiran Uang Makan</h6></div>
+                <div class="card-body p-0">
+                    <div class="table-responsive border-0">
+                        <table class="table table-bordered table-sm table-hover text-center align-middle mb-0">
+                            <thead><tr><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th><th class="text-end">Nominal</th></tr></thead>
+                            <tbody id="tbodyUm"><tr><td colspan="5" class="sar-empty-state">Memuat data...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 {% block script %}
@@ -46,8 +63,8 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('umTotal').textContent = rp(s.total);
         const rows = json.details || [];
         const tbody = document.getElementById('tbodyUm');
-        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="5" class="py-3 text-muted">Belum ada data kehadiran periode ini.</td></tr>'; return; }
-        tbody.innerHTML = rows.map(r => `<tr><td>${escapeHtml(r.tanggal)}</td><td>${escapeHtml(r.jam_masuk)}</td><td>${escapeHtml(r.jam_pulang)}</td><td>${escapeHtml(r.status)}</td><td class="text-end">${rp(r.nominal)}</td></tr>`).join('');
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="5" class="sar-empty-state"><i class="bi bi-inbox me-1"></i>Belum ada data kehadiran pada periode ini.</td></tr>'; return; }
+        tbody.innerHTML = rows.map(r => `<tr><td class="tabular-nums">${escapeHtml(r.tanggal)}</td><td class="tabular-nums">${escapeHtml(r.jam_masuk)}</td><td class="tabular-nums">${escapeHtml(r.jam_pulang)}</td><td>${escapeHtml(r.status)}</td><td class="text-end tabular-nums fw-semibold">${rp(r.nominal)}</td></tr>`).join('');
     }
     document.getElementById('btnRefreshUm').addEventListener('click', load);
     load();

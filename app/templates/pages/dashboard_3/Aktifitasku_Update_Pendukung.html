@@ -1,24 +1,40 @@
 <!-- pages/dashboard_3/Aktifitasku_Update_Pendukung.html -->
 {% extends "layout/baseDashboard3.html" %}
-{% block title %}- Update Pendukung{% endblock %}
+{% block title %}- Unggah Bukti Pendukung{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Aktifitasku</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Update Pendukung</li></ul></div></div>
-    <div class="main-content"><div class="container-fluid">
-        <div class="card shadow-sm border-0" style="border-radius:10px;">
-            <div class="card-header p-3 border-bottom d-flex justify-content-between align-items-center">
-                <h6 class="mb-0 fw-bold">Pengajuan Bukti Pendukung Absensi</h6>
-                <button type="button" id="btnRefreshPend" class="btn btn-sm btn-outline-secondary">Refresh</button>
+    <div class="page-header">
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Unggah Bukti Pendukung Absensi</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_aktifitasku_dashboard') }}">Aktivitas Saya</a></li>
+                    <li class="breadcrumb-item active">Bukti Pendukung</li>
+                </ul>
             </div>
-            <div class="card-body">
-                <div id="alertPend"></div>
-                <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
-                    <thead class="table-light"><tr><th>#</th><th>Tanggal</th><th>Transaksi</th><th>TLM</th><th>PSW</th><th>Keterangan</th><th>Lampiran</th><th>Aksi</th></tr></thead>
-                    <tbody id="tbodyPend"><tr><td colspan="8" class="py-3 text-muted">Memuat data...</td></tr></tbody>
-                </table></div>
+            <p class="sar-page-subtitle">Pengiriman surat keterangan atau dokumen pendukung untuk catatan TLM, PSW, dan ketidakhadiran.</p>
+        </div>
+        <div class="page-header-right">
+            <button type="button" id="btnRefreshPend" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-header"><h6 class="mb-0 fw-bold"><i class="bi bi-cloud-upload me-2 text-orange"></i>Daftar Catatan Absensi Memerlukan Bukti Pendukung</h6></div>
+                <div class="card-body">
+                    <div id="alertPend"></div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm table-hover text-center align-middle mb-0">
+                            <thead><tr><th>No</th><th>Tanggal</th><th>Transaksi</th><th>TLM</th><th>PSW</th><th>Keterangan</th><th>Lampiran</th><th>Aksi</th></tr></thead>
+                            <tbody id="tbodyPend"><tr><td colspan="8" class="sar-empty-state">Memuat data...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
-    </div></div>
+    </div>
 </div>
 {% endblock %}
 {% block script %}
@@ -32,14 +48,14 @@ document.addEventListener('DOMContentLoaded', function () {
         const res = await fetch('/api/kinerja/pendukung/list');
         const json = await res.json();
         const rows = json.data || [];
-        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8" class="py-3 text-muted">Tidak ada catatan absensi yang memerlukan bukti pendukung.</td></tr>'; return; }
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8" class="sar-empty-state"><i class="bi bi-check-circle me-1"></i>Tidak ada catatan absensi yang memerlukan bukti pendukung.</td></tr>'; return; }
         tbody.innerHTML = rows.map((r, i) => `
             <tr data-id="${r.id}">
-                <td>${i+1}</td><td>${escapeHtml(r.tgl_kerja)}</td><td>${escapeHtml(r.transaksi)}</td>
+                <td class="tabular-nums">${i+1}</td><td class="tabular-nums text-nowrap">${escapeHtml(r.tgl_kerja)}</td><td>${escapeHtml(r.transaksi)}</td>
                 <td>${escapeHtml(r.tingkat_tlm)}</td><td>${escapeHtml(r.tingkat_psw)}</td>
                 <td><input type="text" class="form-control form-control-sm ket-pend" value="${escapeHtml(r.keterangan)}"></td>
                 <td><input type="file" class="form-control form-control-sm file-pend" accept=".pdf,image/jpeg,image/png,image/webp"></td>
-                <td><button class="btn btn-sm btn-primary btn-send-pend">Kirim</button></td>
+                <td><button class="btn btn-sm btn-primary btn-send-pend" title="Kirim bukti pendukung"><i class="bi bi-send me-1"></i>Kirim</button></td>
             </tr>
         `).join('');
         tbody.querySelectorAll('.btn-send-pend').forEach(btn => {

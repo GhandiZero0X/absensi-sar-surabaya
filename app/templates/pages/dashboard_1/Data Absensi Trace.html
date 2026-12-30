@@ -6,20 +6,21 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Data Absensi</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Telusur Detail Absensi</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_absensi_trace') }}">Data Absensi</a></li>
+                    <li class="breadcrumb-item active">Telusur Detail Absensi</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="/data-absensi/trace">Detail Absensi</a></li>
-                <li class="breadcrumb-item">Trace</li>
-            </ul>
+            <p class="sar-page-subtitle">Audit catatan absensi harian lengkap mencakup jam baku, jam scan, menit TLM/PSW, dan histori pembaruan.</p>
         </div>
     </div>
 
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm" style="border-radius: 10px; overflow: hidden; border: none;">
+            <div class="card mb-4">
                 <div class="card-header-custom d-flex justify-content-between align-items-center">
                     <h6 class="mb-0"><i class="bi bi-search me-2"></i>Trace Absensi</h6>
                 </div>
@@ -74,7 +75,7 @@
                             <input type="text" id="filterValue2" class="form-control-sm border" style="width: 180px;" placeholder="Nilai filter...">
 
                             <button id="btnRefresh" class="btn-refresh-custom ms-md-auto mt-2 mt-md-0">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                                <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                             </button>
                         </div>
 
@@ -96,24 +97,24 @@
                         <!-- Table -->
                         <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
                             <table class="table table-bordered table-striped text-center align-middle" id="tableTrace">
-                                <thead style="background:#EB6831; position: sticky; top: 0; z-index: 1;">
+                                <thead>
                                     <tr>
-                                        <th style="color:white; min-width: 40px;">No</th>
-                                        <th style="color:white; min-width: 200px;">Nama</th>
-                                        <th style="color:white; min-width: 100px;">Tanggal</th>
-                                        <th style="color:white; min-width: 80px;">Hari</th>
-                                        <th style="color:white; min-width: 70px;">Baku(IN)</th>
-                                        <th style="color:white; min-width: 70px;">Baku(OUT)</th>
-                                        <th style="color:white; min-width: 70px;">IN</th>
-                                        <th style="color:white; min-width: 70px;">OUT</th>
-                                        <th style="color:white; min-width: 70px;">Awal TLM</th>
-                                        <th style="color:white; min-width: 70px;">Total TLM</th>
-                                        <th style="color:white; min-width: 70px;">TK TLM</th>
-                                        <th style="color:white; min-width: 70px;">Pot TLM(%)</th>
-                                        <th style="color:white; min-width: 70px;">Total PSW</th>
-                                        <th style="color:white; min-width: 70px;">TK PSW</th>
-                                        <th style="color:white; min-width: 70px;">Pot PSW</th>
-                                        <th style="color:white; min-width: 100px;">Transak</th>
+                                        <th>No</th>
+                                        <th>Nama</th>
+                                        <th>Tanggal</th>
+                                        <th>Hari</th>
+                                        <th>Baku(IN)</th>
+                                        <th>Baku(OUT)</th>
+                                        <th>IN</th>
+                                        <th>OUT</th>
+                                        <th>Awal TLM</th>
+                                        <th>Total TLM</th>
+                                        <th>TK TLM</th>
+                                        <th>Pot TLM(%)</th>
+                                        <th>Total PSW</th>
+                                        <th>TK PSW</th>
+                                        <th>Pot PSW</th>
+                                        <th>Transak</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tableBody">
@@ -132,65 +133,6 @@
         </div>
     </div>
 </div>
-
-<style>
-    .filter-label-wide {
-        min-width: 80px;
-        font-weight: 600;
-        font-size: 13px;
-    }
-    
-    .btn-refresh-custom {
-        background-color: #EB6831;
-        color: white;
-        border: none;
-        padding: 6px 20px;
-        border-radius: 6px;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-    
-    .btn-refresh-custom:hover {
-        background-color: #d95c28;
-    }
-    
-    .btn-refresh-custom:disabled {
-        background-color: #ccc;
-        cursor: not-allowed;
-    }
-    
-    .custom-select {
-        border-radius: 6px;
-        padding: 4px 8px;
-        font-size: 13px;
-    }
-    
-    .text-dan {
-        color: #EB6831;
-    }
-    
-    .table td {
-        font-size: 12px;
-        vertical-align: middle;
-        padding: 6px 8px;
-    }
-    
-    .table th {
-        font-size: 11px;
-        padding: 8px 6px;
-    }
-    
-    .invalid-row {
-        background-color: #fff5f5 !important;
-    }
-    
-    .invalid-cell {
-        color: red;
-        font-weight: bold;
-    }
-</style>
 {% endblock %}
 
 {% block script %}
@@ -266,7 +208,7 @@
             .then(result => {
                 loadingIndicator.style.display = 'none';
                 btnRefresh.disabled = false;
-                btnRefresh.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Refresh';
+                btnRefresh.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang';
                 
                 if (result.error) {
                     tableBody.innerHTML = `<tr><td colspan="16" class="text-danger">Error: ${result.error}</td></tr>`;
@@ -330,7 +272,7 @@
                 console.error('Error:', err);
                 loadingIndicator.style.display = 'none';
                 btnRefresh.disabled = false;
-                btnRefresh.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Refresh';
+                btnRefresh.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang';
                 tableBody.innerHTML = '<tr><td colspan="16" class="text-danger">Gagal mengambil data. Silahkan coba lagi.</td></tr>';
                 infoTotal.style.display = 'none';
             });

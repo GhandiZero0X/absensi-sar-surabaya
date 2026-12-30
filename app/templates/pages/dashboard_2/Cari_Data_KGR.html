@@ -6,16 +6,17 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master Data</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pencarian Data KGR</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_data_kgr') }}">Data Master Siaga</a></li>
+                    <li class="breadcrumb-item active">Cari Data KGR</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="/">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_data_kgr') }}">KGR</a></li>
-                <li class="breadcrumb-item">Cari Data KGR</li>
-            </ul>
+            <p class="sar-page-subtitle">Penelusuran daftar kelompok regu siaga berdasarkan periode, unit kerja, dan kata kunci.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_master_data_kgr') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Kembali ke KGR</a></div>
     </div>
 
     <div class="main-content master-siaga">
@@ -130,7 +131,7 @@
                             <tbody id="tableBody">
                                 <tr>
                                     <td colspan="9" class="py-4 text-center text-muted">
-                                        <i class="bi bi-inbox me-2"></i>Klik Refresh untuk menampilkan data
+                                        <i class="bi bi-inbox me-2"></i>Pilih filter lalu klik Muat Ulang untuk menampilkan data kehadiran.
                                     </td>
                                 </tr>
                             </tbody>

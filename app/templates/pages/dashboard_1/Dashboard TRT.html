@@ -7,14 +7,17 @@
 <div class="nxl-content">
     <!-- [ page-header ] start -->
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Dashboard</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pengingat Tunjangan Risiko Tugas</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_pelanggaran') }}">Beranda</a></li>
+                    <li class="breadcrumb-item active">Pengingat TRT</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_trt') }}">TRT</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Rekapitulasi pemantauan Tunjangan Risiko Tugas (TRT) personel berdasarkan jabatan dan kelas risiko.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_master_trt') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-cash-coin me-1"></i>Master TRT</a></div>
     </div>
     <!-- [ page-header ] end -->
     <!-- [ Main Content ] start -->
@@ -22,9 +25,9 @@
         <div class="container-fluid">
             <div class="card mb-4 filter-card">
                 <div class="card-header-custom d-flex justify-content-start align-items-center gap-3"
-                    style="border-radius: 10px; padding: 10px 15px;">
+                    >
                     <h6 class="mb-0">
-                        <i class="ti ti-speakerphone me-2"></i> Reminder
+                        <i class="bi bi-bell me-2"></i>Pengingat Tahunan
                     </h6>
 
                     <input type="month" id="trtPeriodeInput" class="form-control form-control-sm"
@@ -35,31 +38,6 @@
                     <div class="row g-3"></div>
                     <div class="row border-0">
                         <div class="col-12 mt-2">
-                            <style>
-                                .btn-orange {
-                                    background-color: #EB6831;
-                                    color: white;
-                                    border: 1px solid #1E1E1E;
-                                }
-
-                                .btn-orange:hover {
-                                    background-color: #d95c28;
-                                    color: white;
-                                    border: 1px solid #1E1E1E;
-                                }
-
-                                .btn-orange-outline {
-                                    border: 1px solid #1E1E1E;
-                                    color: #1E1E1E;
-                                    background: transparent;
-                                }
-
-                                .btn-orange-outline:hover {
-                                    background-color: #EB6831;
-                                    color: white;
-                                    border: 1px solid #1E1E1E;
-                                }
-                            </style>
 
                             <div class="button-responsive-wrapper"
                                 style="overflow-x: auto; white-space: nowrap; padding-bottom: 5px;">
@@ -76,7 +54,7 @@
                         <!-- TITLE TABLE -->
                         <div class="table-responsive mt-3">
                             <table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
-                                <thead style="background:#EB6831;color:#fff;">
+                                <thead>
                                     <tr>
                                         <th>No</th><th>NIP</th><th>Nama</th><th>Kelas</th><th>Hari Absen</th>
                                         <th>Tunjangan</th><th>Pot (%)</th><th>Nilai Pot</th><th>Diterima</th>
@@ -113,7 +91,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const json = await res.json();
             const rows = json.data || [];
             if (!rows.length) {
-                tbody.innerHTML = '<tr><td colspan="9" class="py-3 text-muted">No records to display.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" class="py-3 text-muted">Belum ada data untuk ditampilkan.</td></tr>';
                 return;
             }
             tbody.innerHTML = rows.map(r => `

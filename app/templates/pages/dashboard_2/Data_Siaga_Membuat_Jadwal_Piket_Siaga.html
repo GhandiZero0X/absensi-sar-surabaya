@@ -4,16 +4,21 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">Data Siaga</h5></div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_siaga_membuat_jadwal_piket_siaga') }}">Membuat Jadwal Piket Siaga</a></li>
-            </ul>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Penyusunan Jadwal Piket Siaga</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}">Operasional Piket</a></li>
+                    <li class="breadcrumb-item active">Penyusunan Jadwal</li>
+                </ul>
+            </div>
+            <p class="sar-page-subtitle">Pembangkitan otomatis jadwal piket siaga bulanan dari susunan tim siaga aktif per unit kerja.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_cari_data_piket_siaga') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search me-1"></i>Lihat Jadwal</a></div>
     </div>
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+            <div class="card mb-4">
                 <div class="card-header-custom p-3 border-bottom d-flex justify-content-between align-items-center">
                     <h6 class="mb-0 fw-bold"><i class="bi bi-calendar-plus me-2"></i>Generator Jadwal Piket Siaga Bulanan</h6>
                     <a href="{{ url_for('main.view_cari_data_piket_siaga') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i> Lihat Jadwal</a>
@@ -40,15 +45,15 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <button type="button" id="btnProcessJadwal" class="btn btn-sm btn-primary w-100"><i class="bi bi-gear me-1"></i>Process</button>
+                            <button type="button" id="btnProcessJadwal" class="btn btn-sm btn-primary w-100"><i class="bi bi-gear me-1"></i>Proses Jadwal</button>
                         </div>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
-                            <thead style="background:#EB6831;color:#fff;">
+                            <thead>
                                 <tr><th>No</th><th>Tanggal</th><th>NIP</th><th>Nama</th><th>Unit Kerja</th><th>Shift</th><th>Fungsional</th><th>Status</th></tr>
                             </thead>
-                            <tbody id="tbodyPreviewJadwal"><tr><td colspan="8" class="py-3 text-muted">Pilih periode & unit kerja lalu klik Process.</td></tr></tbody>
+                            <tbody id="tbodyPreviewJadwal"><tr><td colspan="8" class="py-3 text-muted">Pilih periode &amp; unit kerja lalu klik Proses Jadwal.</td></tr></tbody>
                         </table>
                     </div>
                 </div>

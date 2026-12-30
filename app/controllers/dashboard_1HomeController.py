@@ -6,14 +6,15 @@ from app import db
 from app.models.organisasi import Pegawai, MasterGolongan
 from app.models.master_absensi import Kalender, AturanPotongan
 from app.models.absensi import Absensi
+from app.services.datetime_service import jakarta_today
 
 
 def _parse_tahun_param():
-    tahun_str = request.args.get('tahun', str(date.today().year))
+    tahun_str = request.args.get('tahun', str(jakarta_today().year))
     try:
         return int(tahun_str)
     except ValueError:
-        return date.today().year
+        return jakarta_today().year
 
 
 def dashboard_pelanggaran():
@@ -29,10 +30,10 @@ def dashboard_pelanggaran():
 def _get_data_pelanggaran(tahun=None):
     try:
         if tahun is None:
-            tahun = date.today().year
+            tahun = jakarta_today().year
 
         x_tgl_awal = date(tahun, 1, 1)
-        today = date.today()
+        today = jakarta_today()
         x_tgl_akhir = (today - timedelta(days=1)) if tahun == today.year else date(tahun, 12, 31)
 
         kalender_rows = (
@@ -205,8 +206,8 @@ def _get_data_pensiun(tahun=None, batas_usia_minimal=57):
         ).all()
 
         if tahun is None:
-            tahun = date.today().year
-        today = date.today()
+            tahun = jakarta_today().year
+        today = jakarta_today()
         x_tgl_jalan = (
             date(today.year, today.month, 1) - timedelta(days=1)
             if tahun == today.year
@@ -275,7 +276,7 @@ def _get_data_pangkat(tahun=None):
         )
 
         if tahun is None:
-            tahun = date.today().year
+            tahun = jakarta_today().year
         x_tgl_jalan_kgb = date(tahun, 1, 1)
 
         data = []
@@ -355,8 +356,8 @@ def _get_data_kgb(tahun=None, siklus_tahun=2):
         ).all()
 
         if tahun is None:
-            tahun = date.today().year
-        today = date.today()
+            tahun = jakarta_today().year
+        today = jakarta_today()
         x_tgl_jalan_kgb = date(tahun, today.month, 1) if tahun == today.year else date(tahun, 1, 1)
 
         data = []
@@ -414,7 +415,7 @@ def api_dashboard_trt():
     from flask import jsonify
     from app.models.organisasi import MasterTunkinClass
 
-    periode = (request.args.get('periode') or date.today().strftime('%Y-%m')).strip()
+    periode = (request.args.get('periode') or jakarta_today().strftime('%Y-%m')).strip()
     try:
         tahun, bulan = map(int, periode.split('-'))
         tgl_awal = date(tahun, bulan, 1)

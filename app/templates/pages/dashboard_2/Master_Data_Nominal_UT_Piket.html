@@ -4,16 +4,20 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">Master Data</h5></div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_data_nominal_ut_piket') }}">Nominal UT Piket</a></li>
-            </ul>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Nominal Uang Piket Siaga</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}">Data Master Siaga</a></li>
+                    <li class="breadcrumb-item active">Nominal Uang Piket</li>
+                </ul>
+            </div>
+            <p class="sar-page-subtitle">Pengaturan tarif uang transport dan piket siaga berdasarkan tanggal berlaku, shift, dan dasar SK.</p>
         </div>
     </div>
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+            <div class="card mb-4">
                 <div class="card-header-custom d-flex justify-content-between align-items-center p-3 border-bottom">
                     <h6 class="mb-0 fw-bold"><i class="bi bi-cash-coin me-2"></i>Nominal Uang Transport / Piket Siaga</h6>
                 </div>
@@ -51,7 +55,7 @@
                     </div>
                     <div class="table-responsive">
                         <table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
-                            <thead style="background:#EB6831;color:#fff;">
+                            <thead>
                                 <tr><th>No</th><th>Aktivitas</th><th>Nominal</th><th>Tgl Mulai</th><th>Shift</th><th>Referensi</th><th>Aksi</th></tr>
                             </thead>
                             <tbody id="tbodyUt"><tr><td colspan="7" class="py-3 text-muted">Memuat data...</td></tr></tbody>
