@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/Bootstrap-5-7952B3?style=flat-square&logo=bootstrap&logoColor=white" alt="Bootstrap 5" />
   <img src="https://img.shields.io/badge/Workspaces-3_Operational_Dashboards-EA580C?style=flat-square" alt="3 Operational Dashboards" />
   <img src="https://img.shields.io/badge/Security-RBAC_%26_CSRF_Protected-15803D?style=flat-square" alt="RBAC & CSRF Protected" />
+  <img src="https://img.shields.io/badge/License-MIT-0369A1?style=flat-square" alt="MIT License" />
 </p>
 
 <p>
@@ -24,7 +25,8 @@
   <a href="#configuration">Configuration</a> &middot;
   <a href="#project-structure">Project Structure</a> &middot;
   <a href="#security">Security</a> &middot;
-  <a href="#troubleshooting">Troubleshooting</a>
+  <a href="#troubleshooting">Troubleshooting</a> &middot;
+  <a href="#license">License</a>
 </p>
 
 </div>
@@ -319,6 +321,7 @@ absensi-sar-surabaya/
 ├── .gitignore
 ├── app.py                      # Application entry point
 ├── config.py                   # Environment-backed Flask & SQLAlchemy configuration
+├── LICENSE                     # MIT License
 ├── README.md
 └── requirements.txt
 ```
@@ -382,3 +385,9 @@ Key hardening controls implemented in this codebase:
 - [x] Security hardening (CSRF protection, rate-limited login, RBAC decorators, upload magic-byte validation, custom `403`/`404`/`500` pages)
 - [ ] Production WSGI deployment (`gunicorn` / `waitress`) behind HTTPS reverse proxy with `FLASK_DEBUG=0` & `SESSION_COOKIE_SECURE=1`
 - [ ] Automated pytest regression suite for attendance calculation & multi-level authorization flows
+
+---
+
+## License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for full details.
