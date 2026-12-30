@@ -1,35 +1,129 @@
 <!-- pages/dashboard_2/Master_Data_Nominal_UT_Piket.html -->
 {% extends "layout/baseDashboard2.html" %}
-
 {% block title %}- Nominal UT Piket{% endblock %}
-
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master Data</h5>
-            </div>
+            <div class="page-header-title"><h5 class="m-b-10">Master Data</h5></div>
             <ul class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_data_nominal_ut_piket') }}">Nominal UT Piket</a></li>
             </ul>
         </div>
     </div>
-
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-people me-2"></i>Nominal UT Piket
-                    </h6>
+            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+                <div class="card-header-custom d-flex justify-content-between align-items-center p-3 border-bottom">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-cash-coin me-2"></i>Nominal Uang Transport / Piket Siaga</h6>
+                </div>
+                <div class="card-body">
+                    <div id="alertNominal"></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Aktivitas</label>
+                            <input type="text" id="utActivity" class="form-control form-control-sm" value="Piket Siaga">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold">Nominal (Rp) *</label>
+                            <input type="number" id="utNominal" class="form-control form-control-sm" placeholder="75000">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold">Tgl Mulai *</label>
+                            <input type="date" id="utTglMulai" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold">Shift</label>
+                            <select id="utShift" class="form-select form-select-sm">
+                                <option value="">Semua Shift</option>
+                                <option value="1">Shift 1</option>
+                                <option value="2">Shift 2</option>
+                                <option value="LONG">LONG</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold">No Referensi</label>
+                            <input type="text" id="utRef" class="form-control form-control-sm" placeholder="SK/PMK">
+                        </div>
+                        <div class="col-md-1 d-flex align-items-end">
+                            <button type="button" id="btnSaveUt" class="btn btn-sm btn-primary w-100">Simpan</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
+                            <thead style="background:#EB6831;color:#fff;">
+                                <tr><th>No</th><th>Aktivitas</th><th>Nominal</th><th>Tgl Mulai</th><th>Shift</th><th>Referensi</th><th>Aksi</th></tr>
+                            </thead>
+                            <tbody id="tbodyUt"><tr><td colspan="7" class="py-3 text-muted">Memuat data...</td></tr></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 {% endblock %}
-
 {% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const tbody = document.getElementById('tbodyUt');
+    const alertBox = document.getElementById('alertNominal');
+    document.getElementById('utTglMulai').value = new Date().toISOString().slice(0, 10);
 
+    function showMsg(type, msg) {
+        alertBox.innerHTML = `<div class="alert alert-${type} py-2">${escapeHtml(msg)}</div>`;
+    }
+
+    async function load() {
+        const res = await fetch('/api/nominal-ut-piket/list');
+        const json = await res.json();
+        const rows = json.data || [];
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="py-3 text-muted">Belum ada data nominal UT piket.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map((r, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td class="text-start">${escapeHtml(r.activity)}</td>
+                <td class="text-end">Rp ${Number(r.nominal || 0).toLocaleString('id-ID')}</td>
+                <td>${escapeHtml(r.tgl_mulai)}</td>
+                <td>${escapeHtml(r.kode_shift)}</td>
+                <td>${escapeHtml(r.dok_referensi)}</td>
+                <td><button class="btn btn-sm btn-outline-danger btn-del-ut" data-id="${escapeHtml(r.id)}"><i class="bi bi-trash"></i></button></td>
+            </tr>
+        `).join('');
+        tbody.querySelectorAll('.btn-del-ut').forEach(btn => {
+            btn.addEventListener('click', async function () {
+                if (!confirm('Hapus nominal ini?')) return;
+                const dRes = await fetch('/api/nominal-ut-piket/delete', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({id: this.dataset.id}),
+                });
+                const dJson = await dRes.json();
+                showMsg(dJson.success ? 'success' : 'danger', dJson.message || dJson.error || 'Gagal menghapus.');
+                if (dJson.success) load();
+            });
+        });
+    }
+
+    document.getElementById('btnSaveUt').addEventListener('click', async function () {
+        const payload = {
+            activity: document.getElementById('utActivity').value.trim(),
+            nominal: document.getElementById('utNominal').value,
+            tgl_mulai: document.getElementById('utTglMulai').value,
+            kode_shift: document.getElementById('utShift').value,
+            dok_referensi: document.getElementById('utRef').value.trim(),
+        };
+        const res = await fetch('/api/nominal-ut-piket/save', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        showMsg(json.success ? 'success' : 'danger', json.message || json.error || 'Gagal menyimpan.');
+        if (json.success) { document.getElementById('utNominal').value = ''; load(); }
+    });
+    load();
+});
+</script>
 {% endblock %}

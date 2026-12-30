@@ -1,88 +1,56 @@
-<!-- pages/dashboard_2/Benefit_Rekap_Uang_Makan.html -->
+<!-- pages/dashboard_3/Benefit_Rekap_Uang_Makan.html -->
 {% extends "layout/baseDashboard3.html" %}
-
-{% block title %}- Benefit Rekap Uang Makan{% endblock %}
-
+{% block title %}- Rekap Uang Makan{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Benefit</h5>
-            </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="Benefit_Rekap_U.Makan.html">Rekap U.Makan</a></li>
-                <li class="breadcrumb-item">Edit</li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="main-content master-siaga">
-        <div class="container-fluid">
-            <div class="card mb-4 filter-card">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-hand-thumbs-up-fill me-2"></i>Rekap U.Makan (by Absensi)
-                    </h6>
-                </div>
-
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-12 d-md-flex align-items-center">
-                            <div class="col-md-1"></div>
-                            <label class="col-md-2 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Periode</label>
-                            <div class="col-md-7">
-                                <input type="month" class="form-control" style="height:38px;">
-                            </div>
-                            <button id="btn-refresh" class="btn-refresh-custom ms-md-4 w-mobile-100">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="tab-pane fade show active" id="table-content" role="tabpanel" style="display: none;">
-                    <div class="table-responsive">
-                        <table class="table table-bordered align-middle text-center">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Hari Kerja</th>
-                                    <th>Dinas Luar</th>
-                                    <th>Cuti</th>
-                                    <th>Ijin</th>
-                                    <th>Sakit</th>
-                                    <th>Tdk Absen</th>
-                                    <th>UM (hari)</th>
-                                    <th>Nominal</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td colspan="10" class="py-4 text-start">No records to display.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Benefit</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Rekap Uang Makan</li></ul></div></div>
+    <div class="main-content"><div class="container-fluid">
+        <div class="card shadow-sm border-0 mb-3" style="border-radius:10px;">
+            <div class="card-header p-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">Rekap Uang Makan Saya</h6>
+                <div class="d-flex gap-2">
+                    <input type="month" id="umPeriode" class="form-control form-control-sm" style="width:160px;">
+                    <button type="button" id="btnRefreshUm" class="btn btn-sm btn-primary">Refresh</button>
                 </div>
             </div>
+            <div class="card-body">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Hari Hadir Berhak</div><h5 class="fw-bold mb-0" id="umHari">0 hari</h5></div></div>
+                    <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Tarif / Hari</div><h5 class="fw-bold mb-0" id="umTarif">Rp 0</h5></div></div>
+                    <div class="col-md-4"><div class="border rounded p-3"><div class="small text-muted">Estimasi Total</div><h5 class="fw-bold mb-0 text-success" id="umTotal">Rp 0</h5></div></div>
+                </div>
+                <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center mb-0">
+                    <thead class="table-light"><tr><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th><th>Nominal</th></tr></thead>
+                    <tbody id="tbodyUm"><tr><td colspan="5" class="py-3 text-muted">Memuat data...</td></tr></tbody>
+                </table></div>
+            </div>
         </div>
-    </div>
+    </div></div>
 </div>
 {% endblock %}
-
 {% block script %}
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const refreshBtn = document.getElementById('btn-refresh');
-        const tableContent = document.getElementById('table-content');
+document.addEventListener('DOMContentLoaded', function () {
+    const inp = document.getElementById('umPeriode');
+    const now = new Date();
+    inp.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 
-        refreshBtn.addEventListener('click', function () {
-            // Menampilkan tabel saat tombol diklik
-            tableContent.style.display = 'block';
-
-            // Opsional: Tambahkan efek loading atau simulasi fetch data di sini
-            console.log("Memuat data...");
-        });
-    });
+    async function load() {
+        const res = await fetch('/api/kinerja/benefit/uang-makan?periode=' + encodeURIComponent(inp.value));
+        const json = await res.json();
+        if (!json.success) return;
+        const s = json.summary || {};
+        document.getElementById('umHari').textContent = `${s.hari_hadir ?? 0} hari`;
+        document.getElementById('umTarif').textContent = rp(s.tarif);
+        document.getElementById('umTotal').textContent = rp(s.total);
+        const rows = json.details || [];
+        const tbody = document.getElementById('tbodyUm');
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="5" class="py-3 text-muted">Belum ada data kehadiran periode ini.</td></tr>'; return; }
+        tbody.innerHTML = rows.map(r => `<tr><td>${escapeHtml(r.tanggal)}</td><td>${escapeHtml(r.jam_masuk)}</td><td>${escapeHtml(r.jam_pulang)}</td><td>${escapeHtml(r.status)}</td><td class="text-end">${rp(r.nominal)}</td></tr>`).join('');
+    }
+    document.getElementById('btnRefreshUm').addEventListener('click', load);
+    load();
+});
 </script>
 {% endblock %}

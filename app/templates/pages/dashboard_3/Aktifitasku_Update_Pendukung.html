@@ -1,88 +1,63 @@
-<!-- pages/dashboard_2/Aktifitasku_Update_Pendukung.html -->
+<!-- pages/dashboard_3/Aktifitasku_Update_Pendukung.html -->
 {% extends "layout/baseDashboard3.html" %}
-
-{% block title %}- Aktifitas Update Pendukung{% endblock %}
-
+{% block title %}- Update Pendukung{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Aktifitasku</h5>
+    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Aktifitasku</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Update Pendukung</li></ul></div></div>
+    <div class="main-content"><div class="container-fluid">
+        <div class="card shadow-sm border-0" style="border-radius:10px;">
+            <div class="card-header p-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">Pengajuan Bukti Pendukung Absensi</h6>
+                <button type="button" id="btnRefreshPend" class="btn btn-sm btn-outline-secondary">Refresh</button>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="Aktifitasku_Update_Pendukung.html">Update Pendukung</a></li>
-                <li class="breadcrumb-item">Edit</li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="main-content master-siaga">
-        <div class="container-fluid">
-            <div class="card mb-4 filter-card">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-hammer me-2"></i>Update Pendukung
-                    </h6>
-                </div>
-
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div
-                            class="col-md-12 d-flex flex-column flex-md-row align-items-start align-items-md-center flex-wrap gap-2">
-                            <label class="mx-md-2 fw-bold text-dan">Periode</label>
-                            <div class="col-12 col-md-4">
-                                <input type="month" class="form-control" style="height:38px;">
-                            </div>
-
-                            <label class="mx-md-2 fw-bold text-dan">Bukti Pendukung</label>
-                            <select class="form-select-sm border custom-select w-mobile-100">
-                                <option>- Pilih Bukti -</option>
-                                <option>Tidak Ada</option>
-                                <option>Ada</option>
-                            </select>
-
-                            <button class="btn-refresh-custom w-mobile-100">
-                                <i class="bi bi-arrow-clockwise me-2"></i>Refresh
-                            </button>
-
-                            <button class="btn-refresh-custom w-mobile-100">
-                                <i class="bi bi-arrow-clockwise me-2"></i>Update
-                            </button>
-                        </div>
-
-                        <div class="col-12 d-md-flex">
-                            <div class="col-md-12">
-                                <div class="table-responsive">
-                                    <table class="table table-bordered table-sm w-100">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th>No</th>
-                                                <th>Tgl</th>
-                                                <th>Ada Pendukung</th>
-                                                <th>Status</th>
-                                                <th>FingerID</th>
-                                                <th>Nama</th>
-                                                <th>keterangan</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td colspan="7" class="text-center py-4">No records to display.</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="card-body">
+                <div id="alertPend"></div>
+                <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
+                    <thead class="table-light"><tr><th>#</th><th>Tanggal</th><th>Transaksi</th><th>TLM</th><th>PSW</th><th>Keterangan</th><th>Lampiran</th><th>Aksi</th></tr></thead>
+                    <tbody id="tbodyPend"><tr><td colspan="8" class="py-3 text-muted">Memuat data...</td></tr></tbody>
+                </table></div>
             </div>
         </div>
-    </div>
+    </div></div>
 </div>
 {% endblock %}
-
 {% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const tbody = document.getElementById('tbodyPend');
+    const alertBox = document.getElementById('alertPend');
+    function showMsg(type, msg) { alertBox.innerHTML = `<div class="alert alert-${type} py-2">${escapeHtml(msg)}</div>`; }
 
+    async function load() {
+        const res = await fetch('/api/kinerja/pendukung/list');
+        const json = await res.json();
+        const rows = json.data || [];
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8" class="py-3 text-muted">Tidak ada catatan absensi yang memerlukan bukti pendukung.</td></tr>'; return; }
+        tbody.innerHTML = rows.map((r, i) => `
+            <tr data-id="${r.id}">
+                <td>${i+1}</td><td>${escapeHtml(r.tgl_kerja)}</td><td>${escapeHtml(r.transaksi)}</td>
+                <td>${escapeHtml(r.tingkat_tlm)}</td><td>${escapeHtml(r.tingkat_psw)}</td>
+                <td><input type="text" class="form-control form-control-sm ket-pend" value="${escapeHtml(r.keterangan)}"></td>
+                <td><input type="file" class="form-control form-control-sm file-pend" accept=".pdf,image/jpeg,image/png,image/webp"></td>
+                <td><button class="btn btn-sm btn-primary btn-send-pend">Kirim</button></td>
+            </tr>
+        `).join('');
+        tbody.querySelectorAll('.btn-send-pend').forEach(btn => {
+            btn.addEventListener('click', async function () {
+                const tr = this.closest('tr');
+                const fd = new FormData();
+                fd.append('absensi_id', tr.dataset.id);
+                fd.append('keterangan', tr.querySelector('.ket-pend').value.trim());
+                const f = tr.querySelector('.file-pend');
+                if (f.files.length) fd.append('file', f.files[0]);
+                const d = await (await fetch('/api/kinerja/pendukung/save', { method: 'POST', body: fd })).json();
+                showMsg(d.success ? 'success' : 'danger', d.message || d.error);
+                if (d.success) load();
+            });
+        });
+    }
+    document.getElementById('btnRefreshPend').addEventListener('click', load);
+    load();
+});
+</script>
 {% endblock %}

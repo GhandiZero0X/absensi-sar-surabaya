@@ -406,6 +406,7 @@
         if (!periode) { alert('❌ Periode harus diisi!'); return; }
         if (anggotaTable.length === 0) { alert('❌ Anggota TIM kosong! Silahkan tambah anggota di card Add Anggota TIM.'); return; }
         
+        const checkLintasTim = document.getElementById('lintasTim') ? document.getElementById('lintasTim').checked : false;
         const data = {
             guid_tim: currentGuid,
             nama_tim: namaTim,
@@ -415,6 +416,7 @@
             shift: shift,
             periode: periode,
             anggota: anggotaTable,
+            check_lintas_tim: checkLintasTim,
             is_new: isNew
         };
         
@@ -497,6 +499,30 @@
         console.log('🆕 Form dikosongkan');
     }
     
+    // Auto-load jika URL membawa ?guid=...
+    (function loadFromGuidParam() {
+        const guid = new URLSearchParams(window.location.search).get('guid');
+        if (!guid) return;
+        fetch('/api/tim-siaga/get?guid_tim=' + encodeURIComponent(guid))
+            .then(res => res.json())
+            .then(r => {
+                if (r.success && r.data) {
+                    const d = r.data;
+                    currentGuid = d.guid_tim;
+                    document.getElementById('guidTim').value = d.guid_tim;
+                    document.getElementById('isNew').value = 'false';
+                    document.getElementById('namaTim').value = d.nama_tim || '';
+                    document.getElementById('noUrut').value = d.no_urut || '1';
+                    document.getElementById('cmbUnit').value = d.unit_kerja_id || '';
+                    document.getElementById('cmbFungsional').value = d.fungsional || '';
+                    document.getElementById('cmbShift').value = d.shift || '';
+                    document.getElementById('periode').value = d.periode || '';
+                    anggotaTable = (d.anggota || []).map(a => ({ nip: a.nip, nama: a.nama }));
+                    renderAnggota();
+                }
+            });
+    })();
+
     // ===================== SAVE AS =====================
     document.getElementById('btnSaveAs').addEventListener('click', function() {
         const periodeSumber = document.getElementById('periode').value;

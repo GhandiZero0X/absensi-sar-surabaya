@@ -247,8 +247,8 @@ $(document).ready(function() {
                     <td><small>${escapeHtml(item.update_by || '-')}<br>${escapeHtml(item.update_date || '')}</small></td>
                     <td class="text-center">
                         <button class="btn btn-sm btn-outline-primary btn-aksi" type="button"
-                                data-guid="${item.guid_log}" data-nip="${item.nip}" 
-                                data-nama="${item.nama}"
+                                data-guid="${escapeHtml(item.guid_log)}" data-nip="${escapeHtml(item.nip)}" 
+                                data-nama="${escapeHtml(item.nama)}" data-shift="${escapeHtml(item.shift || '')}"
                                 title="Update Kehadiran">
                             <i class="bi bi-check2-square"></i>
                         </button>
@@ -261,21 +261,24 @@ $(document).ready(function() {
         $tbody.off('click', '.btn-aksi').on('click', '.btn-aksi', function() {
             selectedGuidLog = $(this).data('guid');
             selectedNip = $(this).data('nip');
+            window.__selectedSiagaShift = $(this).data('shift') || $('#filterShift').val() || '1';
             $('#modalNama').text($(this).data('nama'));
             $('#confirmModal').modal('show');
         });
     }
     
     function updateKehadiran(isHadir) {
-        const shift = $('#filterShift').val();
-        const isShift1 = (shift == '1' || !shift);
-        const isShift2 = (shift == '2');
+        const shift = String(window.__selectedSiagaShift || $('#filterShift').val() || '1').toUpperCase();
+        const isLong = shift === 'LONG';
+        const isShift1 = isLong || shift === '1' || (shift !== '2');
+        const isShift2 = isLong || shift === '2';
         
         const data = {
             guid_log: selectedGuidLog,
             nip: selectedNip,
-            shift1: isHadir && isShift1,
-            shift2: isHadir && isShift2
+            is_hadir: Boolean(isHadir),
+            shift1: Boolean(isHadir && isShift1),
+            shift2: Boolean(isHadir && isShift2)
         };
         
         $.ajax({

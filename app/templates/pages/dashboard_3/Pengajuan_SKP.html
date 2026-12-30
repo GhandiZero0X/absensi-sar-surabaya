@@ -1,261 +1,98 @@
-<!-- pages/dashboard_2/Pengajuan_SKP.html -->
+<!-- pages/dashboard_3/Pengajuan_SKP.html -->
 {% extends "layout/baseDashboard3.html" %}
-
 {% block title %}- Pengajuan SKP{% endblock %}
-
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Pengajuan</h5>
-            </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="Pengajuan_SKP.html">SKP</a></li>
-                <li class="breadcrumb-item">Edit</li>
-            </ul>
-        </div>
-        <div class="page-header-right ms-auto">
-            <div class="page-header-right-items">
-                <div class="d-flex d-md-none">
-                    <a href="javascript:void(0)" class="page-header-right-close-toggle">
-                        <i class="feather-arrow-left me-2"></i>
-                        <span>Back</span>
-                    </a>
-                </div>
-            </div>
-            <div class="d-md-none d-flex align-items-center">
-                <a href="javascript:void(0)" class="page-header-right-open-toggle">
-                    <i class="feather-align-right fs-20"></i>
-                </a>
-            </div>
-        </div>
-    </div>
-    <div class="main-content master-siaga">
-        <div class="container-fluid">
-            <div class="card mb-4">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-people me-2"></i>Pengajuan SKP
-                    </h6>
-                </div>
-            </div>
-
-            <div class="card shadow-sm border-0">
-                <div class="card-header p-0"
-                    style="background-color: #EB6831; border-top-left-radius: 12px; border-top-right-radius: 12px; min-height: 50px; display: flex; align-items: center;">
-                    <ul class="nav nav-tabs border-0 ps-2" id="skpTab" role="tablist">
-
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active custom-tab-btn px-3 py-1 fw-bold" id="history-tab"
-                                data-bs-toggle="tab" data-bs-target="#history-content" type="button" role="tab">History
-                                SKP</button>
-                        </li>
-
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link custom-tab-btn px-3 py-1 fw-bold" id="pengajuan-tab"
-                                data-bs-toggle="tab" data-bs-target="#pengajuan-content" type="button"
-                                role="tab">Pengajuan SKP</button>
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="card-body">
-                    <div class="tab-content" id="skpTabContent">
-                        <div class="tab-pane fade show active" id="history-content" role="tabpanel">
-                            <h6 class="mb-4"><i class="bi bi-search me-2"></i>History SKP</h6>
-                            <div class="row mb-4 align-items-center">
-                                <div
-                                    class="col-md-12 d-flex flex-column flex-md-row align-items-start align-items-md-center flex-wrap gap-2">
-                                    <div class="col-md-1 d-none d-md-block"></div>
-
-                                    <label class="col-md-1 text-md-start pe-md-4 fw-bold mb-1 mb-md-0">Tanggal</label>
-
-                                    <div class="col-12 col-md-7">
-                                        <div class="input-group-custom w-100">
-                                            <input type="text" class="form-control-sm border w-100">
-                                            <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                        </div>
-                                    </div>
-
-                                    <button id="btn-refresh" class="btn-refresh-custom w-mobile-100">
-                                        <i class="bi bi-arrow-clockwise"></i> Refresh
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="tab-pane fade show active" id="table-content" role="tabpanel"
-                                style="display: none;">
-                                <div class="table-responsive">
-                                    <table class="table table-bordered align-middle text-center">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th rowspan="2" class="align-middle">Periode</th>
-                                                <th colspan="4">Pejabat Penilai</th>
-                                                <th colspan="4">Pegawai Negeri Sipil Yang Dinilai</th>
-                                                <th rowspan="2" class="align-middle">View</th>
-                                            </tr>
-                                            <tr>
-                                                <th>Nama</th>
-                                                <th>NIP</th>
-                                                <th>Pangkat, GOLRU</th>
-                                                <th>Jabatan</th>
-                                                <th>Nama</th>
-                                                <th>NIP</th>
-                                                <th>Pangkat, GOLRU</th>
-                                                <th>Jabatan</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td colspan="10" class="py-4 text-start">No records to display.</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="tab-pane fade" id="pengajuan-content" role="tabpanel">
-                            <div class="mb-4 d-flex justify-content-between align-items-center">
-                                <h6 class="mb-0"><i class="bi bi-pencil-fill me-2"></i>Membuat SKP</h6>
-                                <div class="header-actions">
-                                    <button class="btn p-0 border-0 bg-transparent shadow-none d-md-none" type="button"
-                                        data-bs-toggle="collapse" data-bs-target="#headerIconsCollapse">
-                                        <i class="bi bi-three-dots-vertical"
-                                            style="font-size: 1.5rem; color: #333;"></i>
-                                    </button>
-
-                                    <div class="collapse d-md-flex align-items-center" id="headerIconsCollapse">
-                                        <div class="header-icons-wrapper d-flex gap-3 p-2 p-md-0 mt-2 mt-md-0">
-
-                                            <button class="btn p-0 border-0 bg-transparent shadow-none">
-                                                <i class="bi bi-file-earmark-plus"
-                                                    style="color: #0d6efd; font-size: 1.2rem;"></i>
-                                            </button>
-
-                                            <button class="btn p-0 border-0 bg-transparent shadow-none">
-                                                <i class="bi bi-save" style="color: #198754; font-size: 1.2rem;"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="col-md-7">
-                                    <div class="row mb-3">
-                                        <label class="col-sm-4 fw-bold">Jabatan</label>
-                                        <div class="col-sm-8">: Verifikator</div>
-                                    </div>
-                                    <div class="row mb-3">
-                                        <label class="col-sm-4 fw-bold">JabatanID</label>
-                                        <div class="col-sm-8">: 101024</div>
-                                    </div>
-                                    <div class="row mb-3">
-                                        <label class="col-sm-4 fw-bold">Jumlah Kegiatan</label>
-                                        <div class="col-sm-8">: 0</div>
-                                    </div>
-                                    <div class="row mb-3">
-                                        <label class="col-sm-4 fw-bold">Jumlah AK</label>
-                                        <div class="col-md-5">
-                                            <div class="input-group-custom w-100">
-                                                <input type="text" class="form-control-sm border w-100">
-                                                <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row mb-3">
-                                        <label class="col-sm-4 fw-bold">Gol</label>
-                                        <div class="col-sm-8">: -</div>
-                                    </div>
-                                    <div class="row mb-3">
-                                        <label class="col-sm-4 fw-bold">Awal Periode</label>
-                                        <div class="col-12 col-md-5">
-                                            <input type="month" class="form-control" style="height:38px;">
-                                        </div>
-                                    </div>
-
-                                    <div class="row mt-4">
-                                        <div class="col-sm-4"></div>
-                                        <div class="col-sm-8">
-                                            <button class="btn-refresh-custom mt-2 mt-md-0 w-mobile-100"
-                                                style="background-color: #EB6831; border: none;">
-                                                Save
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div class="row mt-4">
-                                        <div class="col-sm-4"></div>
-                                        <div class="col-sm-8">
-                                            <button class="btn-refresh-custom mt-2 mt-md-0 w-mobile-100"
-                                                style="border: none;">
-                                                <i class="bi bi-arrow-clockwise"></i> Refresh
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-5">
-                                    <div class="border border-dark">
-                                        <div class="p-2 border-bottom border-dark fw-bold"
-                                            style="background-color: #fff; font-size: 1.1rem; color: #495057;">
-                                            Atasan
-                                        </div>
-
-                                        <div class="p-2 text-white" style="background-color: #EB6831;">
-                                            <div class="mb-1">
-                                                <div class="fw-bold" style="font-size: 0.9rem;">Nama</div>
-                                                <div style="font-size: 0.85rem;">MUHAMMAD ZAENAL ARIFIN, S.Pd., M.Si.
-                                                </div>
-                                            </div>
-                                            <div class="mb-1">
-                                                <div class="fw-bold" style="font-size: 0.9rem;">NIP</div>
-                                                <div style="font-size: 0.85rem;">198109152002121003</div>
-                                            </div>
-                                            <div class="mb-1">
-                                                <div class="fw-bold" style="font-size: 0.9rem;">Jabatan</div>
-                                                <div style="font-size: 0.85rem;">Kepala Subbagian Umum</div>
-                                            </div>
-                                            <div class="mb-1">
-                                                <div class="fw-bold" style="font-size: 0.9rem;">Jabatan ID</div>
-                                                <div style="font-size: 0.85rem;">1010</div>
-                                            </div>
-                                            <div class="mb-1">
-                                                <div class="fw-bold" style="font-size: 0.9rem;">Gol</div>
-                                                <div style="font-size: 0.85rem;">III/d</div>
-                                            </div>
-                                            <div class="mb-0">
-                                                <div class="fw-bold" style="font-size: 0.9rem;">Catatan Pejabat Penilai
-                                                </div>
-                                                <div style="font-size: 0.85rem;">-</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Pengajuan</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Pengajuan SKP</li></ul></div></div>
+    <div class="main-content"><div class="container-fluid">
+        <div class="card shadow-sm border-0 mb-4" style="border-radius:10px;">
+            <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Input Target SKP</h6></div>
+            <div class="card-body">
+                <div id="alertSkp"></div>
+                <div class="row g-3 mb-2">
+                    <div class="col-md-4"><label class="form-label small fw-bold">Jabatan Aktif</label><input type="text" class="form-control form-control-sm" readonly value="{{ pegawai.jabatan_ref.nama_jabatan if pegawai and pegawai.jabatan_ref else '-' }}"></div>
+                    <div class="col-md-4"><label class="form-label small fw-bold">Pejabat Penilai (Atasan)</label><input type="text" class="form-control form-control-sm" readonly value="{{ (atasan.nama ~ ' (' ~ atasan.nip ~ ')') if atasan else '-' }}"></div>
+                    <div class="col-md-2"><label class="form-label small fw-bold">Tahun *</label><input type="number" id="skpTahun" class="form-control form-control-sm" min="2020" max="2040"></div>
+                    <div class="col-md-2"><label class="form-label small fw-bold">Tgl Mulai</label><input type="date" id="skpTglMulai" class="form-control form-control-sm"></div>
+                    <div class="col-md-6"><label class="form-label small fw-bold">Butir Kegiatan (Opsional)</label>
+                        <select id="skpButir" class="form-select form-select-sm"><option value="">-- Pilih Butir Kegiatan --</option>{% for b in butir_list %}<option value="{{ b.id }}" data-desc="{{ b.deskripsi }}" data-ak="{{ b.angka_kredit }}" data-satuan="{{ b.satuan_qty or 'Kegiatan' }}">[{{ b.kode_item }}] {{ b.deskripsi[:90] }}</option>{% endfor %}</select>
                     </div>
+                    <div class="col-md-2"><label class="form-label small fw-bold">Target Qty</label><input type="number" step="0.01" id="skpQty" class="form-control form-control-sm" value="1"></div>
+                    <div class="col-md-2"><label class="form-label small fw-bold">Satuan</label><input type="text" id="skpSatuan" class="form-control form-control-sm" value="Kegiatan"></div>
+                    <div class="col-md-2"><label class="form-label small fw-bold">Target AK</label><input type="number" step="0.0001" id="skpAk" class="form-control form-control-sm" value="0"></div>
+                    <div class="col-md-10"><label class="form-label small fw-bold">Deskripsi Target SKP *</label><input type="text" id="skpDeskripsi" class="form-control form-control-sm" placeholder="Uraian sasaran kinerja pegawai..."></div>
+                    <div class="col-md-2 d-flex align-items-end"><button type="button" id="btnSaveSkp" class="btn btn-sm btn-primary w-100">Ajukan SKP</button></div>
                 </div>
             </div>
         </div>
-    </div>
+        <div class="card shadow-sm border-0" style="border-radius:10px;">
+            <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Daftar Target SKP Saya</h6></div>
+            <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center mb-0">
+                <thead class="table-light"><tr><th>#</th><th>Tahun</th><th>Deskripsi</th><th>Target</th><th>AK</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody id="tbodySkp"><tr><td colspan="7" class="py-3 text-muted">Memuat data...</td></tr></tbody>
+            </table></div>
+        </div>
+    </div></div>
 </div>
 {% endblock %}
-
 {% block script %}
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const refreshBtn = document.getElementById('btn-refresh');
-        const tableContent = document.getElementById('table-content');
+document.addEventListener('DOMContentLoaded', function () {
+    const now = new Date();
+    document.getElementById('skpTahun').value = now.getFullYear();
+    document.getElementById('skpTglMulai').value = now.toISOString().slice(0, 10);
+    const alertBox = document.getElementById('alertSkp');
+    const tbody = document.getElementById('tbodySkp');
+    function showMsg(type, msg) { alertBox.innerHTML = `<div class="alert alert-${type} py-2">${escapeHtml(msg)}</div>`; }
 
-        refreshBtn.addEventListener('click', function () {
-            // Menampilkan tabel saat tombol diklik
-            tableContent.style.display = 'block';
-
-            // Opsional: Tambahkan efek loading atau simulasi fetch data di sini
-            console.log("Memuat data...");
-        });
+    document.getElementById('skpButir').addEventListener('change', function () {
+        const opt = this.options[this.selectedIndex];
+        if (opt && opt.dataset.desc) {
+            document.getElementById('skpDeskripsi').value = opt.dataset.desc;
+            document.getElementById('skpAk').value = opt.dataset.ak || 0;
+            document.getElementById('skpSatuan').value = opt.dataset.satuan || 'Kegiatan';
+        }
     });
+
+    async function load() {
+        const res = await fetch('/api/kinerja/skp/list');
+        const json = await res.json();
+        const rows = json.data || [];
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" class="py-3 text-muted">Belum ada target SKP.</td></tr>'; return; }
+        tbody.innerHTML = rows.map((r, i) => `
+            <tr><td>${i+1}</td><td>${r.tahun}</td><td class="text-start">${escapeHtml(r.deskripsi)}</td>
+            <td>${r.target_qty} ${escapeHtml(r.satuan_qty)}</td><td>${r.target_ak}</td>
+            <td><span class="badge bg-info text-dark">${escapeHtml(r.status)}</span></td>
+            <td>${r.status !== 'approved' ? `<button class="btn btn-sm btn-outline-danger btn-del-skp" data-id="${r.id}"><i class="bi bi-trash"></i></button>` : '-'}</td></tr>
+        `).join('');
+        tbody.querySelectorAll('.btn-del-skp').forEach(btn => {
+            btn.addEventListener('click', async function () {
+                if (!confirm('Hapus target SKP ini?')) return;
+                const d = await (await fetch('/api/kinerja/skp/delete', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({id: this.dataset.id}) })).json();
+                showMsg(d.success ? 'success' : 'danger', d.message || d.error);
+                if (d.success) load();
+            });
+        });
+    }
+
+    document.getElementById('btnSaveSkp').addEventListener('click', async function () {
+        const res = await fetch('/api/kinerja/skp/save', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                tahun: document.getElementById('skpTahun').value,
+                tgl_mulai: document.getElementById('skpTglMulai').value,
+                butir_kegiatan_id: document.getElementById('skpButir').value || null,
+                deskripsi: document.getElementById('skpDeskripsi').value.trim(),
+                target_qty: document.getElementById('skpQty').value,
+                satuan_qty: document.getElementById('skpSatuan').value.trim(),
+                target_ak: document.getElementById('skpAk').value,
+            }),
+        });
+        const json = await res.json();
+        showMsg(json.success ? 'success' : 'danger', json.message || json.error || 'Gagal menyimpan SKP.');
+        if (json.success) { document.getElementById('skpDeskripsi').value = ''; load(); }
+    });
+    load();
+});
 </script>
 {% endblock %}

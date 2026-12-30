@@ -1200,6 +1200,12 @@ def api_cari_lembur_manual_update():
 def view_dashboard_tim_siaga():
     return dashboard_tim_siaga()
 
+@main.route('/api/siaga/dashboard-matrix')
+@role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
+def api_siaga_dashboard_matrix():
+    from app.controllers.dashboard_2HomeController import api_dashboard_piket_siaga_matrix
+    return api_dashboard_piket_siaga_matrix()
+
 # Data Siaga:
 @main.route('/siaga/absensi-kehadiran')
 @role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
@@ -1278,6 +1284,42 @@ def api_rejadwal_siaga_add_personil():
     from app.controllers.dashboard_2DataSiagaController import api_rejadwal_siaga_add_personil
     return api_rejadwal_siaga_add_personil()
 
+@main.route('/api/rejadwal-siaga/ubah-status', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
+def api_rejadwal_siaga_ubah_status():
+    from app.controllers.dashboard_2DataSiagaController import api_rejadwal_siaga_ubah_status
+    return api_rejadwal_siaga_ubah_status()
+
+@main.route('/api/rejadwal-siaga/reset', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
+def api_rejadwal_siaga_reset():
+    from app.controllers.dashboard_2DataSiagaController import api_rejadwal_siaga_reset
+    return api_rejadwal_siaga_reset()
+
+@main.route('/api/siaga/buat-jadwal/generate', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
+def api_siaga_buat_jadwal_generate():
+    from app.controllers.dashboard_2DataSiagaController import api_buat_jadwal_siaga_generate
+    return api_buat_jadwal_siaga_generate()
+
+@main.route('/api/siaga/cetak/rekap')
+@role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
+def api_siaga_cetak_rekap():
+    from app.controllers.dashboard_2DataSiagaController import api_cetak_rekap_siaga_export
+    return api_cetak_rekap_siaga_export()
+
+@main.route('/api/siaga/cetak/lembur')
+@role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
+def api_siaga_cetak_lembur():
+    from app.controllers.dashboard_2DataSiagaController import api_cetak_lembur_siaga_export
+    return api_cetak_lembur_siaga_export()
+
+@main.route('/api/siaga/cetak/uang-siaga')
+@role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
+def api_siaga_cetak_uang_siaga():
+    from app.controllers.dashboard_2DataSiagaController import api_cetak_uang_siaga_export
+    return api_cetak_uang_siaga_export()
+
 @main.route('/siaga/buat-jadwal-piket')
 @role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
 def view_data_siaga_membuat_jadwal_piket_siaga():
@@ -1344,6 +1386,24 @@ def api_kgr_cari():
 def view_master_data_nominal_ut_piket():
     return master_data_nominal_ut_piket()
 
+@main.route('/api/nominal-ut-piket/list')
+@role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
+def api_nominal_ut_piket_list():
+    from app.controllers.dashboard_2MasterDataController import api_nominal_ut_piket_list
+    return api_nominal_ut_piket_list()
+
+@main.route('/api/nominal-ut-piket/save', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian')
+def api_nominal_ut_piket_save():
+    from app.controllers.dashboard_2MasterDataController import api_nominal_ut_piket_save
+    return api_nominal_ut_piket_save()
+
+@main.route('/api/nominal-ut-piket/delete', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian')
+def api_nominal_ut_piket_delete():
+    from app.controllers.dashboard_2MasterDataController import api_nominal_ut_piket_delete
+    return api_nominal_ut_piket_delete()
+
 @main.route('/siaga/master-data/tim-siaga')
 @role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
 def view_master_data_tim_siaga():
@@ -1378,6 +1438,30 @@ def api_tim_siaga_save_as():
 @role_required('superadmin', 'admin_kepegawaian')
 def view_master_data_user_account():
     return master_data_user_account()
+
+@main.route('/api/siaga/user-account/list')
+@role_required('superadmin', 'admin_kepegawaian')
+def api_siaga_user_account_list():
+    from app.controllers.dashboard_2MasterDataController import api_siaga_user_list
+    return api_siaga_user_list()
+
+@main.route('/api/siaga/user-account/save', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian')
+def api_siaga_user_account_save():
+    from app.controllers.dashboard_2MasterDataController import api_siaga_user_save
+    return api_siaga_user_save()
+
+@main.route('/api/cari-piket-siaga')
+@role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
+def api_route_cari_piket_siaga():
+    from app.controllers.dashboard_2MasterDataController import api_cari_piket_siaga
+    return api_cari_piket_siaga()
+
+@main.route('/api/cari-piket-tim-siaga')
+@role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
+def api_route_cari_piket_tim_siaga():
+    from app.controllers.dashboard_2MasterDataController import api_cari_piket_tim_siaga
+    return api_cari_piket_tim_siaga()
 
 # Cari Data:
 @main.route('/siaga/master-data/kgr/cari')
@@ -1598,3 +1682,160 @@ def view_kirim_kritik_saran():
 @login_required
 def view_kirim_forum_media_informasi():
     return kirim_forum_media_informasi()
+
+# Dashboard 3 API Endpoints:
+@main.route('/api/kinerja/dashboard-summary')
+@login_required
+def api_kinerja_dashboard_summary():
+    from app.controllers.dashboard_3HomeController import api_kinerja_dashboard_summary
+    return api_kinerja_dashboard_summary()
+
+@main.route('/api/kinerja/profile/update', methods=['POST'])
+@login_required
+def api_kinerja_profile_update():
+    from app.controllers.dashboard_3ProfileController import api_kinerja_profile_update
+    return api_kinerja_profile_update()
+
+@main.route('/api/kinerja/profile/upload-foto', methods=['POST'])
+@login_required
+def api_kinerja_profile_upload_foto():
+    from app.controllers.dashboard_3ProfileController import api_kinerja_profile_upload_foto
+    return api_kinerja_profile_upload_foto()
+
+@main.route('/api/kinerja/pengajuan-absensi/list')
+@login_required
+def api_kinerja_pengajuan_absensi_list():
+    from app.controllers.dashboard_3PengajuanController import api_kinerja_pengajuan_absensi_list
+    return api_kinerja_pengajuan_absensi_list()
+
+@main.route('/api/kinerja/pengajuan-absensi/save', methods=['POST'])
+@login_required
+def api_kinerja_pengajuan_absensi_save():
+    from app.controllers.dashboard_3PengajuanController import api_kinerja_pengajuan_absensi_save
+    return api_kinerja_pengajuan_absensi_save()
+
+@main.route('/api/kinerja/skp/list')
+@login_required
+def api_kinerja_skp_list():
+    from app.controllers.dashboard_3PengajuanController import api_kinerja_skp_list
+    return api_kinerja_skp_list()
+
+@main.route('/api/kinerja/skp/save', methods=['POST'])
+@login_required
+def api_kinerja_skp_save():
+    from app.controllers.dashboard_3PengajuanController import api_kinerja_skp_save
+    return api_kinerja_skp_save()
+
+@main.route('/api/kinerja/skp/delete', methods=['POST'])
+@login_required
+def api_kinerja_skp_delete():
+    from app.controllers.dashboard_3PengajuanController import api_kinerja_skp_delete
+    return api_kinerja_skp_delete()
+
+@main.route('/api/kinerja/approval/pending')
+@login_required
+def api_kinerja_approval_pending():
+    from app.controllers.dashboard_3ApprovalController import api_kinerja_approval_pending
+    return api_kinerja_approval_pending()
+
+@main.route('/api/kinerja/approval/decide', methods=['POST'])
+@login_required
+def api_kinerja_approval_decide():
+    from app.controllers.dashboard_3ApprovalController import api_kinerja_approval_decide
+    return api_kinerja_approval_decide()
+
+@main.route('/api/kinerja/approval/history')
+@login_required
+def api_kinerja_approval_history():
+    from app.controllers.dashboard_3ApprovalController import api_kinerja_approval_history
+    return api_kinerja_approval_history()
+
+@main.route('/api/kinerja/aktifitasku/summary')
+@login_required
+def api_kinerja_aktifitasku_summary():
+    from app.controllers.dashboard_3AktivitasController import api_aktifitasku_summary
+    return api_aktifitasku_summary()
+
+@main.route('/api/kinerja/buku-harian/list')
+@login_required
+def api_kinerja_buku_harian_list():
+    from app.controllers.dashboard_3AktivitasController import api_buku_harian_list
+    return api_buku_harian_list()
+
+@main.route('/api/kinerja/buku-harian/save', methods=['POST'])
+@login_required
+def api_kinerja_buku_harian_save():
+    from app.controllers.dashboard_3AktivitasController import api_buku_harian_save
+    return api_buku_harian_save()
+
+@main.route('/api/kinerja/buku-harian/delete', methods=['POST'])
+@login_required
+def api_kinerja_buku_harian_delete():
+    from app.controllers.dashboard_3AktivitasController import api_buku_harian_delete
+    return api_buku_harian_delete()
+
+@main.route('/api/kinerja/dupak/list')
+@login_required
+def api_kinerja_dupak_list():
+    from app.controllers.dashboard_3AktivitasController import api_dupak_list
+    return api_dupak_list()
+
+@main.route('/api/kinerja/jadwal-piket/list')
+@login_required
+def api_kinerja_jadwal_piket_list():
+    from app.controllers.dashboard_3AktivitasController import api_jadwal_piket_saya
+    return api_jadwal_piket_saya()
+
+@main.route('/api/kinerja/dinas-luar/list')
+@login_required
+def api_kinerja_dinas_luar_list():
+    from app.controllers.dashboard_3AktivitasController import api_dinas_luar_saya
+    return api_dinas_luar_saya()
+
+@main.route('/api/kinerja/pendukung/list')
+@login_required
+def api_kinerja_pendukung_list():
+    from app.controllers.dashboard_3AktivitasController import api_pendukung_saya_list
+    return api_pendukung_saya_list()
+
+@main.route('/api/kinerja/pendukung/save', methods=['POST'])
+@login_required
+def api_kinerja_pendukung_save():
+    from app.controllers.dashboard_3AktivitasController import api_pendukung_saya_save
+    return api_pendukung_saya_save()
+
+@main.route('/api/kinerja/benefit/tunkin')
+@login_required
+def api_kinerja_benefit_tunkin():
+    from app.controllers.dashboard_3BenefitController import api_benefit_tunkin
+    return api_benefit_tunkin()
+
+@main.route('/api/kinerja/benefit/uang-makan')
+@login_required
+def api_kinerja_benefit_uang_makan():
+    from app.controllers.dashboard_3BenefitController import api_benefit_uang_makan
+    return api_benefit_uang_makan()
+
+@main.route('/api/kinerja/kritik-saran/list')
+@login_required
+def api_kinerja_kritik_saran_list():
+    from app.controllers.dashboard_3KirimController import api_kritik_saran_list
+    return api_kritik_saran_list()
+
+@main.route('/api/kinerja/kritik-saran/save', methods=['POST'])
+@login_required
+def api_kinerja_kritik_saran_save():
+    from app.controllers.dashboard_3KirimController import api_kritik_saran_save
+    return api_kritik_saran_save()
+
+@main.route('/api/kinerja/forum/list')
+@login_required
+def api_kinerja_forum_list():
+    from app.controllers.dashboard_3KirimController import api_forum_media_list
+    return api_forum_media_list()
+
+@main.route('/api/kinerja/forum/save', methods=['POST'])
+@login_required
+def api_kinerja_forum_save():
+    from app.controllers.dashboard_3KirimController import api_forum_media_save
+    return api_forum_media_save()

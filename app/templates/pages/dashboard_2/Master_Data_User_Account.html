@@ -1,35 +1,96 @@
 <!-- pages/dashboard_2/Master_Data_User_Account.html -->
 {% extends "layout/baseDashboard2.html" %}
-
-{% block title %}- User Account{% endblock %}
-
+{% block title %}- User Account Siaga{% endblock %}
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master Data</h5>
-            </div>
+            <div class="page-header-title"><h5 class="m-b-10">Master Data</h5></div>
             <ul class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_data_user_account') }}">User Account</a></li>
             </ul>
         </div>
     </div>
-
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4">
-                <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
-                        <i class="bi bi-people me-2"></i>Master Data User Account
-                    </h6>
+            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+                <div class="card-header-custom p-3 border-bottom">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-people me-2"></i>Manajemen Akses User Modul Siaga</h6>
+                </div>
+                <div class="card-body">
+                    <div id="alertUserSiaga"></div>
+                    <div class="row g-3 mb-3 align-items-end">
+                        <div class="col-md-5 position-relative">
+                            <label class="form-label small fw-bold">Cari Pegawai (NIP / Nama)</label>
+                            <input type="text" id="siagaUserNip" class="form-control form-control-sm" placeholder="Masukkan NIP pegawai...">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Role Modul Siaga</label>
+                            <select id="siagaUserRole" class="form-select form-select-sm">
+                                <option value="kasi_operasi">Kepala Seksi Operasi (Approval Lv 1)</option>
+                                <option value="kakansar">Kepala Kantor / Kakansar (Approval Lv 2)</option>
+                                <option value="admin_kepegawaian">Admin Operasional / HRIS</option>
+                                <option value="pegawai">Personel Reguler</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="button" id="btnSaveSiagaUser" class="btn btn-sm btn-primary w-100">Simpan Hak Akses</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
+                            <thead style="background:#EB6831;color:#fff;">
+                                <tr><th>No</th><th>NIP / Username</th><th>Nama</th><th>Role</th><th>Modul</th><th>Status</th></tr>
+                            </thead>
+                            <tbody id="tbodySiagaUsers"><tr><td colspan="6" class="py-3 text-muted">Memuat data...</td></tr></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 {% endblock %}
-
 {% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const tbody = document.getElementById('tbodySiagaUsers');
+    const alertBox = document.getElementById('alertUserSiaga');
+    function showMsg(type, msg) { alertBox.innerHTML = `<div class="alert alert-${type} py-2">${escapeHtml(msg)}</div>`; }
 
+    async function load() {
+        const res = await fetch('/api/siaga/user-account/list');
+        const json = await res.json();
+        const rows = json.data || [];
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="py-3 text-muted">Belum ada akun siaga.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map((r, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td>${escapeHtml(r.nip)}</td>
+                <td class="text-start">${escapeHtml(r.nama)}</td>
+                <td><span class="badge bg-info text-dark">${escapeHtml(r.nama_role)}</span></td>
+                <td>${escapeHtml(r.modul)}</td>
+                <td>${r.is_active ? '<span class="badge bg-success">Aktif</span>' : '<span class="badge bg-secondary">Nonaktif</span>'}</td>
+            </tr>
+        `).join('');
+    }
+
+    document.getElementById('btnSaveSiagaUser').addEventListener('click', async function () {
+        const res = await fetch('/api/siaga/user-account/save', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                nip: document.getElementById('siagaUserNip').value.trim(),
+                role: document.getElementById('siagaUserRole').value,
+            }),
+        });
+        const json = await res.json();
+        showMsg(json.success ? 'success' : 'danger', json.message || json.error || 'Gagal menyimpan.');
+        if (json.success) load();
+    });
+    load();
+});
+</script>
 {% endblock %}
