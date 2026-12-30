@@ -6,13 +6,15 @@
 {% block content %}
 <div class="nxl-content" style="display: block !important; height: auto !important;">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master File</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Daftar Pegawai VIP</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_pegawai_vip') }}">Data Master</a></li>
+                    <li class="breadcrumb-item active">Pegawai VIP</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_pegawai_vip') }}">VIP List</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Pengaturan status pengecualian (VIP) pegawai terhadap mekanisme potongan pelanggaran disiplin absensi.</p>
         </div>
     </div>
 
@@ -20,7 +22,7 @@
         <div class="container-fluid">
             <div class="card mb-4 filter-card">
                 <div class="card-header-custom d-flex justify-content-between align-items-center"
-                    style="border-radius: 10px;">
+                    >
                     <h6 class="mb-0">
                         <i class="ti ti-vip me-2"></i> Pegawai VIP
                     </h6>
@@ -81,19 +83,19 @@
                             </div>
 
                             <button class="btn-refresh-custom ms-md-auto mt-2 mt-md-0 w-mobile-100">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                                <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                             </button>
                         </div>
                     </div>
 
                     <div class="table-responsive mt-3">
                         <table class="table table-bordered table-striped text-center align-middle">
-                            <thead style="background:#EB6831;">
+                            <thead>
                                 <tr>
-                                    <th style="color:white; vertical-align: middle;">No</th>
-                                    <th style="color:white; vertical-align: middle;">VIP</th>
-                                    <th style="color:white; vertical-align: middle;">Nama</th>
-                                    <th style="color:white; vertical-align: middle;">Jabatan</th>
+                                    <th>No</th>
+                                    <th>VIP</th>
+                                    <th>Nama</th>
+                                    <th>Jabatan</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -157,7 +159,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const json = await res.json();
 
             if (json.status !== 'success' || json.data.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" style="padding:20px;">No records to display.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="4" style="padding:20px;">Belum ada data untuk ditampilkan.</td></tr>`;
                 return;
             }
 

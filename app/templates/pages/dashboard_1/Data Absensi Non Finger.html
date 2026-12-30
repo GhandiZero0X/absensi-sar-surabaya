@@ -6,20 +6,23 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Data Absensi</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Absensi Non-Fingerprint</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_absensi_non_finger') }}">Data Absensi</a></li>
+                    <li class="breadcrumb-item active">Absensi Non-Fingerprint</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_absensi_non_finger') }}">Absensi Non Finger</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Input dan koreksi simulasi TLM/PSW bagi personel yang tidak melakukan pemindaian mesin fingerprint.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_cari_absensi_non_finger') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search me-1"></i>Cari Non-Finger</a></div>
     </div>
 
     <div class="main-content master-siaga">
         <div class="container-fluid">
             <div class="card mb-4 filter-card">
-                <div class="card-header-custom d-flex justify-content-between align-items-center" style="border-radius: 10px;">
+                <div class="card-header-custom d-flex justify-content-between align-items-center" >
                     <h6 class="mb-0"><i class="ti ti-user-check me-2"></i> Absensi Non Finger</h6>
                     <div class="header-icons-wrapper d-flex gap-3">
                         <a href="{{ url_for('main.view_cari_absensi_non_finger') }}" class="btn p-0 border-0 bg-transparent shadow-none text-decoration-none" title="Cari">
@@ -33,24 +36,6 @@
                         </button>
                     </div>
                 </div>
-
-                <style>
-                    .form-control-sm { height: 30px; font-size: 0.85rem; }
-                    .form-select-sm { height: 30px; font-size: 0.85rem; }
-                    .btn-save {
-                        background-color: #e66b30;
-                        color: white;
-                        border: none;
-                        padding: 10px 40px;
-                        border-radius: 50px;
-                        font-size: 0.9rem;
-                        font-weight: 600;
-                        cursor: pointer;
-                        transition: all 0.2s;
-                    }
-                    .btn-save:hover { background-color: #d95c28; }
-                    .btn-save:disabled { background-color: #ccc; cursor: not-allowed; }
-                </style>
 
                 <div class="card-body">
                     <div class="row g-3">

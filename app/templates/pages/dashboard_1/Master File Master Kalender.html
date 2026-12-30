@@ -6,21 +6,24 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master File</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Master Kalender Kerja</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_kalender') }}">Data Master</a></li>
+                    <li class="breadcrumb-item active">Master Kalender</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_kalender') }}">Create Master Kalender</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Pemantauan kalender hari kerja dan hari libur nasional per tahun sebagai acuan perhitungan absensi.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_create_kalender') }}" class="btn btn-sm btn-primary"><i class="bi bi-calendar-plus me-1"></i>Buat Kalender Tahun</a></div>
     </div>
 
     <div class="main-content master-siaga">
         <div class="container-fluid">
             <div class="card mb-4 filter-card">
                 <div class="card-header-custom d-flex justify-content-between align-items-center"
-                    style="border-radius: 10px;">
+                    >
                     <h6 class="mb-0">
                         <i class="ti ti-calendar-plus me-2"></i> Create Master Kalender
                     </h6>
@@ -40,7 +43,7 @@
                                     <i class="bi bi-calendar-plus"></i> Buat
                                 </button>
                                 <button type="button" id="btnRefreshKalender" class="btn-refresh-custom">
-                                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                                    <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                                 </button>
                             </div>
                         </div>
@@ -48,13 +51,13 @@
 
                     <div class="table-responsive mt-4">
                         <table class="table table-bordered table-striped text-center align-middle">
-                            <thead style="background:#EB6831;">
+                            <thead>
                                 <tr>
-                                    <th style="color:white;">No</th>
-                                    <th style="color:white;">Tanggal</th>
-                                    <th style="color:white;">Isi Libur</th>
-                                    <th style="color:white;">Keterangan</th>
-                                    <th style="color:white;">Updated</th>
+                                    <th>No</th>
+                                    <th>Tanggal</th>
+                                    <th>Isi Libur</th>
+                                    <th>Keterangan</th>
+                                    <th>Updated</th>
                                 </tr>
                             </thead>
                             <tbody id="kalenderTableBody">

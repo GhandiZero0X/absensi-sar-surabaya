@@ -7,14 +7,15 @@
 <div class="nxl-content">
     <!-- Page Header -->
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Laporan</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Laporan Rekap Log Fingerprint</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_laporan_rekap_absensi_log_finger') }}">Laporan &amp; Rekap</a></li>
+                    <li class="breadcrumb-item active">Rekap Log Finger</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="#">Rekap</a></li>
-                <li class="breadcrumb-item">Rekap Absensi Log Finger</li>
-            </ul>
+            <p class="sar-page-subtitle">Unduh histori pemindaian mesin fingerprint mentah per unit kerja dan rentang tanggal.</p>
         </div>
     </div>
 
@@ -25,126 +26,13 @@
 
                 <!-- Header Utama Halaman -->
                 <div class="card-header-custom d-flex justify-content-between align-items-center"
-                    style="border-radius: 10px;">
+                    >
                     <h6 class="mb-0">
                         <i class="ti ti-checkbox me-2"></i> Report Absensi Log Finger
                     </h6>
                 </div>
 
                 <!-- Custom CSS Style (Warna netral/putih untuk dropdown multi-select) -->
-                <style>
-                    .orange-section-header {
-                        background-color: #e66b30 !important;
-                        color: #ffffff !important;
-                        padding: 8px 15px;
-                        font-size: 0.9rem;
-                        font-weight: 500;
-                        border-radius: 6px 6px 0 0;
-                    }
-
-                    .inner-report-card {
-                        border: 1px solid #e0e0e0;
-                        border-radius: 6px;
-                        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-                    }
-
-                    .form-label-custom {
-                        font-size: 0.85rem;
-                        font-weight: 500;
-                        color: #333;
-                        min-width: 100px;
-                    }
-
-                    .btn-pill-run {
-                        background-color: #0000ff;
-                        color: white !important;
-                        border-radius: 50px;
-                        padding: 5px 30px;
-                        font-size: 0.8rem;
-                        border: none;
-                        font-weight: 600;
-                        letter-spacing: 0.5px;
-                        transition: all 0.2s ease;
-                    }
-
-                    .btn-pill-run:hover {
-                        background-color: #0000cc;
-                    }
-
-                    .custom-input-field {
-                        height: 31px;
-                        outline: none;
-                        border: 1px solid #dee2e6;
-                        border-radius: 4px;
-                        font-size: 0.85rem;
-                    }
-
-                    /* Dropdown Custom Multi-select Putih Netral */
-                    .dropdown-toggle-custom {
-                        background: #ffffff !important;
-                        background-color: #ffffff !important;
-                        color: #333333 !important;
-                        border: 1px solid #dee2e6 !important;
-                        height: 31px !important;
-                        font-size: 0.85rem !important;
-                        padding: 0 10px !important;
-                        border-radius: 4px !important;
-                        overflow: hidden !important;
-                        text-overflow: ellipsis !important;
-                        white-space: nowrap !important;
-                        box-shadow: none !important;
-                    }
-
-                    .dropdown-toggle-custom:focus,
-                    .dropdown-toggle-custom[aria-expanded="true"] {
-                        border-color: #a8a8a8 !important;
-                    }
-
-                    .dropdown-toggle-custom::after {
-                        display: none;
-                    }
-
-                    .custom-dropdown-scroll {
-                        max-height: 200px;
-                        overflow-y: auto;
-                        border: 1px solid #ccc;
-                        border-radius: 4px;
-                    }
-
-                    .custom-dropdown-scroll::-webkit-scrollbar {
-                        width: 14px;
-                    }
-
-                    .custom-dropdown-scroll::-webkit-scrollbar-track {
-                        background: #f1f1f1;
-                    }
-
-                    .custom-dropdown-scroll::-webkit-scrollbar-thumb {
-                        background: #888;
-                        border-radius: 10px;
-                        border: 2px solid #f1f1f1;
-                    }
-
-                    .dropdown-item-custom {
-                        padding: 6px 15px;
-                        list-style: none;
-                    }
-
-                    .dropdown-item-custom:hover {
-                        background-color: #e8f5e9;
-                    }
-
-                    .dropdown-item-custom .form-check-input {
-                        width: 14px;
-                        height: 14px;
-                        cursor: pointer;
-                    }
-
-                    .dropdown-item-custom .form-check-label {
-                        cursor: pointer;
-                        text-transform: uppercase;
-                    }
-                </style>
 
                 <!-- Body Utama Content -->
                 <div class="card-body p-4">
@@ -190,7 +78,7 @@
                                                     <li class="dropdown-item-custom bg-light border-bottom">
                                                         <div class="form-check m-0 d-flex align-items-center gap-2">
                                                             <input class="form-check-input" type="checkbox" id="checkAllUnit">
-                                                            <label class="form-check-label small fw-bold text-secondary w-100" for="checkAllUnit">Check All</label>
+                                                            <label class="form-check-label small fw-bold text-secondary w-100" for="checkAllUnit">Pilih Semua</label>
                                                         </div>
                                                     </li>
                                                     {% for unit in unit_kerja_list %}

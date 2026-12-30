@@ -6,23 +6,25 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master File</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pencarian Master Jabatan</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_jabatan') }}">Data Master</a></li>
+                    <li class="breadcrumb-item active">Cari Jabatan</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_jabatan') }}">Master Jabatan</a></li>
-                <li class="breadcrumb-item">Cari Master Jabatan</li>
-            </ul>
+            <p class="sar-page-subtitle">Penelusuran daftar jabatan aktif/non-aktif serta unduh data master jabatan ke Excel.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_master_jabatan') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tambah Jabatan</a></div>
     </div>
 
     <div class="main-content">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm" style="border-radius: 10px; overflow: hidden; border: none;">
+            <div class="card mb-4">
                 <div class="card-header-custom d-flex justify-content-between align-items-center p-3"
-                    style="background: #ffffff; border-bottom: 1px solid #eee;">
-                    <h6 class="mb-0"><i class="bi bi-search me-2"></i> Cari Transaksi</h6>
+                    >
+                    <h6 class="mb-0"><i class="bi bi-search me-2"></i> Pencarian &amp; Filter Data</h6>
                     <a href="{{ url_for('main.view_master_jabatan') }}" class="btn-close-custom">
                         <i class="bi bi-x-lg"></i>
                     </a>
@@ -62,31 +64,28 @@
                             </div>
 
                             <button id="btnRefreshJabatan" class="btn-refresh-custom ms-md-auto mt-2 mt-md-0 w-mobile-100">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                                <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                             </button>
                         </div>
                     </div>
 
                     <div class="d-flex justify-content-end mb-2">
-                        <a href="{{ url_for('main.api_jabatan_export') }}" id="btnExportJabatanExcel" class="btn btn-sm p-0 border-0 shadow-none" title="Export Excel">
-                            <img src="https://cdn-icons-png.flaticon.com/512/732/732220.png" alt="Excel"
-                                style="width: 25px; height: 25px;">
-                        </a>
+                        <aclass="btn btn-sm btn-outline-success" href="{{ url_for('main.api_jabatan_export') }}" id="btnExportJabatanExcel" class="btn btn-sm p-0 border-0 shadow-none" title="Export Excel"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</a>
                     </div>
 
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped text-center align-middle"
                             style="min-width: 1000px;">
-                            <thead style="background:#EB6831;">
+                            <thead>
                                 <tr>
-                                    <th style="color:white; vertical-align: middle;">-</th>
-                                    <th style="color:white; vertical-align: middle;">NO</th>
-                                    <th style="color:white; vertical-align: middle;">JABATAN ID</th>
-                                    <th style="color:white; vertical-align: middle;">NAMA JABATAN</th>
-                                    <th style="color:white; vertical-align: middle;">BUTIR KEGIATAN</th>
-                                    <th style="color:white; vertical-align: middle;">URUT JABATAN</th>
-                                    <th style="color:white; vertical-align: middle;">ISI AKTIF?</th>
-                                    <th style="color:white; vertical-align: middle;">UPDATED</th>
+                                    <th>-</th>
+                                    <th>NO</th>
+                                    <th>JABATAN ID</th>
+                                    <th>NAMA JABATAN</th>
+                                    <th>BUTIR KEGIATAN</th>
+                                    <th>URUT JABATAN</th>
+                                    <th>STATUS AKTIF</th>
+                                    <th>DIPERBARUI</th>
                                 </tr>
                             </thead>
                             <tbody id="jabatanTableBody">
@@ -134,7 +133,7 @@ function loadJabatanList() {
             }
 
             if (data.data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" style="padding:20px;">No records to display.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" style="padding:20px;">Belum ada data untuk ditampilkan.</td></tr>';
                 return;
             }
 

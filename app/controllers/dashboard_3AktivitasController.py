@@ -9,6 +9,7 @@ from app.models.absensi import Absensi, KetidakhadiranDinas
 from app.models.kinerja import BukuHarian, MasterButirKegiatan, SkpPegawai
 from app.models.siaga import JadwalSiaga
 from app.utils.security import get_current_actor, safe_error_response, validate_document_upload
+from app.services.datetime_service import jakarta_now, jakarta_today
 
 
 def _buku_harian_form_context(unsur):
@@ -140,7 +141,7 @@ def api_buku_harian_save():
         unsur = (src.get('unsur') or 'Utama').strip()
         if unsur not in ('Utama', 'Tambahan', 'Penunjang'):
             return jsonify({'success': False, 'error': 'Unsur harus Utama, Tambahan, atau Penunjang.'}), 400
-        tgl_raw = (src.get('tgl_kegiatan') or date.today().isoformat()).strip()
+        tgl_raw = (src.get('tgl_kegiatan') or jakarta_today().isoformat()).strip()
         deskripsi = (src.get('deskripsi') or '').strip()
         if not deskripsi:
             return jsonify({'success': False, 'error': 'Deskripsi kegiatan wajib diisi.'}), 400
@@ -204,7 +205,7 @@ def api_dupak_list():
         peg, _ = get_active_pegawai()
         if not peg:
             return jsonify({'success': True, 'data': [], 'total_ak': 0})
-        tahun = request.args.get('tahun', type=int) or date.today().year
+        tahun = request.args.get('tahun', type=int) or jakarta_today().year
         rows = (
             BukuHarian.query.filter(
                 BukuHarian.pegawai_id == peg.id,
@@ -351,7 +352,7 @@ def api_pendukung_saya_save():
 
         ab.ket_in = (saved_note or ab.ket_in or 'Bukti pendukung diajukan')[:500]
         ab.updated_in_by = get_current_actor()
-        ab.updated_in_at = datetime.now()
+        ab.updated_in_at = jakarta_now()
         db.session.commit()
         return jsonify({'success': True, 'message': 'Bukti pendukung berhasil dikirim.'})
     except Exception as e:

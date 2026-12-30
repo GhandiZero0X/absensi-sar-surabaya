@@ -6,15 +6,17 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Data Siaga</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Absensi Kehadiran Piket Siaga</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}">Operasional Piket</a></li>
+                    <li class="breadcrumb-item active">Kehadiran Piket Siaga</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="/">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_siaga_absensi_kehadiran') }}">Absensi Kehadiran</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Pencatatan kehadiran harian personel regu siaga di lapangan berdasarkan unit, tanggal, dan shift.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-grid-1x2 me-1"></i>Matriks Siaga</a></div>
     </div>
 
     <div class="main-content master-siaga">
@@ -38,7 +40,7 @@
                         <!-- Filter -->
                         <div class="col-md-12 d-flex flex-column flex-md-row align-items-start align-items-md-center flex-wrap gap-2">
                             <span class="fw-bold">Unit</span>
-                            <select class="form-select-sm border custom-select" id="filterUnit" style="width:200px;">
+                            <select class="form-select form-select-sm w-mobile-100" id="filterUnit" style="width:200px;">
                                 <option value="">- Pilih Unit -</option>
                                 {% for uk in unit_kerja_list %}
                                 <option value="{{ uk.UNIT_KERJA_ID }}">{{ uk.NAMA_UNIT_KERJA }}</option>
@@ -59,7 +61,7 @@
                             </button>
 
                             <span class="fw-bold ms-2">Shift</span>
-                            <select class="form-select-sm border custom-select" id="filterShift" style="width:150px;">
+                            <select class="form-select form-select-sm w-mobile-100" id="filterShift" style="width:150px;">
                                 <option value="">- Pilih Shift -</option>
                                 {% for s in shift_list %}
                                 <option value="{{ s.SHIFT_ID }}">{{ s.NAMA_SHIFT }}</option>
@@ -68,7 +70,7 @@
 
                             <!-- ✅ Tombol Refresh style versi 1 -->
                             <button class="btn-refresh-custom ms-md-auto mt-2 mt-md-0" id="btnRefresh" type="button">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                                <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                             </button>
                         </div>
 
@@ -84,14 +86,14 @@
                                             <th style="width:10%;">Hadir?</th>
                                             <th style="width:12%;">Fungsional</th>
                                             <th style="width:15%;">Unit</th>
-                                            <th style="width:15%;">UpdateBy</th>
+                                            <th style="width:15%;">Diperbarui Oleh</th>
                                             <th style="width:10%;">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody id="tableBody">
                                         <tr>
                                             <td colspan="8" class="text-center py-4 text-muted">
-                                                <i class="bi bi-inbox me-2"></i>Klik Refresh untuk menampilkan data
+                                                <i class="bi bi-inbox me-2"></i>Pilih filter lalu klik Muat Ulang untuk menampilkan data kehadiran.
                                             </td>
                                         </tr>
                                     </tbody>
@@ -202,7 +204,7 @@ $(document).ready(function() {
             showAlert('error', resp.error || 'Gagal memuat data');
         }).always(function() {
             $btn.prop('disabled', false);
-            $btn.html('<i class="bi bi-arrow-clockwise"></i> Refresh');
+            $btn.html('<i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang');
         });
     }
     
@@ -320,9 +322,4 @@ $(document).ready(function() {
     }
 });
 </script>
-
-<style>
-.text-magenta { color: magenta; }
-.text-orange { color: orange; }
-</style>
 {% endblock %}

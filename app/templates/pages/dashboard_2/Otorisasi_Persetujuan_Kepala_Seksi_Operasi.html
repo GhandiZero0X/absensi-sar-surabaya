@@ -6,13 +6,15 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Otoritas</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Persetujuan Kepala Seksi Operasi</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}">Otoritas Persetujuan</a></li>
+                    <li class="breadcrumb-item active">Otoritas Kasi Operasi</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_otorisasi_persetujuan_kepala_seksi_operasi') }}">KasiOPS</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Verifikasi dan otorisasi tingkat 1 atas usulan jadwal dan perubahan piket siaga operasional.</p>
         </div>
     </div>
 
@@ -31,9 +33,8 @@
                 <span id="alertMessage"></span>
             </div>
 
-            <div class="card shadow-sm border-0">
-                <div class="card-header p-0"
-                    style="background-color: #EB6831; border-top-left-radius: 12px; border-top-right-radius: 12px; min-height: 50px; display: flex; align-items: center;">
+            <div class="card">
+                <div class="card-header p-0 border-bottom orange-tab-bar">
                     <ul class="nav nav-tabs border-0 ps-2" id="skpTab" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active custom-tab-btn px-3 py-1 fw-bold" id="belum-tab"
@@ -103,7 +104,7 @@
                                     <span class="icon-append"><i class="bi bi-pencil-fill"></i></span>
                                 </div>
                                 <button id="btn-refresh" class="btn-refresh-custom ms-md-auto mt-2 mt-md-0 w-mobile-100">
-                                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                                    <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                                 </button>
                             </div>
 
@@ -144,16 +145,6 @@
         </div>
     </div>
 </div>
-
-<style>
-    .btn-approve { background-color: #198754; color: #fff; border: none; }
-    .btn-approve:hover { background-color: #157347; color: #fff; }
-    .btn-reject { background-color: #dc3545; color: #fff; border: none; }
-    .btn-reject:hover { background-color: #bb2d3b; color: #fff; }
-    .keterangan-input { font-size: 0.8rem; }
-    .icon-download { cursor: pointer; text-decoration: none; color: #333; font-size: 1.2rem; margin: 0 5px; }
-    .icon-download:hover { color: #EB6831; }
-</style>
 {% endblock %}
 
 {% block script %}
@@ -185,7 +176,7 @@ $(document).ready(function() {
         $.get('/api/otorisasi/kasiops/belum', function(r) {
             const $tbody = $('#tableBodyBelum').empty();
             if (!r.success || !r.data.length) {
-                $tbody.html('<tr><td colspan="6" class="py-4 text-start">No records to display.</td></tr>');
+                $tbody.html('<tr><td colspan="6" class="py-4 text-start">Belum ada data untuk ditampilkan.</td></tr>');
                 return;
             }
             r.data.forEach(function(row) {
@@ -272,7 +263,7 @@ $(document).ready(function() {
         $.get('/api/otorisasi/kasiops/sudah', params, function(r) {
             const $tbody = $('#tableBodySudah').empty();
             if (!r.success || !r.data.length) {
-                $tbody.html('<tr><td colspan="7" class="py-4 text-start">No records to display.</td></tr>');
+                $tbody.html('<tr><td colspan="7" class="py-4 text-start">Belum ada data untuk ditampilkan.</td></tr>');
                 return;
             }
             r.data.forEach(function(row) {

@@ -9,6 +9,7 @@ from app.controllers.dashboard_3HomeController import get_active_pegawai
 from app.models.absensi import KetidakhadiranDinas
 from app.models.kinerja import MasterButirKegiatan, SkpPegawai
 from app.utils.security import get_current_actor, safe_error_response, validate_document_upload
+from app.services.datetime_service import jakarta_today
 
 
 def pengajuan_skp():
@@ -162,7 +163,7 @@ def api_kinerja_skp_save():
             return jsonify({'success': False, 'error': 'Akun ini tidak terhubung dengan data pegawai.'}), 404
 
         data = request.get_json(silent=True) or {}
-        tahun = int(data.get('tahun') or date.today().year)
+        tahun = int(data.get('tahun') or jakarta_today().year)
         tgl_mulai_raw = (data.get('tgl_mulai') or f'{tahun}-01-01').strip()
         deskripsi = (data.get('deskripsi') or '').strip()
         butir_id = data.get('butir_kegiatan_id')

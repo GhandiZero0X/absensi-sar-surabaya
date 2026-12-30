@@ -6,23 +6,25 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master File</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pencarian Master Jam Fingerprint</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_jam_finger') }}">Data Master</a></li>
+                    <li class="breadcrumb-item active">Cari Jam Finger</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_jam_finger') }}">Master Jam Finger</a></li>
-                <li class="breadcrumb-item">Cari Master Jam Finger</li>
-            </ul>
+            <p class="sar-page-subtitle">Penelusuran rentang waktu scan fingerprint per periode berlaku dan unduh rekap Excel.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_master_jam_finger') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tambah Jam Finger</a></div>
     </div>
 
     <div class="main-content">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm" style="border-radius: 10px; overflow: hidden; border: none;">
+            <div class="card mb-4">
                 <div class="card-header-custom d-flex justify-content-between align-items-center p-3"
-                    style="background: #ffffff; border-bottom: 1px solid #eee;">
-                    <h6 class="mb-0"><i class="bi bi-search me-2"></i> Cari Transaksi</h6>
+                    >
+                    <h6 class="mb-0"><i class="bi bi-search me-2"></i> Pencarian &amp; Filter Data</h6>
                     <a href="{{ url_for('main.view_master_jam_finger') }}" class="btn-close-custom">
                         <i class="bi bi-x-lg"></i>
                     </a>
@@ -56,41 +58,40 @@
                             </div>
 
                             <button class="btn-refresh-custom ms-md-auto mt-2 mt-md-0 w-mobile-100" id="btnRefreshJamFinger">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                                <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                             </button>
                         </div>
                     </div>
 
                     <div class="d-flex justify-content-end mb-2">
-                        <button class="btn btn-sm p-0 border-0 shadow-none" id="btnExportExcel" title="Download Excel">
-                            <img src="https://cdn-icons-png.flaticon.com/512/732/732220.png" alt="Excel"
-                                style="width: 25px; height: 25px;">
+                        <button type="button" class="btn btn-sm btn-outline-success" id="btnExportExcel" title="Export Excel">
+                            <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
                         </button>
                     </div>
 
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped text-center align-middle" style="min-width: 1000px;">
-                            <thead style="background:#EB6831;">
+                            <thead>
                                 <tr>
-                                    <th rowspan="2" style="color:white; vertical-align: middle;">-</th>
-                                    <th rowspan="2" style="color:white; vertical-align: middle;"></th>
-                                    <th rowspan="2" style="color:white; vertical-align: middle;">NO</th>
-                                    <th rowspan="2" style="color:white; vertical-align: middle;">TGL MULAI</th>
-                                    <th rowspan="2" style="color:white; vertical-align: middle;">SHIFT</th>
-                                    <th colspan="2" style="color:white; vertical-align: middle;">IN (START DAN END TGL YG SAMA)</th>
-                                    <th colspan="2" style="color:white; vertical-align: middle;">OUT (START DAN END TGL YG SAMA)</th>
-                                    <th rowspan="2" style="color:white; vertical-align: middle;">UPDATED</th>
+                                    <th rowspan="2">-</th>
+                                    <th rowspan="2"></th>
+                                    <th rowspan="2">NO</th>
+                                    <th rowspan="2">TGL MULAI</th>
+                                    <th rowspan="2">SHIFT</th>
+                                    <th colspan="2">IN (START DAN END TGL YG SAMA)</th>
+                                    <th colspan="2">OUT (START DAN END TGL YG SAMA)</th>
+                                    <th rowspan="2">DIPERBARUI</th>
                                 </tr>
                                 <tr>
-                                    <th style="color:white; vertical-align: middle;">START FINGER</th>
-                                    <th style="color:white; vertical-align: middle;">END FINGER</th>
-                                    <th style="color:white; vertical-align: middle;">START FINGER</th>
-                                    <th style="color:white; vertical-align: middle;">END FINGER</th>
+                                    <th>START FINGER</th>
+                                    <th>END FINGER</th>
+                                    <th>START FINGER</th>
+                                    <th>END FINGER</th>
                                 </tr>
                             </thead>
                             <tbody id="jamFingerTableBody">
                                 <tr>
-                                    <td colspan="10" style="vertical-align: middle; padding: 20px;">No records to display.</td>
+                                    <td colspan="10" style="vertical-align: middle; padding: 20px;">Belum ada data untuk ditampilkan.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -143,7 +144,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             if (json.data.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" style="padding:20px;">No records to display.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" style="padding:20px;">Belum ada data untuk ditampilkan.</td></tr>`;
                 return;
             }
 

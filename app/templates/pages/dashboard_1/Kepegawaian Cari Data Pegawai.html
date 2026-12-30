@@ -6,15 +6,17 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Kepegawaian</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pencarian Data Pegawai</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_kepegawaian_data_pegawai') }}">Kepegawaian</a></li>
+                    <li class="breadcrumb-item active">Cari Data Pegawai</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_kepegawaian_data_pegawai') }}">Data Pegawai</a></li>
-                <li class="breadcrumb-item">Cari Pegawai</li>
-            </ul>
+            <p class="sar-page-subtitle">Penelusuran direktori pegawai aktif maupun keluar berdasarkan NIP, nama, golongan, jabatan, dan unit kerja.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_kepegawaian_data_pegawai') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Tambah Pegawai</a></div>
     </div>
 
     <div class="main-content">
@@ -24,9 +26,9 @@
                 <span id="alertMessage"></span>
             </div>
 
-            <div class="card mb-4 shadow-sm" style="border-radius: 10px; overflow: hidden; border: none;">
+            <div class="card mb-4">
                 <div class="card-header-custom d-flex justify-content-between align-items-center p-3"
-                    style="background: #ffffff; border-bottom: 1px solid #eee;">
+                    >
                     <h6 class="mb-0"><i class="bi bi-search me-2"></i> Cari Pegawai</h6>
                     <a href="{{ url_for('main.view_kepegawaian_data_pegawai') }}" class="btn-close-custom text-dark">
                         <i class="bi bi-x-lg"></i>
@@ -102,16 +104,16 @@
                     <!-- Data Table -->
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped text-center align-middle" id="tablePegawai">
-                            <thead style="background:#EB6831;">
+                            <thead>
                                 <tr>
-                                    <th style="color:white;">No</th>
-                                    <th style="color:white;">NIP</th>
-                                    <th style="color:white;">Nama</th>
-                                    <th style="color:white;">GOL-Pangkat</th>
-                                    <th style="color:white;">Unit Kerja</th>
-                                    <th style="color:white;">Jabatan</th>
-                                    <th style="color:white;">Status Peg</th>
-                                    <th style="color:white;">Keterangan</th>
+                                    <th>No</th>
+                                    <th>NIP</th>
+                                    <th>Nama</th>
+                                    <th>GOL-Pangkat</th>
+                                    <th>Unit Kerja</th>
+                                    <th>Jabatan</th>
+                                    <th>Status Peg</th>
+                                    <th>Keterangan</th>
                                 </tr>
                             </thead>
                             <tbody id="tableBody">
@@ -128,21 +130,6 @@
         </div>
     </div>
 </div>
-
-<style>
-    .btn-orange-figma {
-        background-color: #e66b30;
-        color: #fff;
-        border: none;
-        border-radius: 5px;
-        font-weight: 600;
-        padding: 6px 16px;
-    }
-    .btn-orange-figma:hover {
-        background-color: #cc5a20;
-        color: #fff;
-    }
-</style>
 {% endblock %}
 
 {% block script %}

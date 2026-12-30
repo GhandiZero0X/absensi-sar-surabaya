@@ -6,6 +6,7 @@ from werkzeug.utils import secure_filename
 from app import db
 from app.models.konten import MediaInformasi
 from app.utils.security import get_current_actor, safe_error_response, validate_image_upload
+from app.services.datetime_service import jakarta_today
 
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
 SLIDE_UPLOAD_SUBFOLDER = 'static_home/img/slides'
@@ -143,7 +144,7 @@ def save_media_informasi_slide():
 
 
 def get_latest_running_text():
-    today = date.today()
+    today = jakarta_today()
     media = (
         MediaInformasi.query.filter(
             MediaInformasi.tipe == 'pengumuman',
@@ -247,7 +248,7 @@ def nonaktifkan_media_informasi(med_infor_id):
 
 
 def get_hero_images():
-    today = date.today()
+    today = jakarta_today()
     active_slides = (
         MediaInformasi.query.filter(
             MediaInformasi.tipe == 'slide_banner',

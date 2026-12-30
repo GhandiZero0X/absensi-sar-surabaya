@@ -6,14 +6,17 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Data Siaga</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Penjadwalan Ulang Piket Siaga</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_tim_siaga') }}">Operasional Piket</a></li>
+                    <li class="breadcrumb-item active">Ubah Jadwal Piket</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_siaga_jadwal_ulang') }}">Ubah Jadwal Piket</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Penggantian personel piket, perubahan penugasan shift, dan pemulihan data personel terhapus.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_cari_data_piket_siaga') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search me-1"></i>Cari Jadwal Piket</a></div>
     </div>
 
     <div class="main-content master-siaga">
@@ -55,7 +58,7 @@
                             </select>
 
                             <button class="btn btn-sm btn-orange-figma" id="btnShow">
-                                <i class="bi bi-arrow-clockwise"></i> Show
+                                <i class="bi bi-funnel me-1"></i>Tampilkan
                             </button>
 
                             <button class="btn btn-sm btn-warning" id="btnReset">
@@ -86,7 +89,7 @@
                                 </tr>
                             </thead>
                             <tbody id="tableBodyJadwal">
-                                <tr><td colspan="6" class="py-4 text-muted">Pilih Unit, Tanggal, Shift lalu klik Show</td></tr>
+                                <tr><td colspan="6" class="py-4 text-muted">Pilih Unit, Tanggal, dan Shift lalu klik Tampilkan.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -96,7 +99,7 @@
             <!-- ========== ROLLBACK SECTION ========== -->
             <div class="card mb-4 filter-card">
                 <div class="card-header-customm">
-                    <h6 class="mb-0">Roll back personil yang terdelete</h6>
+                    <h6 class="mb-0">Pemulihan Personel Terhapus</h6>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
@@ -162,19 +165,6 @@
         </div>
     </div>
 </div>
-
-<style>
-    *, *::before, *::after { box-sizing: border-box; }
-    .btn-orange-figma { background-color: #e66b30; color: #fff; border: none; border-radius: 5px; font-weight: 600; padding: 6px 16px; }
-    .btn-orange-figma:hover { background-color: #cc5a20; color: #fff; }
-    .pegawai-item { cursor: pointer; padding: 6px 12px; }
-    .pegawai-item:hover { background-color: #f0f0f0; }
-    #pegawaiDropdown { position: absolute !important; z-index: 9999 !important; background: #fff; border: 1px solid #dee2e6; box-shadow: 0 4px 12px rgba(0,0,0,0.15); max-height: 200px; overflow-y: auto; }
-    .position-relative { position: relative; z-index: auto; }
-    .btn-action { padding: 2px 8px; font-size: 0.75rem; }
-    input[type="date"].form-control-sm { cursor: pointer; min-height: 31px; position: relative; z-index: 1; }
-    .input-custom-style:focus { border-color: #e65c00; outline: none; z-index: 2; }
-</style>
 {% endblock %}
 
 {% block script %}
@@ -307,7 +297,7 @@ $(document).ready(function() {
         }).fail(function() {
             showAlert('danger', 'Gagal memuat data');
         }).always(function() {
-            $btn.prop('disabled', false).html('<i class="bi bi-arrow-clockwise"></i> Show');
+            $btn.prop('disabled', false).html('<i class="bi bi-funnel me-1"></i>Tampilkan');
         });
     });
 

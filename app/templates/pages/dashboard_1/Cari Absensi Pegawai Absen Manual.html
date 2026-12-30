@@ -6,22 +6,24 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Data Absensi</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pencarian Absensi Manual</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_absensi_pegawai_manual') }}">Data Absensi</a></li>
+                    <li class="breadcrumb-item active">Cari Absensi Manual</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_absensi_pegawai_manual') }}">Absensi Manual</a></li>
-                <li class="breadcrumb-item">Cari Absen Manual</li>
-            </ul>
+            <p class="sar-page-subtitle">Penelusuran, penyuntingan, dan penghapusan data hasil input absensi manual.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_data_absensi_pegawai_manual') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Input Manual</a></div>
     </div>
 
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm" style="border-radius: 10px; overflow: hidden; border: none;">
+            <div class="card mb-4">
                 <div class="card-header-custom d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0"><i class="bi bi-search me-2"></i> Cari Transaksi</h6>
+                    <h6 class="mb-0"><i class="bi bi-search me-2"></i> Pencarian &amp; Filter Data</h6>
                     <a href="{{ url_for('main.view_data_absensi_pegawai_manual') }}" class="btn-close-custom">
                         <i class="bi bi-x-lg"></i>
                     </a>
@@ -72,7 +74,7 @@
                             <input type="text" id="filterValue2" class="form-control-sm border" style="width: 180px;" placeholder="Nilai filter...">
 
                             <button id="btnRefresh" class="btn-refresh-custom ms-md-auto mt-2 mt-md-0">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                                <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                             </button>
                         </div>
 
@@ -94,15 +96,15 @@
                         <!-- Table -->
                         <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
                             <table class="table table-bordered table-striped text-center align-middle" id="tableCari">
-                                <thead style="background:#EB6831; position: sticky; top: 0; z-index: 1;">
+                                <thead>
                                     <tr>
-                                        <th style="color:white; width:40px;">No</th>
-                                        <th style="color:white; min-width:180px;">Nama</th>
-                                        <th style="color:white; width:100px;">Tanggal</th>
-                                        <th style="color:white; width:80px;">Jam</th>
-                                        <th style="color:white; width:60px;">Status</th>
-                                        <th style="color:white; min-width:150px;">UpdateBy</th>
-                                        <th style="color:white; width:80px;">Aksi</th>
+                                        <th>No</th>
+                                        <th>Nama</th>
+                                        <th>Tanggal</th>
+                                        <th>Jam</th>
+                                        <th>Status</th>
+                                        <th>Diperbarui Oleh</th>
+                                        <th>Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tableBody">
@@ -146,17 +148,6 @@
         </div>
     </div>
 </div>
-
-<style>
-    .filter-label-wide { min-width: 80px; font-weight: 600; font-size: 13px; }
-    .btn-refresh-custom { background-color: #EB6831; color: white; border: none; padding: 6px 20px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; }
-    .btn-refresh-custom:hover { background-color: #d95c28; }
-    .btn-refresh-custom:disabled { background-color: #ccc; cursor: not-allowed; }
-    .custom-select { border-radius: 6px; padding: 4px 8px; font-size: 13px; }
-    .text-dan { color: #EB6831; }
-    .table td { font-size: 12px; vertical-align: middle; padding: 6px 8px; }
-    .table th { font-size: 11px; padding: 8px 6px; }
-</style>
 {% endblock %}
 
 {% block script %}
@@ -237,7 +228,7 @@
             .then(result => {
                 loadingIndicator.style.display = 'none';
                 btnRefresh.disabled = false;
-                btnRefresh.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Refresh';
+                btnRefresh.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang';
                 
                 if (result.error) {
                     tableBody.innerHTML = `<tr><td colspan="7" class="text-danger">Error: ${result.error}</td></tr>`;
@@ -306,7 +297,7 @@
             .catch(err => {
                 loadingIndicator.style.display = 'none';
                 btnRefresh.disabled = false;
-                btnRefresh.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Refresh';
+                btnRefresh.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang';
                 tableBody.innerHTML = '<tr><td colspan="7" class="text-danger">Gagal mengambil data.</td></tr>';
             });
     }

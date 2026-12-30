@@ -1,200 +1,198 @@
 <!-- partials/nav_dashboard3.html -->
-<nav class="nxl-navigation">
+<nav class="nxl-navigation" aria-label="Navigasi Modul Kinerja Pribadi">
     <div class="navbar-wrapper">
+        <a href="{{ url_for('main.view_dashboard_kinerja') }}" class="sar-sidebar-brand">
+            <img src="{{ url_for('static', filename='images/logo-sar.png') }}" alt="Logo Basarnas Surabaya">
+            <div class="sar-brand-text">
+                <span class="sar-brand-title">SAR SURABAYA</span>
+                <span class="sar-brand-sub">Layanan Pegawai</span>
+            </div>
+        </a>
+
         <div class="navbar-content">
             <ul class="nxl-navbar">
-                <div class="custom-nav-header">
-                    <div class="header-container">
-                        <img src="{{ url_for('static', filename='static_dashboard_1/assets/images/logo-full.png') }}"
-                            alt="" width="40" height="auto">
-                        <div class="nxl-navigation-toggle toggle-btn-action">
-                        </div>
-                        <span class="nav-text-label nxl-mtext">HRIS Kansar</span>
-                    </div>
-                    <div class="header-container">
-                        <div class="nxl-navigation-toggle toggle-btn-action">
-                            <div id="menu-mini-button" class="btn-mini-style" style="cursor: pointer;">
-                                <i class="feather-menu"></i>
-                            </div>
-                            <div id="menu-expend-button" class="btn-expand-style" style="display: none;">
-                                <i class="feather-menu"></i>
-                            </div>
-                        </div>
-                        <span class="nav-text-label nxl-mtext">Navigation</span>
-                    </div>
-                    <div class="nav-separator"></div>
-                </div>
                 <li class="nxl-item nxl-caption">
-                    <label>Navigation</label>
+                    <label>Layanan Mandiri Pegawai</label>
                 </li>
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-microsoft"></i></span>
-                        <span class="nxl-mtext">Dashboards</span><span class="nxl-arrow"><i
-                                class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon"><i class="bi bi-speedometer2"></i></span>
+                        <span class="nxl-mtext">Beranda</span>
+                        <span class="nxl-arrow"><i class="bi bi-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_dashboard_kinerja') }}">
-                                <span class="nxl-micon"><i class="bi bi-layout-text-window-reverse"></i></span>
-                                <span class="nxl-mtext">Dashboard Kinerja</span>
+                                <span class="nxl-micon"><i class="bi bi-grid-1x2"></i></span>
+                                <span class="nxl-mtext">Ringkasan Kinerja</span>
                             </a>
                         </li>
                     </ul>
                 </li>
+
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-bar-chart-line-fill"></i></span>
-                        <span class="nxl-mtext">Pengajuan</span><span class="nxl-arrow"><i
-                                class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon"><i class="bi bi-file-earmark-plus"></i></span>
+                        <span class="nxl-mtext">Pengajuan</span>
+                        <span class="nxl-arrow"><i class="bi bi-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_pengajuan_skp') }}">
-                                <span class="nxl-micon"><i class="bi bi-star-fill"></i></span>
-                                <span class="nxl-mtext">SKP</span>
+                                <span class="nxl-micon"><i class="bi bi-award"></i></span>
+                                <span class="nxl-mtext">Pengajuan SKP</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_pengajuan_absensi') }}">
-                                <span class="nxl-micon"><i class="bi bi-file-earmark-break-fill"></i></span>
-                                <span class="nxl-mtext">Absensi</span>
+                                <span class="nxl-micon"><i class="bi bi-calendar-event"></i></span>
+                                <span class="nxl-mtext">Pengajuan Cuti &amp; Absensi</span>
                             </a>
                         </li>
                     </ul>
                 </li>
+
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-file-earmark-bar-graph"></i></span>
-                        <span class="nxl-mtext">Aktifitasku</span><span class="nxl-arrow"><i
-                                class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon"><i class="bi bi-clipboard2-data"></i></span>
+                        <span class="nxl-mtext">Aktivitas Saya</span>
+                        <span class="nxl-arrow"><i class="bi bi-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_aktifitasku_dashboard') }}">
-                                <span class="nxl-micon"><i class="bi bi-layout-text-window-reverse"></i></span>
-                                <span class="nxl-mtext">Dashboard</span></a>
+                                <span class="nxl-micon"><i class="bi bi-activity"></i></span>
+                                <span class="nxl-mtext">Ringkasan Aktivitas</span>
+                            </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_aktifitasku_buku_harian') }}">
                                 <span class="nxl-micon"><i class="bi bi-journal-text"></i></span>
-                                <span class="nxl-mtext">Buku Harian</span>
+                                <span class="nxl-mtext">Buku Harian Kerja</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_aktifitasku_dupak') }}">
-                                <span class="nxl-micon"><i class="bi bi-search"></i></span>
-                                <span class="nxl-mtext">Dupak</span>
+                                <span class="nxl-micon"><i class="bi bi-file-earmark-bar-graph"></i></span>
+                                <span class="nxl-mtext">Rekap DUPAK</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_aktifitasku_skp') }}">
-                                <span class="nxl-micon"><i class="bi bi-star-fill"></i></span>
-                                <span class="nxl-mtext">SKP</span>
+                                <span class="nxl-micon"><i class="bi bi-list-check"></i></span>
+                                <span class="nxl-mtext">Capaian SKP</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_aktifitasku_jadwal_piket') }}">
-                                <span class="nxl-micon"><i class="bi bi-calendar"></i></span>
-                                <span class="nxl-mtext">Jadwal Siaga</span>
+                                <span class="nxl-micon"><i class="bi bi-calendar3"></i></span>
+                                <span class="nxl-mtext">Jadwal Piket Siaga</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_aktifitasku_dinas_luar') }}">
-                                <span class="nxl-micon"><i class="bi bi-box-arrow-right"></i></span>
-                                <span class="nxl-mtext">Dinas Luar</span>
+                                <span class="nxl-micon"><i class="bi bi-briefcase"></i></span>
+                                <span class="nxl-mtext">Riwayat Dinas Luar</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_aktifitasku_update_pendukung') }}">
-                                <span class="nxl-micon"><i class="bi bi-cloud-upload-fill"></i></span>
-                                <span class="nxl-mtext">Update Pendukung</span>
+                                <span class="nxl-micon"><i class="bi bi-cloud-upload"></i></span>
+                                <span class="nxl-mtext">Unggah Bukti Pendukung</span>
                             </a>
                         </li>
                     </ul>
                 </li>
+
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-currency-dollar"></i></span>
-                        <span class="nxl-mtext">Benefit</span><span class="nxl-arrow"><i
-                                class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon"><i class="bi bi-wallet2"></i></span>
+                        <span class="nxl-mtext">Hak &amp; Tunjangan</span>
+                        <span class="nxl-arrow"><i class="bi bi-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_benefit_tunjangan_kinerja') }}">
-                                <span class="nxl-micon"><i class="bi bi-coin"></i></span>
+                                <span class="nxl-micon"><i class="bi bi-cash-stack"></i></span>
                                 <span class="nxl-mtext">Tunjangan Kinerja</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_benefit_rekap_uang_makan') }}">
-                                <span class="nxl-micon"><i class="bi bi-cash-stack"></i></span>
-                                <span class="nxl-mtext">Uang Makan</span>
+                                <span class="nxl-micon"><i class="bi bi-receipt"></i></span>
+                                <span class="nxl-mtext">Rekap Uang Makan</span>
                             </a>
                         </li>
                     </ul>
                 </li>
+
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-pencil-square"></i></span>
-                        <span class="nxl-mtext">Approval</span><span class="nxl-arrow"><i
-                                class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon"><i class="bi bi-check2-square"></i></span>
+                        <span class="nxl-mtext">Persetujuan Atasan</span>
+                        <span class="nxl-arrow"><i class="bi bi-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_approved_request') }}">
-                                <span class="nxl-micon"><i class="bi bi-unlock"></i></span>
-                                <span class="nxl-mtext">Need Approval</span>
+                                <span class="nxl-micon"><i class="bi bi-hourglass-split"></i></span>
+                                <span class="nxl-mtext">Menunggu Persetujuan</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_approval_approved') }}">
-                                <span class="nxl-micon"><i class="bi bi-lock"></i></span>
-                                <span class="nxl-mtext">Has Been Approved</span>
+                                <span class="nxl-micon"><i class="bi bi-check-circle"></i></span>
+                                <span class="nxl-mtext">Riwayat Persetujuan</span>
                             </a>
                         </li>
                     </ul>
                 </li>
+
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-person-square"></i></span>
-                        <span class="nxl-mtext">Profile</span><span class="nxl-arrow"><i
-                                class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon"><i class="bi bi-person-circle"></i></span>
+                        <span class="nxl-mtext">Profil Pegawai</span>
+                        <span class="nxl-arrow"><i class="bi bi-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_profile') }}">
-                                <span class="nxl-micon"><i class="bi bi-person"></i></span>
-                                <span class="nxl-mtext">Pribadi</span>
+                                <span class="nxl-micon"><i class="bi bi-person-badge"></i></span>
+                                <span class="nxl-mtext">Data Pribadi &amp; Sandi</span>
                             </a>
                         </li>
                     </ul>
                 </li>
+
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-send"></i></span>
-                        <span class="nxl-mtext">Kirim</span><span class="nxl-arrow"><i
-                                class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon"><i class="bi bi-chat-left-text"></i></span>
+                        <span class="nxl-mtext">Layanan &amp; Aspirasi</span>
+                        <span class="nxl-arrow"><i class="bi bi-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_kirim_kritik_saran') }}">
-                                <span class="nxl-micon"><i class="bi bi-pencil-fill"></i></span>
-                                <span class="nxl-mtext">Kritik & Saran</span>
+                                <span class="nxl-micon"><i class="bi bi-envelope-paper"></i></span>
+                                <span class="nxl-mtext">Kritik &amp; Saran</span>
                             </a>
                         </li>
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ url_for('main.view_kirim_forum_media_informasi') }}">
-                                <span class="nxl-micon"><i class="bi bi-info-circle"></i></span>
-                                <span class="nxl-mtext">FJB</span>
+                                <span class="nxl-micon"><i class="bi bi-megaphone"></i></span>
+                                <span class="nxl-mtext">Forum Media Informasi</span>
                             </a>
                         </li>
                     </ul>
                 </li>
-                <li class="nxl-item nxl-hasmenu">
+
+                <li class="nxl-item nxl-caption">
+                    <label>Navigasi Portal</label>
+                </li>
+                <li class="nxl-item">
                     <a href="{{ url_for('main.index') }}" class="nxl-link">
-                        <span class="nxl-micon"><i class="bi bi-house-fill"></i></span>
-                        <span class="nxl-mtext">Portal</span>
+                        <span class="nxl-micon"><i class="bi bi-house-door"></i></span>
+                        <span class="nxl-mtext">Kembali ke Portal Utama</span>
                     </a>
                 </li>
             </ul>

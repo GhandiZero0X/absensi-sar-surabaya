@@ -6,14 +6,15 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master File</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Master Butir Kegiatan</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_butir_kegiatan') }}">Data Master</a></li>
+                    <li class="breadcrumb-item active">Butir Kegiatan</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_butir_kegiatan') }}">Butir
-                        Kegiatan</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Pengelolaan katalog butir kegiatan fungsional per kelompok jabatan untuk acuan SKP dan DUPAK.</p>
         </div>
     </div>
 
@@ -21,7 +22,7 @@
         <div class="container-fluid">
             <div class="card mb-4 filter-card">
                 <div class="card-header-custom d-flex justify-content-between align-items-center"
-                    style="border-radius: 10px;">
+                    >
                     <h6 class="mb-0">
                         <i class="feather-file-text me-2"></i>Butir Kegiatan
                     </h6>
@@ -84,7 +85,7 @@
 
                                 <!-- Tombol refresh: disable dulu sampai group dipilih -->
                                 <button class="btn-refresh-custom mt-0 w-auto" id="btnRefreshJoblist" disabled>
-                                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                                    <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                                 </button>
 
                             </div>
@@ -94,10 +95,10 @@
                         </p>
                         <div class="table-responsive">
                             <table class="table table-bordered table-striped text-center align-middle">
-                                <thead style="background:#EB6831;">
+                                <thead>
                                     <tr>
-                                        <th style="color:white; vertical-align: middle;">Item ID</th>
-                                        <th style="color:white; vertical-align: middle;">Diskripsi</th>
+                                        <th>Item ID</th>
+                                        <th>Diskripsi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -191,7 +192,7 @@ document.getElementById('btnRefreshJoblist').addEventListener('click', async () 
             tbody.innerHTML += `<tr><td>${escapeHtml(row.item_id)}</td><td>${escapeHtml(row.deskripsi)}</td></tr>`;
         });
     } else {
-        tbody.innerHTML = '<tr><td colspan="2" style="padding:20px;">No records to display.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="2" style="padding:20px;">Belum ada data untuk ditampilkan.</td></tr>';
     }
 });
 

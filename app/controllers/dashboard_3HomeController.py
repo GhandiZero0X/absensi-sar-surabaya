@@ -7,6 +7,7 @@ from app.models.kinerja import BukuHarian, SkpPegawai
 from app.models.organisasi import Pegawai
 from app.models.siaga import JadwalSiaga
 from app.utils.security import safe_error_response
+from app.services.datetime_service import jakarta_today
 
 
 def get_active_pegawai():
@@ -33,7 +34,7 @@ def api_kinerja_dashboard_summary():
     """Statistik kinerja, grafik absensi 15 hari terakhir, dan aktivitas terbaru user aktif."""
     try:
         peg, atasan = get_active_pegawai()
-        today = date.today()
+        today = jakarta_today()
         start_15 = today - timedelta(days=14)
         start_month = date(today.year, today.month, 1)
 

@@ -1,82 +1,51 @@
+<!-- layout/baseDashboard3.html -->
 <!DOCTYPE html>
-<html lang="zxx">
+<html lang="id">
 
 <head>
     <meta charset="utf-8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="Portal Internal Basarnas Surabaya untuk mendukung administrasi, kepegawaian, operasional, dan layanan internal pegawai.">
-    <meta name="keywords" content="Basarnas, Basarnas Surabaya, Portal Internal, Kepegawaian, Operasional SAR">
-    <title>BHRIS Dashboard {% block title %}{% endblock %}</title>
+        content="Portal Kinerja, Aktivitas, dan Layanan Pribadi Pegawai — Kantor Pencarian dan Pertolongan Surabaya (Basarnas).">
+    <meta name="keywords" content="Basarnas, Basarnas Surabaya, Kinerja Pegawai, SKP, Buku Harian, Layanan Pegawai">
+    <title>SAR Surabaya — Kinerja Pribadi {% block title %}{% endblock %}</title>
+    <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='images/logo-sar.png') }}">
 
-    <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('static', filename='static_dashboard_3/assets/images/logo1.png') }}">
+    <!-- Consolidated Vendor CSS (tanpa duplikasi Bootstrap/theme) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/vendors.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/dataTables.bs5.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/daterangepicker.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/select2.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/select2-theme.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/sweetalert2.min.css') }}">
 
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_3/assets/css/bootstrap.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_3/assets/vendors/css/vendors.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_3/assets/vendors/css/daterangepicker.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_3/assets/vendors/css/jquery-jvectormap.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_3/assets/vendors/css/select2.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_3/assets/vendors/css/select2-theme.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_3/assets/vendors/css/jquery.time-to.min.css') }}">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_3/assets/css/theme.min.css') }}">
-    
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_2/assets/css/bootstrap.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_2/assets/vendors/css/vendors.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_2/assets/vendors/css/select2.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_2/assets/vendors/css/select2-theme.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_2/assets/css/theme.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_1/assets/vendors/css/daterangepicker.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_1/assets/vendors/css/jquery-jvectormap.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_1/assets/vendors/css/jquery.time-to.min.css') }}">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='static_dashboard_1/assets/css/theme.min.css') }}">
-
+    <!-- SAR Surabaya Design System -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sar-theme.css') }}">
+    {% block head_extra %}{% endblock %}
 </head>
 
 <body>
-    <!-- Header Start -->
+    {% set active_module = 'kinerja' %}
     {% include 'partials/header.html' %}
-    <!-- Header End -->
-
-    <!-- Sidebar Start -->
     {% include 'partials/nav_dashboard3.html' %}
-    <!-- Sidebar End -->
 
-    <!-- Main Start -->
     <main class="nxl-container">
-        {% block content %}
-        {% endblock %}
+        {% block content %}{% endblock %}
     </main>
-    <!-- Main End -->
 
-    <script src="{{ url_for('static', filename='static_dashboard_3/assets/vendors/js/vendors.min.js') }}"></script>
+    <!-- Consolidated Vendor JS -->
+    <script src="{{ url_for('static', filename='vendor/js/vendors.min.js') }}"></script>
     <script src="{{ url_for('static', filename='js/security.js') }}"></script>
-    <script src="{{ url_for('static', filename='static_dashboard_3/assets/vendors/js/daterangepicker.min.js') }}"></script>
-    <script src="{{ url_for('static', filename='static_dashboard_3/assets/vendors/js/apexcharts.min.js') }}"></script>
-    <script src="{{ url_for('static', filename='static_dashboard_3/assets/vendors/js/circle-progress.min.js') }}"></script>
-    <script src="{{ url_for('static', filename='static_dashboard_3/assets/js/common-init.min.js') }}"></script>
-    <script src="{{ url_for('static', filename='static_dashboard_3/assets/js/dashboard-init.min.js') }}"></script>
-    <script src="{{ url_for('static', filename='static_dashboard_3/assets/js/theme-customizer-init.min.js') }}"></script>
-    {% block script %}
-    {% endblock %}
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const signOutBtn = document.getElementById('headerSignOutBtn');
-            if (signOutBtn) {
-                signOutBtn.addEventListener('click', async function () {
-                    try {
-                        await fetch('/api/logout', { method: 'POST' });
-                    } catch (err) {
-                        console.error('Gagal logout:', err);
-                    } finally {
-                        window.location.href = "{{ url_for('main.index') }}";
-                    }
-                });
-            }
-        });
-    </script>
+    <script src="{{ url_for('static', filename='vendor/js/dataTables.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/js/dataTables.bs5.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/js/select2.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/js/daterangepicker.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/js/apexcharts.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/js/circle-progress.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/sar-core.js') }}"></script>
+    {% block script %}{% endblock %}
 </body>
 
 </html>

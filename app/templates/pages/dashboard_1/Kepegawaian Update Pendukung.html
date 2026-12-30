@@ -6,14 +6,15 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Kepegawaian</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pembaruan Bukti Pendukung</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_kepegawaian_update_pendukung') }}">Kepegawaian</a></li>
+                    <li class="breadcrumb-item active">Bukti Pendukung</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="/">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_kepegawaian_update_pendukung') }}">Update Pendukung</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Verifikasi dan pembaruan status dokumen pendukung untuk catatan TLM, PSW, sakit, dan izin pegawai.</p>
         </div>
     </div>
 
@@ -23,7 +24,7 @@
                 <span id="alertMessage"></span>
             </div>
 
-            <div class="card mb-4 shadow-sm border-0" style="border-radius: 10px;">
+            <div class="card mb-4 shadow-sm border-0" >
                 <div class="card-header-custom d-flex justify-content-between align-items-center p-3 border-bottom">
                     <h6 class="mb-0"><i class="feather-home me-2"></i>Update Pendukung</h6>
                 </div>
@@ -52,7 +53,7 @@
                         </div>
                         <div class="col-md-2">
                             <button class="btn btn-orange-figma btn-sm w-100" id="btnRefresh">
-                                <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                                <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
                             </button>
                         </div>
                     </div>
@@ -84,14 +85,6 @@
         </div>
     </div>
 </div>
-
-<style>
-    .input-custom-style { border: 1px solid #ccc; border-radius: 3px; padding: 3px 8px; font-size: 0.85rem; width: 100%; background-color: #fff; }
-    .form-label-custom { font-size: 0.85rem; color: #333; font-weight: 600; margin-bottom: 4px; }
-    .btn-orange-figma { background-color: #e66b30; color: #fff; border: none; border-radius: 5px; font-weight: 600; padding: 6px 12px; }
-    .btn-orange-figma:hover { background-color: #cc5a20; color: #fff; }
-    .sticky-top { position: sticky; top: 0; z-index: 10; }
-</style>
 {% endblock %}
 
 {% block script %}
@@ -169,7 +162,7 @@ $(document).ready(function() {
             console.error('❌ Search error:', xhr.responseText);
             $('#tableBody').html('<tr><td colspan="7" class="text-danger">Gagal memuat data</td></tr>');
         }).always(function() {
-            $btn.prop('disabled', false).html('<i class="bi bi-arrow-clockwise me-1"></i>Refresh');
+            $btn.prop('disabled', false).html('<i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang');
         });
     });
 

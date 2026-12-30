@@ -7,14 +7,15 @@
 <div class="nxl-content">
     <!-- Page Header -->
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Laporan</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Laporan Rekap Absensi Individu</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_laporan_rekap_absensi_individu') }}">Laporan &amp; Rekap</a></li>
+                    <li class="breadcrumb-item active">Rekap Individu</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="#">Laporan</a></li>
-                <li class="breadcrumb-item">Rekap Absensi Individu</li>
-            </ul>
+            <p class="sar-page-subtitle">Unduh rincian kehadiran harian per pegawai terpilih selama rentang periode kerja.</p>
         </div>
     </div>
 
@@ -25,64 +26,13 @@
 
                 <!-- Header Utama Halaman -->
                 <div class="card-header-custom d-flex justify-content-between align-items-center"
-                    style="border-radius: 10px;">
+                    >
                     <h6 class="mb-0">
                         <i class="ti ti-checkbox me-2"></i> Report Absensi Per Personal
                     </h6>
                 </div>
 
                 <!-- Custom CSS Style Khusus Halaman Ini -->
-                <style>
-                    .orange-section-header {
-                        background-color: #e66b30 !important;
-                        color: #ffffff !important;
-                        padding: 8px 15px;
-                        font-size: 0.9rem;
-                        font-weight: 500;
-                        border-radius: 6px 6px 0 0;
-                    }
-
-                    .inner-report-card {
-                        border: 1px solid #e0e0e0;
-                        border-radius: 6px;
-                        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-                    }
-
-                    .form-label-custom {
-                        font-size: 0.85rem;
-                        font-weight: 500;
-                        color: #333;
-                        min-width: 100px;
-                    }
-
-                    .btn-pill-run {
-                        background-color: #0000ff;
-                        color: white !important;
-                        border-radius: 50px;
-                        padding: 5px 30px;
-                        font-size: 0.8rem;
-                        border: none;
-                        font-weight: 600;
-                        letter-spacing: 0.5px;
-                        transition: all 0.2s ease;
-                    }
-
-                    .btn-pill-run:hover {
-                        background-color: #0000cc;
-                    }
-
-                    .custom-input-field {
-                        height: 31px;
-                        outline: none;
-                        border: 1px solid #dee2e6;
-                        border-radius: 4px;
-                        font-size: 0.85rem;
-                    }
-
-                    .custom-input-field:focus {
-                        border-color: #a8a8a8;
-                    }
-                </style>
 
                 <!-- Body Utama Content -->
                 <div class="card-body p-4">

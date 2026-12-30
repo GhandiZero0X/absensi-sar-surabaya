@@ -15,6 +15,7 @@ from app.models.siaga import (
     OtorisasiSiaga,
 )
 from app.utils.security import get_current_actor, safe_error_response, sanitize_excel_cell
+from app.services.datetime_service import jakarta_now, jakarta_today
 
 
 def data_siaga_absensi_kehadiran():
@@ -33,7 +34,7 @@ def data_siaga_absensi_kehadiran():
 
 def api_absensi_kehadiran_get():
     try:
-        tgl_str = request.args.get('tgl', datetime.now().strftime('%Y-%m-%d'))
+        tgl_str = request.args.get('tgl', jakarta_now().strftime('%Y-%m-%d'))
         unit_kerja_id = request.args.get('unit_kerja_id', '')
         shift = request.args.get('shift', '')
 
@@ -496,7 +497,7 @@ def api_buat_jadwal_siaga_generate():
             guid_oto = str(uuid.uuid4())
             unit = UnitKerja.query.get(unit_id)
             perihal = f'Jadwal Piket Siaga {unit.nama_unit if unit else unit_id} ({tahun}-{bulan:02d})'
-            now_dt = datetime.now()
+            now_dt = jakarta_now()
             db.session.add(OtorisasiSiaga(
                 guid_oto=guid_oto, unit_kerja_id=unit_id, trx='Jadwal Piket Siaga',
                 bulan=bulan, tahun=tahun, level_oto=1, status_act=-1,
@@ -563,7 +564,7 @@ def _query_jadwal_by_periode(periode, unit_id_raw, shift=''):
 
 def api_cetak_rekap_siaga_export():
     try:
-        periode = (request.args.get('periode') or date.today().strftime('%Y-%m')).strip()
+        periode = (request.args.get('periode') or jakarta_today().strftime('%Y-%m')).strip()
         unit_id = request.args.get('unit_kerja_id', '').strip()
         shift = request.args.get('shift', '').strip()
         rows, _, _ = _query_jadwal_by_periode(periode, unit_id, shift)
@@ -587,7 +588,7 @@ def api_cetak_rekap_siaga_export():
 
 def api_cetak_lembur_siaga_export():
     try:
-        periode = (request.args.get('periode') or date.today().strftime('%Y-%m')).strip()
+        periode = (request.args.get('periode') or jakarta_today().strftime('%Y-%m')).strip()
         unit_id = request.args.get('unit_kerja_id', '').strip()
         shift = request.args.get('shift', '').strip()
         rows, _, _ = _query_jadwal_by_periode(periode, unit_id, shift)
@@ -613,7 +614,7 @@ def api_cetak_lembur_siaga_export():
 
 def api_cetak_uang_siaga_export():
     try:
-        periode = (request.args.get('periode') or date.today().strftime('%Y-%m')).strip()
+        periode = (request.args.get('periode') or jakarta_today().strftime('%Y-%m')).strip()
         unit_id = request.args.get('unit_kerja_id', '').strip()
         shift = request.args.get('shift', '').strip()
         rows, _, tgl_akhir = _query_jadwal_by_periode(periode, unit_id, shift)

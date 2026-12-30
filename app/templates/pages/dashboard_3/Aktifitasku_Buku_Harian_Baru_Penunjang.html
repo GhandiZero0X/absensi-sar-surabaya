@@ -3,32 +3,65 @@
 {% block title %}- Buku Harian Baru (Penunjang){% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Aktifitasku</h5></div><ul class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('main.view_aktifitasku_buku_harian') }}">Buku Harian</a></li><li class="breadcrumb-item">Baru - Penunjang</li></ul></div></div>
-    <div class="main-content"><div class="container-fluid">
-        <div class="card shadow-sm border-0" style="border-radius:10px;">
-            <div class="card-header p-3 border-bottom"><h6 class="mb-0 fw-bold">Tambah Buku Harian - Unsur Penunjang</h6></div>
-            <div class="card-body">
-                <div id="alertBhForm"></div>
-                <div class="row g-3">
-                    <div class="col-md-4"><label class="form-label small fw-bold">Jabatan Aktif</label><input type="text" class="form-control form-control-sm" readonly value="{{ pegawai.jabatan_ref.nama_jabatan if pegawai and pegawai.jabatan_ref else '-' }}"></div>
-                    <div class="col-md-4"><label class="form-label small fw-bold">Atasan Langsung</label><input type="text" class="form-control form-control-sm" readonly value="{{ (atasan.nama ~ ' (' ~ atasan.nip ~ ')') if atasan else '-' }}"></div>
-                    <div class="col-md-4"><label class="form-label small fw-bold">Tanggal Kegiatan *</label><input type="date" id="bhTanggal" class="form-control form-control-sm"></div>
-                    <div class="col-md-12"><label class="form-label small fw-bold">Butir Kegiatan Penunjang</label>
-                        <select id="bhButir" class="form-select form-select-sm"><option value="">-- Pilih Butir Penunjang (Opsional) --</option>{% for b in butir_list %}<option value="{{ b.id }}" data-desc="{{ b.deskripsi }}" data-ak="{{ b.angka_kredit }}" data-satuan="{{ b.satuan_qty or 'Kegiatan' }}">[{{ b.kode_item }}] {{ b.deskripsi[:90] }}</option>{% endfor %}</select>
+    <div class="page-header">
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Catat Buku Harian — Unsur Penunjang</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_aktifitasku_buku_harian') }}">Buku Harian</a></li>
+                    <li class="breadcrumb-item active">Unsur Penunjang</li>
+                </ul>
+            </div>
+            <p class="sar-page-subtitle">Input kegiatan penunjang jabatan fungsional beserta bukti dukung operasional.</p>
+        </div>
+        <div class="page-header-right">
+            <a href="{{ url_for('main.view_aktifitasku_buku_harian') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Daftar Buku Harian
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-header"><h6 class="mb-0 fw-bold"><i class="bi bi-journal-plus me-2 text-orange"></i>Formulir Kegiatan Unsur Penunjang</h6></div>
+                <div class="card-body">
+                    <div id="alertBhForm"></div>
+                    <div class="sub-panel-card mb-3">
+                        <div class="sub-panel-header">Identitas Pelaksana &amp; Butir Penunjang</div>
+                        <div class="p-3">
+                            <div class="row g-3">
+                                <div class="col-md-4"><label class="form-label">Jabatan Aktif</label><input type="text" class="form-control form-control-sm" readonly value="{{ pegawai.jabatan_ref.nama_jabatan if pegawai and pegawai.jabatan_ref else '-' }}"></div>
+                                <div class="col-md-4"><label class="form-label">Atasan Langsung</label><input type="text" class="form-control form-control-sm" readonly value="{{ (atasan.nama ~ ' (' ~ atasan.nip ~ ')') if atasan else '-' }}"></div>
+                                <div class="col-md-4"><label class="form-label" for="bhTanggal">Tanggal Kegiatan <span class="text-danger">*</span></label><input type="date" id="bhTanggal" class="form-control form-control-sm"></div>
+                                <div class="col-12"><label class="form-label" for="bhButir">Butir Kegiatan Penunjang</label>
+                                    <select id="bhButir" class="form-select form-select-sm"><option value="">-- Pilih Butir Penunjang (Opsional) --</option>{% for b in butir_list %}<option value="{{ b.id }}" data-desc="{{ b.deskripsi }}" data-ak="{{ b.angka_kredit }}" data-satuan="{{ b.satuan_qty or 'Kegiatan' }}">[{{ b.kode_item }}] {{ b.deskripsi[:90] }}</option>{% endfor %}</select>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="col-12"><label class="form-label small fw-bold">Deskripsi Kegiatan *</label><textarea id="bhDeskripsi" class="form-control form-control-sm" rows="3" placeholder="Uraikan kegiatan penunjang yang dilaksanakan..."></textarea></div>
-                    <div class="col-md-3"><label class="form-label small fw-bold">Kuantitas</label><input type="number" step="0.01" id="bhQty" class="form-control form-control-sm" value="1"></div>
-                    <div class="col-md-3"><label class="form-label small fw-bold">Satuan</label><input type="text" id="bhSatuan" class="form-control form-control-sm" value="Kegiatan"></div>
-                    <div class="col-md-2"><label class="form-label small fw-bold">Angka Kredit</label><input type="number" step="0.0001" id="bhAk" class="form-control form-control-sm" value="0"></div>
-                    <div class="col-md-4"><label class="form-label small fw-bold">Lampiran Bukti (PDF/Gambar)</label><input type="file" id="bhFile" class="form-control form-control-sm" accept=".pdf,image/jpeg,image/png,image/webp"></div>
-                    <div class="col-12 text-end">
-                        <a href="{{ url_for('main.view_aktifitasku_buku_harian') }}" class="btn btn-sm btn-outline-secondary me-2">Kembali</a>
-                        <button type="button" id="btnSaveBh" class="btn btn-sm btn-primary px-4">Simpan Kegiatan</button>
+
+                    <div class="sub-panel-card mb-3">
+                        <div class="sub-panel-header">Uraian Kegiatan &amp; Bukti Pendukung</div>
+                        <div class="p-3">
+                            <div class="row g-3">
+                                <div class="col-12"><label class="form-label" for="bhDeskripsi">Deskripsi Kegiatan <span class="text-danger">*</span></label><textarea id="bhDeskripsi" class="form-control form-control-sm" rows="3" placeholder="Uraikan kegiatan penunjang yang dilaksanakan..."></textarea></div>
+                                <div class="col-4 col-md-3"><label class="form-label" for="bhQty">Kuantitas</label><input type="number" step="0.01" id="bhQty" class="form-control form-control-sm tabular-nums" value="1"></div>
+                                <div class="col-4 col-md-3"><label class="form-label" for="bhSatuan">Satuan</label><input type="text" id="bhSatuan" class="form-control form-control-sm" value="Kegiatan"></div>
+                                <div class="col-4 col-md-2"><label class="form-label" for="bhAk">Angka Kredit</label><input type="number" step="0.0001" id="bhAk" class="form-control form-control-sm tabular-nums" value="0"></div>
+                                <div class="col-md-4"><label class="form-label" for="bhFile">Lampiran Bukti (PDF / Gambar)</label><input type="file" id="bhFile" class="form-control form-control-sm" accept=".pdf,image/jpeg,image/png,image/webp"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-end gap-2">
+                        <a href="{{ url_for('main.view_aktifitasku_buku_harian') }}" class="btn btn-sm btn-outline-secondary">Kembali</a>
+                        <button type="button" id="btnSaveBh" class="btn btn-sm btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Simpan Kegiatan</button>
                     </div>
                 </div>
             </div>
         </div>
-    </div></div>
+    </div>
 </div>
 {% endblock %}
 {% block script %}

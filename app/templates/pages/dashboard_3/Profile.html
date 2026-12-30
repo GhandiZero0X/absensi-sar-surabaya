@@ -4,42 +4,52 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">Profil Pegawai</h5></div>
-            <ul class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('main.view_profile') }}">Biodata &amp; Riwayat</a></li></ul>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Profil Pegawai</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_kinerja') }}">Layanan Pegawai</a></li>
+                    <li class="breadcrumb-item active">Biodata &amp; Riwayat</li>
+                </ul>
+            </div>
+            <p class="sar-page-subtitle">Pemutakhiran data pribadi, foto profil, dan riwayat kepegawaian personel.</p>
         </div>
     </div>
+
     <div class="main-content">
         <div class="container-fluid">
             <div id="alertProfile"></div>
             {% if not pegawai %}
-            <div class="alert alert-info">Akun sistem ini ({{ session.get('nip') }}) tidak terikat ke record pegawai HRIS.</div>
+            <div class="alert alert-info">Akun sistem ini (<span class="tabular-nums fw-semibold">{{ session.get('nip') }}</span>) tidak terikat ke data pegawai HRIS.</div>
             {% else %}
             <div class="row g-4">
                 <div class="col-lg-4">
-                    <div class="card shadow-sm border-0 text-center p-4" style="border-radius:10px;">
-                        <div class="mx-auto mb-3 border rounded overflow-hidden d-flex align-items-center justify-content-center" style="width:140px;height:160px;background:#f8f9fa;" id="profileFotoWrap">
+                    <div class="card text-center p-4">
+                        <div class="mx-auto mb-3 border rounded overflow-hidden d-flex align-items-center justify-content-center" style="width:140px;height:164px;background:#F1F5F9;" id="profileFotoWrap">
                             {% if pegawai.foto_path %}
-                            <img src="{{ url_for('static', filename=pegawai.foto_path) }}" alt="Foto" style="width:100%;height:100%;object-fit:cover;">
+                            <img src="{{ url_for('static', filename=pegawai.foto_path) }}" alt="Foto Profil" style="width:100%;height:100%;object-fit:cover;">
                             {% else %}
                             <i class="bi bi-person-circle text-muted" style="font-size:64px;"></i>
                             {% endif %}
                         </div>
                         <h6 class="fw-bold mb-1">{{ pegawai.nama }}</h6>
-                        <p class="text-muted small mb-1">{{ pegawai.nip }}</p>
-                        <p class="small mb-2">{{ pegawai.jabatan_ref.nama_jabatan if pegawai.jabatan_ref else '-' }}</p>
-                        <span class="badge bg-primary mb-3">{{ pegawai.unit_kerja.nama_unit if pegawai.unit_kerja else '-' }}</span>
+                        <p class="text-muted small tabular-nums mb-1">NIP {{ pegawai.nip }}</p>
+                        <p class="small mb-2 text-secondary">{{ pegawai.jabatan_ref.nama_jabatan if pegawai.jabatan_ref else '-' }}</p>
+                        <span class="badge sar-badge-siaga px-3 py-1 mb-3">{{ pegawai.unit_kerja.nama_unit if pegawai.unit_kerja else '-' }}</span>
                         <div>
                             <input type="file" id="profileFotoInput" accept="image/jpeg,image/png,image/webp" class="d-none">
-                            <button type="button" id="btnUploadProfileFoto" class="btn btn-sm btn-outline-primary">Ganti Foto Profil</button>
+                            <button type="button" id="btnUploadProfileFoto" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="bi bi-camera me-1"></i>Ganti Foto Profil
+                            </button>
                             <div id="profileFotoName" class="small text-muted mt-1"></div>
                         </div>
                     </div>
                 </div>
+
                 <div class="col-lg-8">
-                    <div class="card shadow-sm border-0" style="border-radius:10px;">
-                        <div class="card-header p-3 border-bottom">
-                            <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                    <div class="card">
+                        <div class="card-header p-0 border-bottom">
+                            <ul class="nav nav-tabs orange-tab-bar border-0" role="tablist">
                                 <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-biodata" type="button">Biodata</button></li>
                                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-mutasi" type="button">Mutasi Unit</button></li>
                                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-jabatan" type="button">Jabatan</button></li>
@@ -51,52 +61,76 @@
                         </div>
                         <div class="card-body tab-content">
                             <div class="tab-pane fade show active" id="tab-biodata">
-                                <div class="row g-3">
-                                    <div class="col-md-6"><label class="form-label small fw-bold">Tempat Lahir</label><input type="text" id="profTempatLahir" class="form-control form-control-sm" value="{{ pegawai.tempat_lahir or '' }}"></div>
-                                    <div class="col-md-6"><label class="form-label small fw-bold">Tanggal Lahir</label><input type="date" id="profTglLahir" class="form-control form-control-sm" value="{{ pegawai.tgl_lahir.isoformat() if pegawai.tgl_lahir else '' }}"></div>
-                                    <div class="col-md-6"><label class="form-label small fw-bold">No. Telepon</label><input type="text" id="profTelp" class="form-control form-control-sm" value="{{ pegawai.no_telp or '' }}"></div>
-                                    <div class="col-md-6"><label class="form-label small fw-bold">Email</label><input type="email" id="profEmail" class="form-control form-control-sm" value="{{ pegawai.email or '' }}"></div>
-                                    <div class="col-md-6"><label class="form-label small fw-bold">Agama</label><input type="text" id="profAgama" class="form-control form-control-sm" value="{{ pegawai.agama or '' }}"></div>
-                                    <div class="col-md-6"><label class="form-label small fw-bold">Status Perkawinan</label><input type="text" id="profKawin" class="form-control form-control-sm" value="{{ pegawai.status_perkawinan or '' }}"></div>
-                                    <div class="col-md-6"><label class="form-label small fw-bold">No. KTP</label><input type="text" id="profKtp" class="form-control form-control-sm" value="{{ pegawai.no_ktp or '' }}"></div>
-                                    <div class="col-md-6"><label class="form-label small fw-bold">No. NPWP</label><input type="text" id="profNpwp" class="form-control form-control-sm" value="{{ pegawai.no_npwp or '' }}"></div>
-                                    <div class="col-12"><label class="form-label small fw-bold">Alamat</label><textarea id="profAlamat" class="form-control form-control-sm" rows="2">{{ pegawai.alamat or '' }}</textarea></div>
-                                    <div class="col-md-4"><label class="form-label small fw-bold">Kelurahan</label><input type="text" id="profKelurahan" class="form-control form-control-sm" value="{{ pegawai.kelurahan or '' }}"></div>
-                                    <div class="col-md-4"><label class="form-label small fw-bold">Kecamatan</label><input type="text" id="profKecamatan" class="form-control form-control-sm" value="{{ pegawai.kecamatan or '' }}"></div>
-                                    <div class="col-md-4"><label class="form-label small fw-bold">Kota</label><input type="text" id="profKota" class="form-control form-control-sm" value="{{ pegawai.kota or '' }}"></div>
-                                    <div class="col-12"><label class="form-label small fw-bold">Hobi</label><input type="text" id="profHobi" class="form-control form-control-sm" value="{{ pegawai.hobi or '' }}"></div>
-                                    <div class="col-12 text-end"><button type="button" id="btnSaveProfile" class="btn btn-sm btn-primary px-4">Simpan Biodata</button></div>
+                                <div class="sub-panel-card mb-3">
+                                    <div class="sub-panel-header">Identitas Pribadi &amp; Kontak</div>
+                                    <div class="p-3">
+                                        <div class="row g-3">
+                                            <div class="col-md-6"><label class="form-label">Tempat Lahir</label><input type="text" id="profTempatLahir" class="form-control form-control-sm" value="{{ pegawai.tempat_lahir or '' }}"></div>
+                                            <div class="col-md-6"><label class="form-label">Tanggal Lahir</label><input type="date" id="profTglLahir" class="form-control form-control-sm" value="{{ pegawai.tgl_lahir.isoformat() if pegawai.tgl_lahir else '' }}"></div>
+                                            <div class="col-md-6"><label class="form-label">No. Telepon</label><input type="text" id="profTelp" class="form-control form-control-sm tabular-nums" value="{{ pegawai.no_telp or '' }}"></div>
+                                            <div class="col-md-6"><label class="form-label">Email</label><input type="email" id="profEmail" class="form-control form-control-sm" value="{{ pegawai.email or '' }}"></div>
+                                            <div class="col-md-6"><label class="form-label">Agama</label><input type="text" id="profAgama" class="form-control form-control-sm" value="{{ pegawai.agama or '' }}"></div>
+                                            <div class="col-md-6"><label class="form-label">Status Perkawinan</label><input type="text" id="profKawin" class="form-control form-control-sm" value="{{ pegawai.status_perkawinan or '' }}"></div>
+                                            <div class="col-md-6"><label class="form-label">No. KTP</label><input type="text" id="profKtp" class="form-control form-control-sm tabular-nums" value="{{ pegawai.no_ktp or '' }}"></div>
+                                            <div class="col-md-6"><label class="form-label">No. NPWP</label><input type="text" id="profNpwp" class="form-control form-control-sm tabular-nums" value="{{ pegawai.no_npwp or '' }}"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sub-panel-card mb-3">
+                                    <div class="sub-panel-header">Domisili &amp; Informasi Tambahan</div>
+                                    <div class="p-3">
+                                        <div class="row g-3">
+                                            <div class="col-12"><label class="form-label">Alamat Lengkap</label><textarea id="profAlamat" class="form-control form-control-sm" rows="2">{{ pegawai.alamat or '' }}</textarea></div>
+                                            <div class="col-md-4"><label class="form-label">Kelurahan</label><input type="text" id="profKelurahan" class="form-control form-control-sm" value="{{ pegawai.kelurahan or '' }}"></div>
+                                            <div class="col-md-4"><label class="form-label">Kecamatan</label><input type="text" id="profKecamatan" class="form-control form-control-sm" value="{{ pegawai.kecamatan or '' }}"></div>
+                                            <div class="col-md-4"><label class="form-label">Kota / Kabupaten</label><input type="text" id="profKota" class="form-control form-control-sm" value="{{ pegawai.kota or '' }}"></div>
+                                            <div class="col-12"><label class="form-label">Hobi / Minat</label><input type="text" id="profHobi" class="form-control form-control-sm" value="{{ pegawai.hobi or '' }}"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="text-end">
+                                    <button type="button" id="btnSaveProfile" class="btn btn-sm btn-primary px-4 w-mobile-100">
+                                        <i class="bi bi-check-lg me-1"></i>Simpan Biodata
+                                    </button>
                                 </div>
                             </div>
+
                             <div class="tab-pane fade" id="tab-mutasi">
-                                <table class="table table-sm table-bordered"><thead><tr><th>Tgl Berlaku</th><th>Unit Kerja</th><th>No SK</th><th>Keterangan</th></tr></thead><tbody>
-                                {% for r in riwayat_mutasi %}<tr><td>{{ r.tgl_berlaku }}</td><td>{{ r.unit_kerja.nama_unit if r.unit_kerja else '-' }}</td><td>{{ r.no_sk or '-' }}</td><td>{{ r.keterangan or '-' }}</td></tr>{% else %}<tr><td colspan="4" class="text-center text-muted">Belum ada riwayat mutasi.</td></tr>{% endfor %}
-                                </tbody></table>
+                                <div class="table-responsive"><table class="table table-sm table-bordered table-hover"><thead><tr><th>Tgl Berlaku</th><th>Unit Kerja</th><th>No. SK</th><th>Keterangan</th></tr></thead><tbody>
+                                {% for r in riwayat_mutasi %}<tr><td class="tabular-nums">{{ r.tgl_berlaku }}</td><td>{{ r.unit_kerja.nama_unit if r.unit_kerja else '-' }}</td><td class="tabular-nums">{{ r.no_sk or '-' }}</td><td>{{ r.keterangan or '-' }}</td></tr>{% else %}<tr><td colspan="4" class="sar-empty-state">Belum ada riwayat mutasi.</td></tr>{% endfor %}
+                                </tbody></table></div>
                             </div>
+
                             <div class="tab-pane fade" id="tab-jabatan">
-                                <table class="table table-sm table-bordered"><thead><tr><th>Tgl Berlaku</th><th>Jabatan</th><th>No SK</th><th>Keterangan</th></tr></thead><tbody>
-                                {% for r in riwayat_jabatan %}<tr><td>{{ r.tgl_berlaku }}</td><td>{{ r.jabatan.nama_jabatan if r.jabatan else '-' }}</td><td>{{ r.no_sk or '-' }}</td><td>{{ r.keterangan or '-' }}</td></tr>{% else %}<tr><td colspan="4" class="text-center text-muted">Belum ada riwayat jabatan.</td></tr>{% endfor %}
-                                </tbody></table>
+                                <div class="table-responsive"><table class="table table-sm table-bordered table-hover"><thead><tr><th>Tgl Berlaku</th><th>Jabatan</th><th>No. SK</th><th>Keterangan</th></tr></thead><tbody>
+                                {% for r in riwayat_jabatan %}<tr><td class="tabular-nums">{{ r.tgl_berlaku }}</td><td>{{ r.jabatan.nama_jabatan if r.jabatan else '-' }}</td><td class="tabular-nums">{{ r.no_sk or '-' }}</td><td>{{ r.keterangan or '-' }}</td></tr>{% else %}<tr><td colspan="4" class="sar-empty-state">Belum ada riwayat jabatan.</td></tr>{% endfor %}
+                                </tbody></table></div>
                             </div>
+
                             <div class="tab-pane fade" id="tab-pangkat">
-                                <table class="table table-sm table-bordered"><thead><tr><th>Tgl Berlaku</th><th>No SK</th><th>Keterangan</th></tr></thead><tbody>
-                                {% for r in riwayat_pangkat %}<tr><td>{{ r.tgl_berlaku }}</td><td>{{ r.no_sk or '-' }}</td><td>{{ r.keterangan or '-' }}</td></tr>{% else %}<tr><td colspan="3" class="text-center text-muted">Belum ada riwayat pangkat.</td></tr>{% endfor %}
-                                </tbody></table>
+                                <div class="table-responsive"><table class="table table-sm table-bordered table-hover"><thead><tr><th>Tgl Berlaku</th><th>No. SK</th><th>Keterangan</th></tr></thead><tbody>
+                                {% for r in riwayat_pangkat %}<tr><td class="tabular-nums">{{ r.tgl_berlaku }}</td><td class="tabular-nums">{{ r.no_sk or '-' }}</td><td>{{ r.keterangan or '-' }}</td></tr>{% else %}<tr><td colspan="3" class="sar-empty-state">Belum ada riwayat pangkat.</td></tr>{% endfor %}
+                                </tbody></table></div>
                             </div>
+
                             <div class="tab-pane fade" id="tab-skp">
-                                <table class="table table-sm table-bordered"><thead><tr><th>Tahun</th><th>Deskripsi</th><th>Target</th><th>Status</th></tr></thead><tbody>
-                                {% for s in skp_list %}<tr><td>{{ s.tahun }}</td><td>{{ s.deskripsi }}</td><td>{{ s.target_qty }} {{ s.satuan_qty or '' }}</td><td>{{ s.status }}</td></tr>{% else %}<tr><td colspan="4" class="text-center text-muted">Belum ada data SKP.</td></tr>{% endfor %}
-                                </tbody></table>
+                                <div class="table-responsive"><table class="table table-sm table-bordered table-hover"><thead><tr><th>Tahun</th><th>Deskripsi</th><th>Target</th><th>Status</th></tr></thead><tbody>
+                                {% for s in skp_list %}<tr><td class="tabular-nums">{{ s.tahun }}</td><td>{{ s.deskripsi }}</td><td class="tabular-nums">{{ s.target_qty }} {{ s.satuan_qty or '' }}</td><td><span class="badge sar-badge-siaga">{{ s.status }}</span></td></tr>{% else %}<tr><td colspan="4" class="sar-empty-state">Belum ada data SKP.</td></tr>{% endfor %}
+                                </tbody></table></div>
                             </div>
+
                             <div class="tab-pane fade" id="tab-dinas">
-                                <table class="table table-sm table-bordered"><thead><tr><th>No Surat</th><th>Periode</th><th>Penempatan</th><th>Keterangan</th></tr></thead><tbody>
-                                {% for d in dinas_list %}<tr><td>{{ d.no_surat or '-' }}</td><td>{{ d.tgl_awal }} s/d {{ d.tgl_akhir }}</td><td>{{ d.penempatan or '-' }}</td><td>{{ d.keterangan or '-' }}</td></tr>{% else %}<tr><td colspan="4" class="text-center text-muted">Belum ada riwayat dinas luar.</td></tr>{% endfor %}
-                                </tbody></table>
+                                <div class="table-responsive"><table class="table table-sm table-bordered table-hover"><thead><tr><th>No. Surat</th><th>Periode</th><th>Penempatan</th><th>Keterangan</th></tr></thead><tbody>
+                                {% for d in dinas_list %}<tr><td class="tabular-nums">{{ d.no_surat or '-' }}</td><td class="tabular-nums">{{ d.tgl_awal }} s/d {{ d.tgl_akhir }}</td><td>{{ d.penempatan or '-' }}</td><td>{{ d.keterangan or '-' }}</td></tr>{% else %}<tr><td colspan="4" class="sar-empty-state">Belum ada riwayat dinas luar.</td></tr>{% endfor %}
+                                </tbody></table></div>
                             </div>
+
                             <div class="tab-pane fade" id="prestasi-content">
-                                <table class="table table-sm table-bordered"><thead><tr><th>Tanggal</th><th>Unsur</th><th>Kegiatan Disetujui</th><th>AK</th></tr></thead><tbody>
-                                {% for b in prestasi_list %}<tr><td>{{ b.tgl_kegiatan }}</td><td>{{ b.unsur }}</td><td>{{ b.deskripsi }}</td><td>{{ b.angka_kredit }}</td></tr>{% else %}<tr><td colspan="4" class="text-center text-muted">Belum ada capaian kegiatan disetujui.</td></tr>{% endfor %}
-                                </tbody></table>
+                                <div class="table-responsive"><table class="table table-sm table-bordered table-hover"><thead><tr><th>Tanggal</th><th>Unsur</th><th>Kegiatan Disetujui</th><th>Angka Kredit</th></tr></thead><tbody>
+                                {% for b in prestasi_list %}<tr><td class="tabular-nums">{{ b.tgl_kegiatan }}</td><td>{{ b.unsur }}</td><td>{{ b.deskripsi }}</td><td class="tabular-nums fw-semibold">{{ b.angka_kredit }}</td></tr>{% else %}<tr><td colspan="4" class="sar-empty-state">Belum ada capaian kegiatan disetujui.</td></tr>{% endfor %}
+                                </tbody></table></div>
                             </div>
                         </div>
                     </div>
@@ -153,7 +187,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const json = await res.json();
             showMsg(json.success ? 'success' : 'danger', json.message || json.error || 'Gagal upload foto.');
             if (json.success && json.data?.foto_url) {
-                document.getElementById('profileFotoWrap').innerHTML = `<img src="${escapeHtml(json.data.foto_url)}" alt="Foto" style="width:100%;height:100%;object-fit:cover;">`;
+                document.getElementById('profileFotoWrap').innerHTML = `<img src="${escapeHtml(json.data.foto_url)}" alt="Foto Profil" style="width:100%;height:100%;object-fit:cover;">`;
             }
         });
     }

@@ -6,21 +6,24 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master File</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Master Jabatan</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_jabatan') }}">Data Master</a></li>
+                    <li class="breadcrumb-item active">Master Jabatan</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_jabatan') }}">Master Jabatan</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Pengelolaan struktur kode jabatan, tipe fungsional/struktural, dan urutan hierarki jabatan.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_cari_master_jabatan') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search me-1"></i>Cari Jabatan</a></div>
     </div>
 
     <div class="main-content master-siaga">
         <div class="container-fluid">
             <div class="card mb-4 filter-card">
                 <div class="card-header-custom d-flex justify-content-between align-items-center"
-                    style="border-radius: 10px;">
+                    >
                     <h6 class="mb-0">
                         <i class="feather-award me-2"></i> Master Jabatan
                     </h6>
@@ -158,14 +161,14 @@
                     <div class="row g-3">
                         <div class="table-responsive">
                             <table class="table table-bordered table-striped text-center align-middle">
-                                <thead style="background:#EB6831;">
+                                <thead>
                                     <tr>
-                                        <th style="color:white; vertical-align: middle;">ID Job</th>
-                                        <th style="color:white; vertical-align: middle;">Item ID</th>
-                                        <th style="color:white; vertical-align: middle;">Deskripsi</th>
-                                        <th style="color:white; vertical-align: middle;">AK</th>
-                                        <th style="color:white; vertical-align: middle;">Type</th>
-                                        <th style="color:white; vertical-align: middle;">Unsur</th>
+                                        <th>ID Job</th>
+                                        <th>Item ID</th>
+                                        <th>Deskripsi</th>
+                                        <th>AK</th>
+                                        <th>Type</th>
+                                        <th>Unsur</th>
                                     </tr>
                                 </thead>
                                 <tbody>

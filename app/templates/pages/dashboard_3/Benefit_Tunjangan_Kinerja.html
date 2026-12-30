@@ -3,30 +3,47 @@
 {% block title %}- Tunjangan Kinerja{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Benefit</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">Tunjangan Kinerja</li></ul></div></div>
-    <div class="main-content"><div class="container-fluid">
-        <div class="card shadow-sm border-0 mb-3" style="border-radius:10px;">
-            <div class="card-header p-3 border-bottom d-flex justify-content-between align-items-center">
-                <h6 class="mb-0 fw-bold">Rincian Tunjangan Kinerja Saya</h6>
-                <div class="d-flex gap-2">
-                    <input type="month" id="tunkinPeriode" class="form-control form-control-sm" style="width:160px;">
-                    <button type="button" id="btnRefreshTunkin" class="btn btn-sm btn-primary">Refresh</button>
-                </div>
+    <div class="page-header">
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Tunjangan Kinerja</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_kinerja') }}">Hak &amp; Tunjangan</a></li>
+                    <li class="breadcrumb-item active">Tunjangan Kinerja</li>
+                </ul>
             </div>
-            <div class="card-body">
-                <div class="row g-3 mb-4">
-                    <div class="col-md-3"><div class="border rounded p-3"><div class="small text-muted">Tunjangan Dasar (Kelas <span id="tkClass">-</span>)</div><h5 class="fw-bold mb-0" id="tkDasar">Rp 0</h5></div></div>
-                    <div class="col-md-3"><div class="border rounded p-3"><div class="small text-muted">Total Potongan (%)</div><h5 class="fw-bold mb-0 text-warning" id="tkPct">0%</h5></div></div>
-                    <div class="col-md-3"><div class="border rounded p-3"><div class="small text-muted">Nilai Potongan</div><h5 class="fw-bold mb-0 text-danger" id="tkPot">Rp 0</h5></div></div>
-                    <div class="col-md-3"><div class="border rounded p-3"><div class="small text-muted">Estimasi Diterima</div><h5 class="fw-bold mb-0 text-success" id="tkBersih">Rp 0</h5></div></div>
-                </div>
-                <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center mb-0">
-                    <thead class="table-light"><tr><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>TLM</th><th>PSW</th><th>Potongan (%)</th><th>Keterangan</th></tr></thead>
-                    <tbody id="tbodyTunkin"><tr><td colspan="7" class="py-3 text-muted">Memuat data...</td></tr></tbody>
-                </table></div>
+            <p class="sar-page-subtitle">Ringkasan kelas jabatan, akumulasi potongan TLM/PSW, dan estimasi tunjangan kinerja bersih bulanan.</p>
+        </div>
+        <div class="page-header-right">
+            <div class="d-flex align-items-center gap-2">
+                <input type="month" id="tunkinPeriode" class="form-control form-control-sm" style="width:165px;">
+                <button type="button" id="btnRefreshTunkin" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
             </div>
         </div>
-    </div></div>
+    </div>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3"><div class="summary-card" style="border-left:4px solid #0F172A !important;"><div class="small text-muted fw-semibold">Tunjangan Dasar (Kelas <span id="tkClass">-</span>)</div><h5 class="fw-bold tabular-nums mb-0 mt-1" id="tkDasar">Rp 0</h5></div></div>
+                <div class="col-6 col-md-3"><div class="summary-card bg-warning-card"><div class="small text-muted fw-semibold">Total Potongan (%)</div><h5 class="fw-bold tabular-nums mb-0 mt-1" style="color:#B45309;" id="tkPct">0%</h5></div></div>
+                <div class="col-6 col-md-3"><div class="summary-card bg-danger-card"><div class="small text-muted fw-semibold">Nilai Potongan</div><h5 class="fw-bold tabular-nums mb-0 mt-1" style="color:#B91C1C;" id="tkPot">Rp 0</h5></div></div>
+                <div class="col-6 col-md-3"><div class="summary-card bg-success-card"><div class="small text-muted fw-semibold">Estimasi Diterima</div><h5 class="fw-bold tabular-nums mb-0 mt-1" style="color:#15803D;" id="tkBersih">Rp 0</h5></div></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h6 class="mb-0 fw-bold"><i class="bi bi-cash-stack me-2 text-orange"></i>Rincian Harian Potongan Tunjangan Kinerja</h6></div>
+                <div class="card-body p-0">
+                    <div class="table-responsive border-0">
+                        <table class="table table-bordered table-sm table-hover text-center align-middle mb-0">
+                            <thead><tr><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>TLM</th><th>PSW</th><th>Potongan (%)</th><th>Keterangan</th></tr></thead>
+                            <tbody id="tbodyTunkin"><tr><td colspan="7" class="sar-empty-state">Memuat data...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 {% block script %}
@@ -49,8 +66,8 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('tkBersih').textContent = rp(s.bersih);
         const rows = json.details || [];
         const tbody = document.getElementById('tbodyTunkin');
-        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" class="py-3 text-muted">Belum ada data absensi periode ini.</td></tr>'; return; }
-        tbody.innerHTML = rows.map(r => `<tr><td>${escapeHtml(r.tanggal)}</td><td>${escapeHtml(r.jam_masuk)}</td><td>${escapeHtml(r.jam_pulang)}</td><td>${escapeHtml(r.tingkat_tlm)}</td><td>${escapeHtml(r.tingkat_psw)}</td><td>${r.persen_pot}%</td><td class="text-start">${escapeHtml(r.keterangan)}</td></tr>`).join('');
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" class="sar-empty-state"><i class="bi bi-inbox me-1"></i>Belum ada data absensi pada periode ini.</td></tr>'; return; }
+        tbody.innerHTML = rows.map(r => `<tr><td class="tabular-nums">${escapeHtml(r.tanggal)}</td><td class="tabular-nums">${escapeHtml(r.jam_masuk)}</td><td class="tabular-nums">${escapeHtml(r.jam_pulang)}</td><td>${escapeHtml(r.tingkat_tlm)}</td><td>${escapeHtml(r.tingkat_psw)}</td><td class="tabular-nums">${r.persen_pot}%</td><td class="text-start">${escapeHtml(r.keterangan)}</td></tr>`).join('');
     }
     document.getElementById('btnRefreshTunkin').addEventListener('click', load);
     load();

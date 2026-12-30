@@ -6,15 +6,17 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Kepegawaian</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pencatatan Pegawai Cuti</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_kepegawaian_pegawai_cuti') }}">Kepegawaian</a></li>
+                    <li class="breadcrumb-item active">Pegawai Cuti</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="/">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_kepegawaian_pegawai_cuti') }}">Pegawai Cuti</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Input permohonan cuti resmi yang tersinkronisasi otomatis ke catatan kehadiran dan potongan tunjangan.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_kepegawaian_cari_cuti') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search me-1"></i>Cari Data Cuti</a></div>
     </div>
 
     <div class="main-content master-siaga">
@@ -25,7 +27,7 @@
             </div>
 
             <!-- Header Card -->
-            <div class="card-header-custom d-flex justify-content-between align-items-center mb-3" style="border-radius: 10px;">
+            <div class="card-header-custom d-flex justify-content-between align-items-center mb-3" >
                 <h6 class="mb-0"><i class="feather-user-x me-2"></i>Pegawai Cuti</h6>
                 <div class="header-actions">
                     <a href="{{ url_for('main.view_kepegawaian_cari_cuti') }}" class="btn p-0 border-0 bg-transparent shadow-none text-decoration-none" title="Cari Data" id="btnCariPage">
@@ -130,20 +132,6 @@
         </div>
     </div>
 </div>
-
-<style>
-    *, *::before, *::after { box-sizing: border-box; }
-    .sub-panel-card { border: 1px solid #dee2e6; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); background: #fff; }
-    .sub-panel-header { background-color: #e65c00; color: #fff; font-weight: 600; font-size: 0.9rem; padding: 8px 15px; width: 100%; border-radius: 8px 8px 0 0; }
-    .input-custom-style { border: 1px solid #ccc; border-radius: 3px; padding: 3px 8px; font-size: 0.85rem; width: 100%; max-width: 100%; background-color: #fff; position: relative; z-index: 1; }
-    input[type="date"].input-custom-style { cursor: pointer; min-height: 31px; }
-    .input-custom-style:focus { border-color: #e65c00; outline: none; z-index: 2; }
-    .form-label-custom { font-size: 0.85rem; color: #333; font-weight: 600; margin-bottom: 4px; }
-    .pegawai-item { cursor: pointer; padding: 6px 12px; }
-    .pegawai-item:hover { background-color: #f0f0f0; }
-    #pegawaiDropdown { position: absolute !important; z-index: 9999 !important; background: #fff; border: 1px solid #dee2e6; box-shadow: 0 4px 12px rgba(0,0,0,0.15); max-height: 200px; overflow-y: auto; }
-    .position-relative { position: relative; z-index: auto; }
-</style>
 {% endblock %}
 
 {% block script %}

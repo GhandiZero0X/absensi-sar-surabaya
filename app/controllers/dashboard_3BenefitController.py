@@ -6,6 +6,7 @@ from app.models.absensi import Absensi
 from app.models.master_absensi import Kalender, MasterTunjangan
 from app.models.organisasi import MasterTunkinClass
 from app.utils.security import safe_error_response
+from app.services.datetime_service import jakarta_today
 
 
 def benefit_tunjangan_kinerja():
@@ -28,7 +29,7 @@ def _month_bounds(periode_str):
 def api_benefit_tunkin():
     try:
         peg, _ = get_active_pegawai()
-        periode = (request.args.get('periode') or date.today().strftime('%Y-%m')).strip()
+        periode = (request.args.get('periode') or jakarta_today().strftime('%Y-%m')).strip()
         tgl_awal, tgl_akhir = _month_bounds(periode)
         if not peg:
             return jsonify({'success': True, 'periode': periode, 'summary': {'tunjangan': 0, 'persen_pot': 0, 'nilai_pot': 0, 'bersih': 0}, 'details': []})
@@ -91,7 +92,7 @@ def api_benefit_tunkin():
 def api_benefit_uang_makan():
     try:
         peg, _ = get_active_pegawai()
-        periode = (request.args.get('periode') or date.today().strftime('%Y-%m')).strip()
+        periode = (request.args.get('periode') or jakarta_today().strftime('%Y-%m')).strip()
         tgl_awal, tgl_akhir = _month_bounds(periode)
         if not peg:
             return jsonify({'success': True, 'periode': periode, 'summary': {'hari_hadir': 0, 'tarif': 0, 'total': 0}, 'details': []})

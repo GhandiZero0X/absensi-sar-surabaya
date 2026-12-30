@@ -1,26 +1,45 @@
 <!-- pages/dashboard_3/Aktifitasku_Dupak.html -->
 {% extends "layout/baseDashboard3.html" %}
-{% block title %}- DUPAK{% endblock %}
+{% block title %}- Rekap DUPAK{% endblock %}
 {% block content %}
 <div class="nxl-content">
-    <div class="page-header"><div class="page-header-left d-flex align-items-center"><div class="page-header-title"><h5 class="m-b-10">Aktifitasku</h5></div><ul class="breadcrumb"><li class="breadcrumb-item">DUPAK</li></ul></div></div>
-    <div class="main-content"><div class="container-fluid">
-        <div class="card shadow-sm border-0" style="border-radius:10px;">
-            <div class="card-header p-3 border-bottom d-flex justify-content-between align-items-center">
-                <h6 class="mb-0 fw-bold">Rekap Angka Kredit (DUPAK) Disetujui — Total: <span id="totalDupakAk" class="text-success">0</span></h6>
-                <div class="d-flex gap-2">
-                    <input type="number" id="dupakTahun" class="form-control form-control-sm" style="width:100px;">
-                    <button type="button" id="btnRefreshDupak" class="btn btn-sm btn-primary">Refresh</button>
-                </div>
+    <div class="page-header">
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Rekap DUPAK</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_aktifitasku_dashboard') }}">Aktivitas Saya</a></li>
+                    <li class="breadcrumb-item active">Rekap DUPAK</li>
+                </ul>
             </div>
-            <div class="card-body">
-                <div class="table-responsive"><table class="table table-bordered table-sm table-striped text-center mb-0">
-                    <thead class="table-light"><tr><th>#</th><th>Tanggal</th><th>Unsur</th><th>Deskripsi Kegiatan</th><th>Qty</th><th>Angka Kredit</th></tr></thead>
-                    <tbody id="tbodyDupak"><tr><td colspan="6" class="py-3 text-muted">Memuat data...</td></tr></tbody>
-                </table></div>
+            <p class="sar-page-subtitle">Daftar Usulan Penetapan Angka Kredit berdasarkan kegiatan harian yang telah disetujui.</p>
+        </div>
+        <div class="page-header-right">
+            <div class="d-flex align-items-center gap-2">
+                <input type="number" id="dupakTahun" class="form-control form-control-sm tabular-nums" style="width:100px;">
+                <button type="button" id="btnRefreshDupak" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
             </div>
         </div>
-    </div></div>
+    </div>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-file-earmark-bar-graph me-2 text-orange"></i>Rincian Angka Kredit Disetujui</h6>
+                    <span class="badge sar-badge-hadir px-3 py-2 tabular-nums">Total AK: <span id="totalDupakAk">0</span></span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive border-0">
+                        <table class="table table-bordered table-sm table-hover text-center align-middle mb-0">
+                            <thead><tr><th>No</th><th>Tanggal</th><th>Unsur</th><th>Deskripsi Kegiatan</th><th>Kuantitas</th><th>Angka Kredit</th></tr></thead>
+                            <tbody id="tbodyDupak"><tr><td colspan="6" class="sar-empty-state">Memuat data...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 {% block script %}
@@ -34,8 +53,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const json = await res.json();
         document.getElementById('totalDupakAk').textContent = json.total_ak ?? 0;
         const rows = json.data || [];
-        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="6" class="py-3 text-muted">Belum ada angka kredit disetujui pada tahun ini.</td></tr>'; return; }
-        tbody.innerHTML = rows.map(r => `<tr><td>${r.no}</td><td>${escapeHtml(r.tanggal)}</td><td>${escapeHtml(r.unsur)}</td><td class="text-start">${escapeHtml(r.deskripsi)}</td><td>${r.qty} ${escapeHtml(r.satuan)}</td><td class="fw-bold">${r.angka_kredit}</td></tr>`).join('');
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="6" class="sar-empty-state"><i class="bi bi-inbox me-1"></i>Belum ada angka kredit disetujui pada tahun ini.</td></tr>'; return; }
+        tbody.innerHTML = rows.map(r => `<tr><td class="tabular-nums">${r.no}</td><td class="tabular-nums text-nowrap">${escapeHtml(r.tanggal)}</td><td><span class="badge sar-badge-siaga">${escapeHtml(r.unsur)}</span></td><td class="text-start">${escapeHtml(r.deskripsi)}</td><td class="tabular-nums">${r.qty} ${escapeHtml(r.satuan)}</td><td class="tabular-nums fw-bold">${r.angka_kredit}</td></tr>`).join('');
     }
     document.getElementById('btnRefreshDupak').addEventListener('click', load);
     load();

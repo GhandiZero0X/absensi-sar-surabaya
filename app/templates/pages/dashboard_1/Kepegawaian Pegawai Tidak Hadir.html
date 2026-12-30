@@ -6,26 +6,22 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Kepegawaian</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pencatatan Pegawai Tidak Hadir</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_kepegawaian_pegawai_tidak_hadir') }}">Kepegawaian</a></li>
+                    <li class="breadcrumb-item active">Pegawai Tidak Hadir</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_pelanggaran') }}">Home</a></li>
-                <li class="breadcrumb-item">Pegawai Tidak Hadir</li>
-            </ul>
+            <p class="sar-page-subtitle">Pendataan ketidakhadiran pegawai dengan izin maupun tanpa keterangan (alpa) dalam rentang tanggal.</p>
         </div>
     </div>
 
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <style>
-                .input-custom-style { border: 1px solid #ccc; border-radius: 3px; padding: 5px 8px; font-size: 0.85rem; width: 100%; background-color: #fff; }
-                .input-custom-style:focus { border-color: #e65c00; outline: none; }
-                .form-label-custom { font-size: 0.85rem; color: #333; font-weight: 600; margin-bottom: 0; }
-            </style>
 
-            <div class="card mb-4 filter-card shadow-sm border-0" style="border-radius: 10px;">
+            <div class="card mb-4 filter-card shadow-sm border-0" >
                 <div class="card-header-custom d-flex justify-content-between align-items-center p-3 border-bottom" style="border-radius: 10px 10px 0 0;">
                     <h6 class="mb-0 fw-bold d-flex align-items-center gap-2 text-dark">
                         <i class="feather-user-minus"></i> Pegawai Tidak Hadir
@@ -75,10 +71,10 @@
                 </div>
             </div>
 
-            <div class="card shadow-sm border-0" style="border-radius: 10px;">
+            <div class="card shadow-sm border-0" >
                 <div class="card-header p-3 border-bottom d-flex justify-content-between align-items-center">
                     <h6 class="mb-0 fw-bold">Riwayat Pegawai Tidak Hadir</h6>
-                    <button type="button" id="btnRefreshTidakHadir" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                    <button type="button" id="btnRefreshTidakHadir" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang</button>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-bordered table-sm table-striped mb-0 text-center">

@@ -7,14 +7,17 @@
 <div class="nxl-content">
     <!-- [ page-header ] start -->
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Dashboard</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pengingat Kenaikan Gaji Berkala</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_pelanggaran') }}">Beranda</a></li>
+                    <li class="breadcrumb-item active">Pengingat KGB</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_dashboard_kgb') }}">KGB</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Daftar pegawai yang memenuhi masa kerja untuk usulan Kenaikan Gaji Berkala (KGB) periode terpilih.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_kepegawaian_cari_data_pegawai') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-people me-1"></i>Data Pegawai</a></div>
     </div>
     <!-- [ page-header ] end -->
     <!-- [ Main Content ] start -->
@@ -22,9 +25,9 @@
         <div class="container-fluid">
             <div class="card mb-4 filter-card">
                 <div class="card-header-custom d-flex justify-content-start align-items-center gap-3"
-                    style="border-radius: 10px; padding: 10px 15px;">
+                    >
                     <h6 class="mb-0">
-                        <i class="ti ti-speakerphone me-2"></i> Reminder
+                        <i class="bi bi-bell me-2"></i>Pengingat Tahunan
                     </h6>
 
                     <select id="tahunFilter" class="form-select form-select-sm" 
@@ -39,31 +42,6 @@
                     <div class="row g-3"></div>
                     <div class="row border-0">
                         <div class="col-12 mt-2">
-                            <style>
-                                .btn-orange {
-                                    background-color: #EB6831;
-                                    color: white;
-                                    border: 1px solid #1E1E1E;
-                                }
-
-                                .btn-orange:hover {
-                                    background-color: #d95c28;
-                                    color: white;
-                                    border: 1px solid #1E1E1E;
-                                }
-
-                                .btn-orange-outline {
-                                    border: 1px solid #1E1E1E;
-                                    color: #1E1E1E;
-                                    background: transparent;
-                                }
-
-                                .btn-orange-outline:hover {
-                                    background-color: #EB6831;
-                                    color: white;
-                                    border: 1px solid #1E1E1E;
-                                }
-                            </style>
 
                             <div class="button-responsive-wrapper"
                                 style="overflow-x: auto; white-space: nowrap; padding-bottom: 5px;">
@@ -85,15 +63,15 @@
                         <!-- TABLE -->
                         <div class="table-responsive">
                             <table class="table table-bordered table-striped text-center align-middle">
-                                <thead style="background:#EB6831;">
+                                <thead>
                                     <tr>
-                                        <th style="color:white; vertical-align: middle;">No</th>
-                                        <th style="color:white; vertical-align: middle;">NIP</th>
-                                        <th style="color:white; vertical-align: middle;">Nama</th>
-                                        <th style="color:white; vertical-align: middle;">TMT CPNS</th>
-                                        <th style="color:white; vertical-align: middle;">TMT PNS</th>
-                                        <th style="color:white; vertical-align: middle;">Gol Recruit</th>
-                                        <th style="color:white; vertical-align: middle;">Rentang</th>
+                                        <th>No</th>
+                                        <th>NIP</th>
+                                        <th>Nama</th>
+                                        <th>TMT CPNS</th>
+                                        <th>TMT PNS</th>
+                                        <th>Gol Recruit</th>
+                                        <th>Rentang</th>
                                     </tr>
                                 </thead>
                                 <tbody>

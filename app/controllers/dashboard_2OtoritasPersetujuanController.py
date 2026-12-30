@@ -10,6 +10,7 @@ from app import db
 from app.models.organisasi import Pegawai
 from app.models.siaga import OtorisasiSiaga, JadwalSiaga
 from app.utils.security import get_current_actor, sanitize_excel_cell, safe_error_response
+from app.services.datetime_service import jakarta_now
 
 
 def _check_otorisasi_export_role(tipe):
@@ -147,7 +148,7 @@ def export_otorisasi_excel():
             output,
             mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             as_attachment=True,
-            download_name=f'Otorisasi_{tipe}_{status}_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx',
+            download_name=f'Otorisasi_{tipe}_{status}_{jakarta_now().strftime("%Y%m%d_%H%M%S")}.xlsx',
         )
     except Exception as e:
         return safe_error_response('Gagal export Excel.', 500, exc=e)
@@ -200,7 +201,7 @@ def export_otorisasi_pdf():
             buffer,
             mimetype='application/pdf',
             as_attachment=True,
-            download_name=f'Otorisasi_{tipe}_{status}_{datetime.now().strftime("%Y%m%d_%H%M%S")}.pdf',
+            download_name=f'Otorisasi_{tipe}_{status}_{jakarta_now().strftime("%Y%m%d_%H%M%S")}.pdf',
         )
     except Exception as e:
         return safe_error_response('Gagal export PDF.', 500, exc=e)
@@ -250,7 +251,7 @@ def api_otorisasi_kakansar_approve():
         oto.status_act = int(act)
         oto.keterangan = keterangan
         oto.approver_nip = get_current_actor()
-        oto.tgl_keputusan = datetime.now()
+        oto.tgl_keputusan = jakarta_now()
 
         if act == '0' and oto.unit_kerja_id:
             JadwalSiaga.query.filter(
@@ -388,7 +389,7 @@ def api_otorisasi_kasiops_approve():
         oto.status_act = int(act)
         oto.keterangan = keterangan
         oto.approver_nip = get_current_actor()
-        oto.tgl_keputusan = datetime.now()
+        oto.tgl_keputusan = jakarta_now()
 
         if act == '3':
             oto_l2 = OtorisasiSiaga.query.filter_by(guid_oto=guid_oto, level_oto=2).first()

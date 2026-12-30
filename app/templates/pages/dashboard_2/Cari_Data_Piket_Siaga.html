@@ -4,16 +4,21 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title"><h5 class="m-b-10">Cari Data</h5></div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_cari_data_piket_siaga') }}">Piket Siaga</a></li>
-            </ul>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pencarian Jadwal Piket Siaga</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_data_siaga_membuat_jadwal_piket_siaga') }}">Operasional Piket</a></li>
+                    <li class="breadcrumb-item active">Cari Jadwal Piket</li>
+                </ul>
+            </div>
+            <p class="sar-page-subtitle">Penelusuran jadwal piket siaga aktif berdasarkan bulan, unit kerja, shift, atau nama personel.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_data_siaga_membuat_jadwal_piket_siaga') }}" class="btn btn-sm btn-primary"><i class="bi bi-calendar-plus me-1"></i>Susun Jadwal</a></div>
     </div>
     <div class="main-content master-siaga">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm border-0" style="border-radius:10px;">
+            <div class="card mb-4">
                 <div class="card-header-custom p-3 border-bottom">
                     <h6 class="mb-0 fw-bold"><i class="bi bi-search me-2"></i>Cari Data Jadwal Piket Siaga</h6>
                 </div>
@@ -37,7 +42,7 @@
                     </div>
                     <div class="table-responsive">
                         <table class="table table-bordered table-sm table-striped text-center align-middle mb-0">
-                            <thead style="background:#EB6831;color:#fff;">
+                            <thead>
                                 <tr><th>No</th><th>Tanggal</th><th>NIP</th><th>Nama</th><th>Unit Kerja</th><th>Shift</th><th>Fungsional</th><th>Status</th></tr>
                             </thead>
                             <tbody id="tbodyCariPiket"><tr><td colspan="8" class="py-3 text-muted">Memuat data...</td></tr></tbody>
@@ -64,7 +69,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const json = await res.json();
         const rows = json.data || [];
         if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="8" class="py-3 text-muted">No records to display.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="py-3 text-muted">Belum ada data untuk ditampilkan.</td></tr>';
             return;
         }
         tbody.innerHTML = rows.map(r => `

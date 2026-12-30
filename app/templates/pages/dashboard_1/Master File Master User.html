@@ -6,21 +6,24 @@
 {% block content %}
 <div class="nxl-content">
     <div class="page-header">
-        <div class="page-header-left d-flex align-items-center">
-            <div class="page-header-title">
-                <h5 class="m-b-10">Master File</h5>
+        <div class="page-header-left">
+            <div class="sar-header-top-row">
+                <div class="page-header-title"><h5>Pengelolaan Akun Pengguna</h5></div>
+                <ul class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_user') }}">Data Master</a></li>
+                    <li class="breadcrumb-item active">Akun Pengguna</li>
+                </ul>
             </div>
-            <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.view_master_user') }}">User Account</a></li>
-            </ul>
+            <p class="sar-page-subtitle">Pengaturan level akses admin/operator modul kepegawaian serta pembaruan foto profil akun pegawai.</p>
         </div>
+        <div class="page-header-right"><a href="{{ url_for('main.view_cari_user_account') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search me-1"></i>Cari Akun</a></div>
     </div>
 
     <div class="main-content">
         <div class="container-fluid">
-            <div class="card mb-4 shadow-sm" style="border-radius: 10px; overflow: hidden; border: none;">
+            <div class="card mb-4">
                 <div class="card-header-custom d-flex justify-content-between align-items-center"
-                    style="border-radius: 10px;">
+                    >
                     <h6 class="mb-0">
                         <i class="ti ti-calendar-plus me-2"></i> Master User HRIS
                     </h6>
@@ -89,12 +92,12 @@
                             <div class="table-responsive border" style="border-radius: 5px;">
                                 <div class="table-responsive">
                                     <table class="table table-bordered table-striped text-center align-middle">
-                                        <thead style="background:#EB6831;">
+                                        <thead>
                                             <tr>
-                                                <th style="color:white; vertical-align: middle;">Nama</th>
-                                                <th style="color:white; vertical-align: middle;">Type</th>
-                                                <th style="color:white; vertical-align: middle;">Isi Akses</th>
-                                                <th style="color:white; vertical-align: middle;">Type Akses</th>
+                                                <th>Nama</th>
+                                                <th>Type</th>
+                                                <th>Isi Akses</th>
+                                                <th>Type Akses</th>
                                             </tr>
                                         </thead>
                                         <tbody id="operatorFormsTableBody">
@@ -149,7 +152,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function renderOperatorForms(forms) {
         if (!forms || forms.length === 0) {
-            tbodyForms.innerHTML = `<tr><td colspan="4" style="padding:20px;">No records to display.</td></tr>`;
+            tbodyForms.innerHTML = `<tr><td colspan="4" style="padding:20px;">Belum ada data untuk ditampilkan.</td></tr>`;
             return;
         }
 
