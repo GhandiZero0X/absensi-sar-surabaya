@@ -1,1097 +1,721 @@
-# controllers/dashboard_2MasterDataController.py
-from flask import render_template, request, jsonify
-from datetime import datetime
 import uuid
+from datetime import datetime
+from flask import render_template, request, jsonify, session
 from app import db
-from app.models.pegawaiModel import Pegawai
-from app.models.unitKerjaModel import MfUnitKerja
-from app.models.timSiagaModel import MfTimSiaga
-from app.models.timSiagaAnggotaModel import MfTimSiagaAnggota
-from app.models.logActivityModel import LogActivity
-from app.models.otorisasiModel import Otorisasi
-from app.models.shiftModel import MfShift
-from app.models.emailSendModel import MfEmailSend
+from app.models.organisasi import Pegawai, UnitKerja
+from app.models.master_absensi import JamKerjaShift
+from app.models.siaga import TimSiaga, TimSiagaAnggota, JadwalSiaga, OtorisasiSiaga
+from app.models.konten import AppSetting
+
 
 def master_data_email_broadcast():
-    """Render halaman Master Data Email Broadcast."""
     return render_template('pages/dashboard_2/Master_Data_Email_Broadcast.html')
 
+
 def api_email_broadcast_get():
-    """
-    API: Get data konfigurasi email (seperti Btnfind_Click di VB.NET)
-    """
     try:
-        # Ambil record pertama
-        email_config = MfEmailSend.query.first()
-        
-        if not email_config:
-            return jsonify({
-                'success': True,
-                'data': {
-                    'email_send': '',
-                    'pass_send': '',
-                    'smtp_send': '',
-                    'port_send': '',
-                    'update_info': '',
-                }
-            })
-        
-        # Cari nama pegawai yang update
+        keys = ('smtp_email', 'smtp_host', 'smtp_port')
+        rows = {s.setting_key: s for s in AppSetting.query.filter(AppSetting.setting_key.in_(keys)).all()}
+        email_s = rows.get('smtp_email')
+        host_s = rows.get('smtp_host')
+        port_s = rows.get('smtp_port')
+
         update_info = ''
-        if email_config.UPDATE_BY:
-            peg = Pegawai.query.get(email_config.UPDATE_BY)
-            nama_update = peg.NAMA if peg else email_config.UPDATE_BY
-            tgl_update = email_config.UPDATE_DATE.strftime('%d/%m/%Y %H:%M:%S') if email_config.UPDATE_DATE else ''
-            update_info = f'{nama_update} - {tgl_update}'
-        
+        if email_s and email_s.updated_by:
+            peg = Pegawai.query.filter_by(nip=email_s.updated_by).first()
+            nama_u = peg.nama if peg else email_s.updated_by
+            tgl_u = email_s.updated_at.strftime('%d/%m/%Y %H:%M:%S') if email_s.updated_at else ''
+            update_info = f'{nama_u} - {tgl_u}'
+
         return jsonify({
             'success': True,
             'data': {
-                'email_send': email_config.EMAIL_SEND or '',
-                'pass_send': email_config.PASS_SEND or '',
-                'smtp_send': email_config.SMTP_SEND or '',
-                'port_send': email_config.PORT_SENT or '',
+                'email_send': email_s.setting_value if email_s else '',
+                'pass_send': '',
+                'smtp_send': host_s.setting_value if host_s else '',
+                'port_send': port_s.setting_value if port_s else '',
                 'update_info': update_info,
-            }
+            },
         })
-        
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)})
+    except Exception:
+        return jsonify({'error': 'Gagal memuat konfigurasi email'})
 
 
 def api_email_broadcast_save():
-    """
-    API: Simpan/Update konfigurasi email (seperti BtnSave_Click di VB.NET)
-    """
     try:
-        data = request.get_json()
-        email_send = data.get('email_send', '').strip()
-        pass_send = data.get('pass_send', '').strip()
-        smtp_send = data.get('smtp_send', '').strip()
-        port_send = data.get('port_send', '').strip()
-        
-        # Validasi (seperti VB.NET: Email atau Password Kosong)
-        if not email_send or not pass_send:
-            return jsonify({'error': 'Email atau Password tidak boleh kosong'})
-        
-        # Cari existing config
-        email_config = MfEmailSend.query.first()
-        
-        if email_config:
-            # Update existing (seperti VB.NET: Update MFEmailSend)
-            email_config.EMAIL_SEND = email_send
-            email_config.PASS_SEND = pass_send
-            email_config.SMTP_SEND = smtp_send
-            email_config.PORT_SENT = port_send
-            email_config.UPDATE_BY = 'admin'
-            email_config.UPDATE_DATE = datetime.now()
-        else:
-            # Insert baru
-            new_config = MfEmailSend(
-                EMAIL_SEND=email_send,
-                PASS_SEND=pass_send,
-                SMTP_SEND=smtp_send,
-                PORT_SENT=port_send,
-                UPDATE_BY='admin',
-                UPDATE_DATE=datetime.now()
-            )
-            db.session.add(new_config)
-        
+        data = request.get_json(silent=True) or {}
+        email_send = str(data.get('email_send', '')).strip()
+        smtp_send = str(data.get('smtp_send', '')).strip()
+        port_send = str(data.get('port_send', '')).strip()
+
+        if not email_send:
+            return jsonify({'error': 'Email tidak boleh kosong'})
+
+        actor = session.get('nip', 'admin')
+        for key, val in (('smtp_email', email_send), ('smtp_host', smtp_send), ('smtp_port', port_send)):
+            row = AppSetting.query.get(key)
+            if row:
+                row.setting_value = val
+                row.updated_by = actor
+            else:
+                db.session.add(AppSetting(setting_key=key, setting_value=val, is_secret=False, updated_by=actor))
+
         db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': 'Update Setting Email Broadcast Sukses'
-        })
-        
-    except Exception as e:
+        return jsonify({'success': True, 'message': 'Update Setting Email Broadcast Sukses'})
+    except Exception:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)})
+        return jsonify({'error': 'Gagal menyimpan konfigurasi email'})
+
 
 def master_data_kgr():
-    """Render halaman Master Data KGR."""
-    unit_kerja_list = MfUnitKerja.query.order_by(MfUnitKerja.NAMA_UNIT_KERJA.asc()).all()
-    return render_template(
-        'pages/dashboard_2/Master_Data_KGR.html',
-        unit_kerja_list=unit_kerja_list
-    )
+    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(UnitKerja.nama_unit.asc()).all()
+    return render_template('pages/dashboard_2/Master_Data_KGR.html', unit_kerja_list=unit_kerja_list)
 
-def api_kgr_search_pegawai():
-    """
-    API pencarian pegawai untuk form KGR (seperti AutoComPeg di VB.NET)
-    """
+
+def _search_pegawai_siaga():
     keyword = request.args.get('keyword', '').strip()
     if len(keyword) < 2:
         return jsonify({'data': []})
-
     pegawai_list = (
-        Pegawai.query
-        .filter(Pegawai.NAMA.ilike(f'%{keyword}%'))
-        .order_by(Pegawai.NAMA.asc())
+        Pegawai.query.filter(Pegawai.is_keluar.is_(False), Pegawai.nama.ilike(f'%{keyword}%'))
+        .order_by(Pegawai.nama.asc())
         .limit(15)
         .all()
     )
+    return jsonify({'data': [{'nip': p.nip, 'nama': p.nama} for p in pegawai_list]})
 
-    return jsonify({
-        'data': [
-            {'nip': p.NIP, 'nama': p.NAMA}
-            for p in pegawai_list
-        ]
-    })
+
+def api_kgr_search_pegawai():
+    return _search_pegawai_siaga()
+
 
 def api_kgr_get_shift():
-    """API: Get list shift untuk dropdown"""
     try:
-        shift_list = MfShift.query.filter(
-            MfShift.IS_AKTIF == 'Y'
-        ).order_by(MfShift.NAMA_SHIFT.asc()).all()
-        
-        return jsonify({
-            'success': True,
-            'data': [
-                {
-                    'shift_id': s.SHIFT_ID,
-                    'nama_shift': s.NAMA_SHIFT
-                }
-                for s in shift_list
-            ]
-        })
-    except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+        shifts = (
+            JamKerjaShift.query.filter_by(jenis_jadwal='piket_siaga', is_aktif=True)
+            .order_by(JamKerjaShift.nama_shift.asc())
+            .all()
+        )
+        return jsonify({'success': True, 'data': [{'shift_id': s.kode_shift, 'nama_shift': s.nama_shift} for s in shifts]})
+    except Exception:
+        return jsonify({'error': 'Gagal memuat shift', 'data': []})
+
 
 def api_kgr_save():
-    """
-    API: Simpan/Update KGR
-    Mirip dengan BtnSave_Click di VB.NET (tanpa UserAccount & HakAksesForm)
-    """
     try:
-        data = request.get_json()
-        guid_tim = data.get('guid_tim', '')
-        periode = data.get('periode', '')
-        shift = data.get('shift', '')
-        no_urut = data.get('no_urut', '0')
-        unit_kerja_id = data.get('unit_kerja_id', '')
-        fungsional = data.get('fungsional', '')
-        nip = data.get('nip', '')
-        check_lintas_tim = data.get('check_lintas_tim', False)
-        is_new = data.get('is_new', True)
-        
-        # Validasi
-        if not periode:
-            return jsonify({'error': 'Periode tidak boleh kosong'})
-        if not no_urut or no_urut == '0':
-            return jsonify({'error': 'No Urut tidak boleh kosong'})
-        if not unit_kerja_id:
-            return jsonify({'error': 'Unit Kerja tidak boleh kosong'})
-        if not nip:
-            return jsonify({'error': 'Pegawai tidak boleh kosong'})
-        
-        tahun = periode[:4]
-        bulan = periode[5:7]
-        
-        # Cek apakah pegawai sudah ada di tim lain (jika bukan lintas tim)
+        data = request.get_json(silent=True) or {}
+        guid_tim = str(data.get('guid_tim', '')).strip()
+        periode = str(data.get('periode', '')).strip()
+        shift = str(data.get('shift', '')).strip()
+        no_urut = str(data.get('no_urut', '0')).strip()
+        unit_kerja_id = str(data.get('unit_kerja_id', '')).strip()
+        fungsional = str(data.get('fungsional', 'KGR')).strip()
+        nip = str(data.get('nip', '')).strip()
+        check_lintas_tim = bool(data.get('check_lintas_tim', False))
+        is_new = bool(data.get('is_new', True))
+
+        if not periode or len(periode) < 7 or not unit_kerja_id.isdigit() or not nip:
+            return jsonify({'error': 'Periode, Unit Kerja, dan Pegawai wajib diisi'})
+
+        tahun = int(periode[:4])
+        bulan = int(periode[5:7])
+        no_urut_int = int(no_urut) if no_urut.isdigit() else 1
+        unit_id_int = int(unit_kerja_id)
+
+        peg = Pegawai.query.filter_by(nip=nip).first()
+        if not peg:
+            return jsonify({'error': 'Pegawai tidak ditemukan'})
+
         if not check_lintas_tim:
-            existing = MfTimSiagaAnggota.query.filter(
-                MfTimSiagaAnggota.NIP == nip,
-                MfTimSiagaAnggota.IS_AKTIF == 'Y',
-                MfTimSiagaAnggota.BULAN_PERIODE == bulan,
-                MfTimSiagaAnggota.TAHUN_PERIODE == tahun,
-                MfTimSiagaAnggota.SHIFT == shift,
-                MfTimSiagaAnggota.GUID_TIM != (guid_tim if not is_new else '')
-            ).first()
-            
-            if existing:
-                peg = Pegawai.query.get(nip)
-                return jsonify({
-                    'error': f'Pegawai {peg.NAMA if peg else nip} sudah terdaftar di tim lain'
-                })
-        
-        try:
-            if is_new:
-                # Cari atau buat header di MF_TIM_SIAGA
-                existing_header = MfTimSiaga.query.filter(
-                    MfTimSiaga.BULAN_PERIODE == bulan,
-                    MfTimSiaga.TAHUN_PERIODE == tahun,
-                    MfTimSiaga.SHIFT == shift,
-                    MfTimSiaga.ID_UNIT_KERJA == str(unit_kerja_id),
-                    MfTimSiaga.FUNGSIONAL_TIM == fungsional,
-                    MfTimSiaga.NO_URUT_TIM == int(no_urut) if no_urut else 0
-                ).first()
-                
-                if existing_header:
-                    guid_tim = existing_header.GUID_TIM
-                else:
-                    guid_tim = str(uuid.uuid4())
-                    tim_header = MfTimSiaga(
-                        GUID_TIM=guid_tim,
-                        NO_URUT_TIM=int(no_urut) if no_urut else 0,
-                        NAMA_TIM=f'KGR-{fungsional}-{no_urut}',
-                        ID_UNIT_KERJA=str(unit_kerja_id),
-                        IS_AKTIF='Y',
-                        BULAN_PERIODE=bulan,
-                        TAHUN_PERIODE=tahun,
-                        FUNGSIONAL_TIM=fungsional,
-                        SHIFT=shift,
-                        UPDATE_BY='admin',
-                        UPDATE_DATE=datetime.now()
-                    )
-                    db.session.add(tim_header)
-                    db.session.flush()
-                
-                # Insert anggota
-                new_anggota = MfTimSiagaAnggota(
-                    GUID_TIM=guid_tim,
-                    NIP=nip,
-                    FUNGSIONAL=fungsional,
-                    IS_AKTIF='Y',
-                    ID_UNIT_KERJA=str(unit_kerja_id),
-                    NO_URUT=int(no_urut) if no_urut else 0,
-                    BULAN_PERIODE=bulan,
-                    TAHUN_PERIODE=tahun,
-                    SHIFT=shift,
-                    UPDATE_BY='admin',
-                    UPDATE_DATE=datetime.now()
+            dup_q = (
+                db.session.query(TimSiagaAnggota)
+                .join(TimSiaga, TimSiagaAnggota.tim_siaga_id == TimSiaga.id)
+                .filter(
+                    TimSiagaAnggota.pegawai_id == peg.id,
+                    TimSiagaAnggota.is_aktif.is_(True),
+                    TimSiaga.bulan_periode == bulan,
+                    TimSiaga.tahun_periode == tahun,
+                    TimSiaga.kode_shift == shift,
                 )
-                db.session.add(new_anggota)
-                
+            )
+            if not is_new and guid_tim:
+                dup_q = dup_q.filter(TimSiaga.guid_tim != guid_tim)
+            if dup_q.first():
+                return jsonify({'error': f'Pegawai {peg.nama} sudah terdaftar di tim lain'})
+
+        actor = session.get('nip', 'admin')
+        if is_new:
+            header = TimSiaga.query.filter_by(
+                bulan_periode=bulan,
+                tahun_periode=tahun,
+                kode_shift=shift,
+                unit_kerja_id=unit_id_int,
+                fungsional_tim=fungsional,
+                no_urut_tim=no_urut_int,
+            ).first()
+            if not header:
+                guid_tim = str(uuid.uuid4())
+                header = TimSiaga(
+                    guid_tim=guid_tim,
+                    no_urut_tim=no_urut_int,
+                    nama_tim=f'KGR-{fungsional}-{no_urut_int}',
+                    unit_kerja_id=unit_id_int,
+                    is_aktif=True,
+                    bulan_periode=bulan,
+                    tahun_periode=tahun,
+                    fungsional_tim=fungsional,
+                    kode_shift=shift,
+                    updated_by=actor,
+                )
+                db.session.add(header)
+                db.session.flush()
             else:
-                # Update
-                anggota = MfTimSiagaAnggota.query.filter(
-                    MfTimSiagaAnggota.GUID_TIM == guid_tim
-                ).first()
-                
-                if not anggota:
-                    return jsonify({'error': 'Data tidak ditemukan'})
-                
-                anggota.NIP = nip
-                anggota.ID_UNIT_KERJA = str(unit_kerja_id)
-                anggota.NO_URUT = int(no_urut) if no_urut else 0
-                anggota.FUNGSIONAL = fungsional
-                anggota.SHIFT = shift
-                anggota.UPDATE_BY = 'admin'
-                anggota.UPDATE_DATE = datetime.now()
-            
-            db.session.commit()
-            
-            peg = Pegawai.query.get(nip)
-            nama_pegawai = peg.NAMA if peg else nip
-            
-            return jsonify({
-                'success': True,
-                'message': f'Data KGR No Urut {no_urut}, Unit {unit_kerja_id} - {nama_pegawai} berhasil disimpan',
-                'guid_tim': guid_tim
-            })
-            
-        except Exception as e:
-            db.session.rollback()
-            raise e
-            
-    except Exception as e:
+                guid_tim = header.guid_tim
+
+            existing_member = TimSiagaAnggota.query.filter_by(tim_siaga_id=header.id, pegawai_id=peg.id).first()
+            if existing_member:
+                existing_member.fungsional = fungsional
+                existing_member.no_urut = no_urut_int
+                existing_member.is_aktif = True
+            else:
+                db.session.add(
+                    TimSiagaAnggota(
+                        tim_siaga_id=header.id,
+                        pegawai_id=peg.id,
+                        fungsional=fungsional,
+                        no_urut=no_urut_int,
+                        is_aktif=True,
+                    )
+                )
+        else:
+            header = TimSiaga.query.filter_by(guid_tim=guid_tim).first()
+            if not header:
+                return jsonify({'error': 'Data tidak ditemukan'})
+            anggota = TimSiagaAnggota.query.filter_by(tim_siaga_id=header.id).first()
+            if not anggota:
+                return jsonify({'error': 'Data anggota tidak ditemukan'})
+            header.unit_kerja_id = unit_id_int
+            header.no_urut_tim = no_urut_int
+            header.fungsional_tim = fungsional
+            header.kode_shift = shift
+            header.bulan_periode = bulan
+            header.tahun_periode = tahun
+            header.updated_by = actor
+            anggota.pegawai_id = peg.id
+            anggota.fungsional = fungsional
+            anggota.no_urut = no_urut_int
+
+        db.session.commit()
+        return jsonify({
+            'success': True,
+            'message': f'Data KGR No Urut {no_urut_int} - {peg.nama} berhasil disimpan',
+            'guid_tim': guid_tim,
+        })
+    except Exception:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)})
+        return jsonify({'error': 'Gagal menyimpan data KGR'})
+
 
 def api_kgr_delete():
-    """API: Delete KGR"""
     try:
-        data = request.get_json()
-        guid_tim = data.get('guid_tim', '')
-        
+        data = request.get_json(silent=True) or {}
+        guid_tim = str(data.get('guid_tim', '')).strip()
         if not guid_tim:
             return jsonify({'error': 'GUID Tim tidak ditemukan'})
-        
-        # Cek apakah sudah ada di LogActivity (seperti VB.NET)
-        log_exists = LogActivity.query.filter(
-            LogActivity.GUIDTim == guid_tim,
-            LogActivity.StatusID.in_(['0', '3']),
-            LogActivity.Activity == 'Piket Siaga'
+
+        tim = TimSiaga.query.filter_by(guid_tim=guid_tim).first()
+        if not tim:
+            return jsonify({'error': 'Data tim tidak ditemukan'})
+
+        log_exists = JadwalSiaga.query.filter(
+            JadwalSiaga.tim_siaga_id == tim.id,
+            JadwalSiaga.status_code.in_([0, 3]),
         ).first()
-        
         if log_exists:
-            return jsonify({
-                'error': f'Data TIM {guid_tim} sudah diabsensi kehadiran, tidak bisa dihapus'
-            })
-        
-        # Delete (sesuai VB.NET)
-        MfTimSiagaAnggota.query.filter(
-            MfTimSiagaAnggota.GUID_TIM == guid_tim
-        ).delete()
-        
-        # Delete dari LogActivity
-        LogActivity.query.filter(
-            LogActivity.GUIDTim == guid_tim,
-            LogActivity.Activity == 'Piket Siaga'
-        ).delete()
-        
+            return jsonify({'error': f'Data TIM {guid_tim} sudah diabsensi kehadiran, tidak bisa dihapus'})
+
+        JadwalSiaga.query.filter_by(tim_siaga_id=tim.id).delete()
+        TimSiagaAnggota.query.filter_by(tim_siaga_id=tim.id).delete()
+        db.session.delete(tim)
         db.session.commit()
-        
         return jsonify({'success': True, 'message': 'Data berhasil dihapus'})
-        
-    except Exception as e:
+    except Exception:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return jsonify({'error': 'Gagal menghapus data KGR'})
+
 
 def api_kgr_get():
-    """API: Get data KGR by GUID (untuk edit)"""
-    guid_tim = request.args.get('guid_tim', '')
-    
+    guid_tim = request.args.get('guid_tim', '').strip()
     if not guid_tim:
         return jsonify({'error': 'GUID Tim tidak ditemukan'})
-    
-    anggota = MfTimSiagaAnggota.query.filter(
-        MfTimSiagaAnggota.GUID_TIM == guid_tim
-    ).first()
-    
-    if not anggota:
+
+    tim = TimSiaga.query.filter_by(guid_tim=guid_tim).first()
+    if not tim:
         return jsonify({'error': 'Data tidak ditemukan'})
-    
-    peg = Pegawai.query.get(anggota.NIP)
-    unit = MfUnitKerja.query.get(anggota.ID_UNIT_KERJA)
-    
+    anggota = TimSiagaAnggota.query.filter_by(tim_siaga_id=tim.id).first()
+    peg = anggota.pegawai if anggota else None
+    unit = tim.unit_kerja
+
     return jsonify({
         'success': True,
         'data': {
-            'guid_tim': anggota.GUID_TIM,
-            'nip': anggota.NIP,
-            'nama_pegawai': peg.NAMA if peg else '',
-            'unit_kerja_id': anggota.ID_UNIT_KERJA,
-            'nama_unit_kerja': unit.NAMA_UNIT_KERJA if unit else '',
-            'no_urut': anggota.NO_URUT,
-            'fungsional': anggota.FUNGSIONAL,
-            'shift': anggota.SHIFT,
-            'periode': f"{anggota.TAHUN_PERIODE}-{anggota.BULAN_PERIODE}",
-        }
+            'guid_tim': tim.guid_tim,
+            'nip': peg.nip if peg else '',
+            'nama_pegawai': peg.nama if peg else '',
+            'unit_kerja_id': tim.unit_kerja_id,
+            'nama_unit_kerja': unit.nama_unit if unit else '',
+            'no_urut': anggota.no_urut if anggota else tim.no_urut_tim,
+            'fungsional': anggota.fungsional if anggota else tim.fungsional_tim,
+            'shift': tim.kode_shift,
+            'periode': f'{tim.tahun_periode:04d}-{tim.bulan_periode:02d}',
+        },
     })
 
+
 def api_kgr_save_as():
-    """
-    API: Save As KGR (copy ke periode lain)
-    """
     try:
-        data = request.get_json()
-        periode_sumber = data.get('periode_sumber', '')
-        periode_tujuan = data.get('periode_tujuan', '')
-        unit_kerja_id = data.get('unit_kerja_id', '')
-        
-        if not periode_sumber or not periode_tujuan:
-            return jsonify({'error': 'Periode sumber dan tujuan harus diisi'})
-        if not unit_kerja_id:
-            return jsonify({'error': 'Unit Kerja tidak boleh kosong'})
-        
-        tahun_sumber = periode_sumber[:4]
-        bulan_sumber = periode_sumber[5:7]
-        tahun_tujuan = periode_tujuan[:4]
-        bulan_tujuan = periode_tujuan[5:7]
-        
-        # Cek apakah periode tujuan sudah di-approve
-        log_approved = db.session.query(LogActivity, Otorisasi).filter(
-            LogActivity.GUIDLog == Otorisasi.GUIDOto,
-            db.func.month(LogActivity.ActivityDate) == bulan_tujuan,
-            db.func.year(LogActivity.ActivityDate) == tahun_tujuan,
-            LogActivity.Activity == 'Piket Siaga',
-            LogActivity.IDUnitKerja == str(unit_kerja_id),
-            Otorisasi.LevelOto == '1',
-            Otorisasi.Act >= '0'
+        data = request.get_json(silent=True) or {}
+        periode_sumber = str(data.get('periode_sumber', '')).strip()
+        periode_tujuan = str(data.get('periode_tujuan', '')).strip()
+        unit_kerja_id = str(data.get('unit_kerja_id', '')).strip()
+
+        if len(periode_sumber) < 7 or len(periode_tujuan) < 7 or not unit_kerja_id.isdigit():
+            return jsonify({'error': 'Periode sumber, tujuan, dan Unit Kerja wajib diisi'})
+
+        thn_s, bln_s = int(periode_sumber[:4]), int(periode_sumber[5:7])
+        thn_t, bln_t = int(periode_tujuan[:4]), int(periode_tujuan[5:7])
+        unit_id = int(unit_kerja_id)
+
+        oto_approved = OtorisasiSiaga.query.filter(
+            OtorisasiSiaga.unit_kerja_id == unit_id,
+            OtorisasiSiaga.bulan == bln_t,
+            OtorisasiSiaga.tahun == thn_t,
+            OtorisasiSiaga.level_oto == 1,
+            OtorisasiSiaga.status_act >= 0,
         ).first()
-        
-        if log_approved:
-            return jsonify({
-                'error': f'Jadwal periode {tahun_tujuan}.{bulan_tujuan} unit {unit_kerja_id} sudah di-approve'
-            })
-        
-        # Ambil data sumber
-        anggota_sumber = MfTimSiagaAnggota.query.filter(
-            MfTimSiagaAnggota.IS_AKTIF == 'Y',
-            MfTimSiagaAnggota.BULAN_PERIODE == bulan_sumber,
-            MfTimSiagaAnggota.TAHUN_PERIODE == tahun_sumber,
-            MfTimSiagaAnggota.ID_UNIT_KERJA == str(unit_kerja_id),
-            MfTimSiagaAnggota.FUNGSIONAL.in_(['KGR', 'PW'])
-        ).all()
-        
-        if not anggota_sumber:
+        if oto_approved:
+            return jsonify({'error': f'Jadwal periode {thn_t}.{bln_t:02d} unit {unit_id} sudah di-approve'})
+
+        src_rows = (
+            db.session.query(TimSiagaAnggota, TimSiaga)
+            .join(TimSiaga, TimSiagaAnggota.tim_siaga_id == TimSiaga.id)
+            .filter(
+                TimSiagaAnggota.is_aktif.is_(True),
+                TimSiaga.bulan_periode == bln_s,
+                TimSiaga.tahun_periode == thn_s,
+                TimSiaga.unit_kerja_id == unit_id,
+                TimSiagaAnggota.fungsional.in_(['KGR', 'PW']),
+            )
+            .all()
+        )
+        if not src_rows:
             return jsonify({'error': 'Data sumber tidak ditemukan'})
-        
-        try:
-            for ag in anggota_sumber:
-                # Cari atau buat header MF_TIM_SIAGA untuk periode tujuan
-                existing_header = MfTimSiaga.query.filter(
-                    MfTimSiaga.BULAN_PERIODE == bulan_tujuan,
-                    MfTimSiaga.TAHUN_PERIODE == tahun_tujuan,
-                    MfTimSiaga.SHIFT == ag.SHIFT,
-                    MfTimSiaga.ID_UNIT_KERJA == str(unit_kerja_id),
-                    MfTimSiaga.FUNGSIONAL_TIM == ag.FUNGSIONAL,
-                    MfTimSiaga.NO_URUT_TIM == ag.NO_URUT
-                ).first()
-                
-                if existing_header:
-                    new_guid = existing_header.GUID_TIM
-                else:
-                    new_guid = str(uuid.uuid4())
-                    tim_header = MfTimSiaga(
-                        GUID_TIM=new_guid,
-                        NO_URUT_TIM=ag.NO_URUT,
-                        NAMA_TIM=f'KGR-{ag.FUNGSIONAL}-{ag.NO_URUT}',
-                        ID_UNIT_KERJA=ag.ID_UNIT_KERJA,
-                        IS_AKTIF='Y',
-                        BULAN_PERIODE=bulan_tujuan,
-                        TAHUN_PERIODE=tahun_tujuan,
-                        FUNGSIONAL_TIM=ag.FUNGSIONAL,
-                        SHIFT=ag.SHIFT,
-                        UPDATE_BY='admin',
-                        UPDATE_DATE=datetime.now()
-                    )
-                    db.session.add(tim_header)
-                    db.session.flush()
-                
-                # Delete existing di periode tujuan untuk NIP yang sama
-                MfTimSiagaAnggota.query.filter(
-                    MfTimSiagaAnggota.ID_UNIT_KERJA == str(unit_kerja_id),
-                    MfTimSiagaAnggota.BULAN_PERIODE == bulan_tujuan,
-                    MfTimSiagaAnggota.TAHUN_PERIODE == tahun_tujuan,
-                    MfTimSiagaAnggota.FUNGSIONAL.in_(['KGR', 'PW']),
-                    MfTimSiagaAnggota.NIP == ag.NIP
-                ).delete()
-                
-                # Insert baru
-                new_ag = MfTimSiagaAnggota(
-                    GUID_TIM=new_guid,
-                    NIP=ag.NIP,
-                    FUNGSIONAL=ag.FUNGSIONAL,
-                    IS_AKTIF='Y',
-                    ID_UNIT_KERJA=ag.ID_UNIT_KERJA,
-                    NO_URUT=ag.NO_URUT,
-                    BULAN_PERIODE=bulan_tujuan,
-                    TAHUN_PERIODE=tahun_tujuan,
-                    SHIFT=ag.SHIFT,
-                    UPDATE_BY='admin',
-                    UPDATE_DATE=datetime.now()
+
+        actor = session.get('nip', 'admin')
+        for ag, tim_s in src_rows:
+            header = TimSiaga.query.filter_by(
+                bulan_periode=bln_t,
+                tahun_periode=thn_t,
+                kode_shift=tim_s.kode_shift,
+                unit_kerja_id=unit_id,
+                fungsional_tim=ag.fungsional,
+                no_urut_tim=ag.no_urut,
+            ).first()
+            if not header:
+                header = TimSiaga(
+                    guid_tim=str(uuid.uuid4()),
+                    no_urut_tim=ag.no_urut,
+                    nama_tim=f'KGR-{ag.fungsional}-{ag.no_urut}',
+                    unit_kerja_id=unit_id,
+                    is_aktif=True,
+                    bulan_periode=bln_t,
+                    tahun_periode=thn_t,
+                    fungsional_tim=ag.fungsional,
+                    kode_shift=tim_s.kode_shift,
+                    updated_by=actor,
                 )
-                db.session.add(new_ag)
-            
-            db.session.commit()
-            
-            return jsonify({
-                'success': True,
-                'message': f'Data KGR berhasil disalin ke periode {tahun_tujuan}.{bulan_tujuan}'
-            })
-            
-        except Exception as e:
-            db.session.rollback()
-            raise e
-        
-    except Exception as e:
+                db.session.add(header)
+                db.session.flush()
+
+            if not TimSiagaAnggota.query.filter_by(tim_siaga_id=header.id, pegawai_id=ag.pegawai_id).first():
+                db.session.add(
+                    TimSiagaAnggota(
+                        tim_siaga_id=header.id,
+                        pegawai_id=ag.pegawai_id,
+                        fungsional=ag.fungsional,
+                        no_urut=ag.no_urut,
+                        is_aktif=True,
+                    )
+                )
+
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'Data KGR berhasil disalin ke periode {thn_t}.{bln_t:02d}'})
+    except Exception:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)})
+        return jsonify({'error': 'Gagal menyalin data KGR'})
+
 
 def api_kgr_cari():
-    """
-    API Cari KGR - mirip dengan lbRefesh_Click di VB.NET
-    """
     try:
         periode = request.args.get('periode', '')
         unit_kerja_id = request.args.get('unit_kerja_id', '')
         shift = request.args.get('shift', '')
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
-        
-        # ✅ PERBAIKAN: Hanya query 3 tabel (bukan 4)
+        ff1 = request.args.get('filter_field1', '')
+        fv1 = request.args.get('filter_value1', '')
+        ff2 = request.args.get('filter_field2', '')
+        fv2 = request.args.get('filter_value2', '')
+
         query = (
-            db.session.query(
-                MfTimSiagaAnggota,
-                Pegawai,
-                MfUnitKerja
-            )
-            .join(Pegawai, MfTimSiagaAnggota.NIP == Pegawai.NIP)
-            .join(MfUnitKerja, MfTimSiagaAnggota.ID_UNIT_KERJA == MfUnitKerja.UNIT_KERJA_ID)
-            .filter(MfTimSiagaAnggota.FUNGSIONAL.in_(['KGR', 'PW']))
+            db.session.query(TimSiagaAnggota, TimSiaga, Pegawai, UnitKerja)
+            .join(TimSiaga, TimSiagaAnggota.tim_siaga_id == TimSiaga.id)
+            .join(Pegawai, TimSiagaAnggota.pegawai_id == Pegawai.id)
+            .join(UnitKerja, TimSiaga.unit_kerja_id == UnitKerja.id)
+            .filter(TimSiagaAnggota.fungsional.in_(['KGR', 'PW']))
         )
-        
-        # Filter periode
-        if periode:
-            tahun = periode[:4]
-            bulan = periode[5:7]
-            query = query.filter(
-                MfTimSiagaAnggota.BULAN_PERIODE == bulan,
-                MfTimSiagaAnggota.TAHUN_PERIODE == tahun
-            )
-        
-        # Filter unit kerja (jika level > 1)
-        if unit_kerja_id:
-            query = query.filter(
-                MfTimSiagaAnggota.ID_UNIT_KERJA == unit_kerja_id
-            )
-        
-        # Filter shift
+        if periode and len(periode) >= 7:
+            query = query.filter(TimSiaga.bulan_periode == int(periode[5:7]), TimSiaga.tahun_periode == int(periode[:4]))
+        if unit_kerja_id and str(unit_kerja_id).isdigit():
+            query = query.filter(TimSiaga.unit_kerja_id == int(unit_kerja_id))
         if shift:
-            query = query.filter(MfTimSiagaAnggota.SHIFT == shift)
-        
-        # Field mapping (seperti di VB.NET)
-        field_mapping = {
-            'NIP': Pegawai.NIP,
-            'Nama': Pegawai.NAMA,
-            'UnitKerjaName': MfUnitKerja.NAMA_UNIT_KERJA,
-            'Fungsional': MfTimSiagaAnggota.FUNGSIONAL,
+            query = query.filter(TimSiaga.kode_shift == shift)
+
+        field_map = {
+            'NIP': Pegawai.nip,
+            'Nama': Pegawai.nama,
+            'UnitKerjaName': UnitKerja.nama_unit,
+            'Fungsional': TimSiagaAnggota.fungsional,
         }
-        
-        if filter_field1 and filter_value1:
-            field = field_mapping.get(filter_field1)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value1}%'))
-        
-        if filter_field2 and filter_value2:
-            field = field_mapping.get(filter_field2)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value2}%'))
-        
-        # Order
-        query = query.order_by(
-            MfTimSiagaAnggota.SHIFT,
-            MfTimSiagaAnggota.NO_URUT
-        )
-        
-        results = query.all()
-        
-        # ✅ PERBAIKAN: Unpack 3 variabel (sesuai query)
-        data = []
-        for anggota, peg, unit in results:
-            data.append({
-                'guid_tim': anggota.GUID_TIM,
-                'nip': anggota.NIP,
-                'nama': peg.NAMA if peg else '',
-                'no_urut': anggota.NO_URUT,
-                'unit_kerja_id': anggota.ID_UNIT_KERJA,
-                'unit_kerja_name': unit.NAMA_UNIT_KERJA if unit else '',
-                'fungsional': anggota.FUNGSIONAL,
-                'shift': anggota.SHIFT,
-                'periode': f"{anggota.TAHUN_PERIODE}.{anggota.BULAN_PERIODE}",
-                'is_aktif': anggota.IS_AKTIF,
-            })
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e), 'data': []})
+        if ff1 in field_map and fv1:
+            query = query.filter(field_map[ff1].ilike(f'%{fv1}%'))
+        if ff2 in field_map and fv2:
+            query = query.filter(field_map[ff2].ilike(f'%{fv2}%'))
+
+        results = query.order_by(TimSiaga.kode_shift, TimSiagaAnggota.no_urut).all()
+        data = [
+            {
+                'guid_tim': tim.guid_tim,
+                'nip': peg.nip,
+                'nama': peg.nama,
+                'no_urut': ag.no_urut,
+                'unit_kerja_id': tim.unit_kerja_id,
+                'unit_kerja_name': unit.nama_unit,
+                'fungsional': ag.fungsional,
+                'shift': tim.kode_shift,
+                'periode': f'{tim.tahun_periode:04d}.{tim.bulan_periode:02d}',
+                'is_aktif': 'Y' if ag.is_aktif else 'N',
+            }
+            for ag, tim, peg, unit in results
+        ]
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
+    except Exception:
+        return jsonify({'error': 'Gagal mencari data KGR', 'data': []})
+
 
 def master_data_nominal_ut_piket():
-    """Render halaman Master Data Nominal UT Piket."""
     return render_template('pages/dashboard_2/Master_Data_Nominal_UT_Piket.html')
 
+
 def master_data_tim_siaga():
-    """Render halaman Master Data Tim Siaga."""
-    unit_kerja_list = MfUnitKerja.query.order_by(MfUnitKerja.NAMA_UNIT_KERJA.asc()).all()
-    return render_template(
-        'pages/dashboard_2/Master_Data_Tim_Siaga.html',
-        unit_kerja_list=unit_kerja_list
-    )
+    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(UnitKerja.nama_unit.asc()).all()
+    return render_template('pages/dashboard_2/Master_Data_Tim_Siaga.html', unit_kerja_list=unit_kerja_list)
+
 
 def api_search_pegawai_tim():
-    """
-    API pencarian pegawai KHUSUS untuk form Tim Siaga.
-    """
-    keyword = request.args.get('keyword', '').strip()
-    if len(keyword) < 2:
-        return jsonify({'data': []})
+    return _search_pegawai_siaga()
 
-    pegawai_list = (
-        Pegawai.query
-        .filter(Pegawai.NAMA.ilike(f'%{keyword}%'))
-        .order_by(Pegawai.NAMA.asc())
-        .limit(15)
-        .all()
-    )
-
-    return jsonify({
-        'data': [
-            {'nip': p.NIP, 'nama': p.NAMA}
-            for p in pegawai_list
-        ]
-    })
 
 def api_tim_siaga_save():
-    """API: Simpan/Update Tim Siaga"""
     try:
-        data = request.get_json()
-        guid_tim = data.get('guid_tim', '')
-        nama_tim = data.get('nama_tim', '')
-        no_urut = data.get('no_urut', '0')
-        unit_kerja_id = data.get('unit_kerja_id', '')
-        fungsional = data.get('fungsional', '')
-        shift = data.get('shift', '1')
-        periode = data.get('periode', '')
+        data = request.get_json(silent=True) or {}
+        guid_tim = str(data.get('guid_tim', '')).strip()
+        nama_tim = str(data.get('nama_tim', '')).strip()
+        no_urut = str(data.get('no_urut', '0')).strip()
+        unit_kerja_id = str(data.get('unit_kerja_id', '')).strip()
+        fungsional = str(data.get('fungsional', '')).strip()
+        shift = str(data.get('shift', '1')).strip() or '1'
+        periode = str(data.get('periode', '')).strip()
         anggota_list = data.get('anggota', [])
-        is_new = data.get('is_new', True)
-        
-        if not nama_tim or not unit_kerja_id or not fungsional or not periode:
+        is_new = bool(data.get('is_new', True))
+
+        if not nama_tim or not unit_kerja_id.isdigit() or not fungsional or len(periode) < 7:
             return jsonify({'error': 'Data tidak lengkap'})
-        
         if not anggota_list:
             return jsonify({'error': 'Anggota Tim kosong'})
-        
-        tahun = periode[:4]
-        bulan = periode[5:7]
-        
+
+        tahun = int(periode[:4])
+        bulan = int(periode[5:7])
+        unit_id = int(unit_kerja_id)
+        no_urut_int = int(no_urut) if no_urut.isdigit() else 1
+        actor = session.get('nip', 'admin')
+
         if is_new:
             guid_tim = str(uuid.uuid4())
-            
-            # ✅ INSERT HEADER DULU
-            tim = MfTimSiaga(
-                GUID_TIM=guid_tim,
-                NO_URUT_TIM=int(no_urut) if no_urut else 0,
-                NAMA_TIM=nama_tim,
-                ID_UNIT_KERJA=str(unit_kerja_id),
-                IS_AKTIF='Y',
-                BULAN_PERIODE=bulan,
-                TAHUN_PERIODE=tahun,
-                FUNGSIONAL_TIM=fungsional,
-                SHIFT=shift,
-                UPDATE_BY='admin',
-                UPDATE_DATE=datetime.now()
+            tim = TimSiaga(
+                guid_tim=guid_tim,
+                no_urut_tim=no_urut_int,
+                nama_tim=nama_tim,
+                unit_kerja_id=unit_id,
+                is_aktif=True,
+                bulan_periode=bulan,
+                tahun_periode=tahun,
+                fungsional_tim=fungsional,
+                kode_shift=shift,
+                updated_by=actor,
             )
             db.session.add(tim)
-            # ✅ FLUSH: pastikan header tersimpan dulu sebelum insert anggota
             db.session.flush()
-            
-            # ✅ BARU INSERT ANGGOTA
-            for i, anggota in enumerate(anggota_list, 1):
-                ag = MfTimSiagaAnggota(
-                    GUID_TIM=guid_tim,
-                    NIP=anggota.get('nip', ''),
-                    FUNGSIONAL=fungsional,
-                    IS_AKTIF='Y',
-                    ID_UNIT_KERJA=str(unit_kerja_id),
-                    NO_URUT=i,
-                    BULAN_PERIODE=bulan,
-                    TAHUN_PERIODE=tahun,
-                    SHIFT=shift,
-                    UPDATE_BY='admin',
-                    UPDATE_DATE=datetime.now()
-                )
-                db.session.add(ag)
         else:
-            # Update existing
-            tim = MfTimSiaga.query.get(guid_tim)
+            tim = TimSiaga.query.filter_by(guid_tim=guid_tim).first()
             if not tim:
                 return jsonify({'error': 'Data tidak ditemukan'})
-            
-            tim.NAMA_TIM = nama_tim
-            tim.NO_URUT_TIM = int(no_urut) if no_urut else 0
-            tim.ID_UNIT_KERJA = str(unit_kerja_id)
-            tim.FUNGSIONAL_TIM = fungsional
-            tim.SHIFT = shift
-            tim.BULAN_PERIODE = bulan
-            tim.TAHUN_PERIODE = tahun
-            tim.UPDATE_BY = 'admin'
-            tim.UPDATE_DATE = datetime.now()
-            
-            # ✅ FLUSH dulu
+            tim.nama_tim = nama_tim
+            tim.no_urut_tim = no_urut_int
+            tim.unit_kerja_id = unit_id
+            tim.fungsional_tim = fungsional
+            tim.kode_shift = shift
+            tim.bulan_periode = bulan
+            tim.tahun_periode = tahun
+            tim.updated_by = actor
             db.session.flush()
-            
-            # Hapus anggota lama
-            MfTimSiagaAnggota.query.filter(MfTimSiagaAnggota.GUID_TIM == guid_tim).delete()
-            # ✅ FLUSH lagi
+            TimSiagaAnggota.query.filter_by(tim_siaga_id=tim.id).delete()
             db.session.flush()
-            
-            # Insert anggota baru
-            for i, anggota in enumerate(anggota_list, 1):
-                ag = MfTimSiagaAnggota(
-                    GUID_TIM=guid_tim,
-                    NIP=anggota.get('nip', ''),
-                    FUNGSIONAL=fungsional,
-                    IS_AKTIF='Y',
-                    ID_UNIT_KERJA=str(unit_kerja_id),
-                    NO_URUT=i,
-                    BULAN_PERIODE=bulan,
-                    TAHUN_PERIODE=tahun,
-                    SHIFT=shift,
-                    UPDATE_BY='admin',
-                    UPDATE_DATE=datetime.now()
+
+        for i, item in enumerate(anggota_list, 1):
+            peg = Pegawai.query.filter_by(nip=str(item.get('nip', '')).strip()).first()
+            if peg:
+                db.session.add(
+                    TimSiagaAnggota(
+                        tim_siaga_id=tim.id,
+                        pegawai_id=peg.id,
+                        fungsional=fungsional,
+                        no_urut=i,
+                        is_aktif=True,
+                    )
                 )
-                db.session.add(ag)
-        
-        # ✅ COMMIT di akhir
+
         db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': 'Data berhasil disimpan',
-            'guid_tim': guid_tim
-        })
-        
-    except Exception as e:
+        return jsonify({'success': True, 'message': 'Data berhasil disimpan', 'guid_tim': guid_tim})
+    except Exception:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)})
+        return jsonify({'error': 'Gagal menyimpan Tim Siaga'})
 
 
 def api_tim_siaga_delete():
-    """API: Delete Tim Siaga"""
     try:
-        data = request.get_json()
-        guid_tim = data.get('guid_tim', '')
-        
+        data = request.get_json(silent=True) or {}
+        guid_tim = str(data.get('guid_tim', '')).strip()
         if not guid_tim:
             return jsonify({'error': 'GUID Tim tidak ditemukan'})
-        
-        MfTimSiagaAnggota.query.filter(MfTimSiagaAnggota.GUID_TIM == guid_tim).delete()
-        MfTimSiaga.query.filter(MfTimSiaga.GUID_TIM == guid_tim).delete()
-        
-        db.session.commit()
-        
+        tim = TimSiaga.query.filter_by(guid_tim=guid_tim).first()
+        if tim:
+            TimSiagaAnggota.query.filter_by(tim_siaga_id=tim.id).delete()
+            db.session.delete(tim)
+            db.session.commit()
         return jsonify({'success': True, 'message': 'Data berhasil dihapus'})
-        
-    except Exception as e:
+    except Exception:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return jsonify({'error': 'Gagal menghapus Tim Siaga'})
 
 
 def api_tim_siaga_get():
-    """API: Get data Tim Siaga by GUID"""
-    guid_tim = request.args.get('guid_tim', '')
-    
+    guid_tim = request.args.get('guid_tim', '').strip()
     if not guid_tim:
         return jsonify({'error': 'GUID Tim tidak ditemukan'})
-    
-    tim = MfTimSiaga.query.get(guid_tim)
+    tim = TimSiaga.query.filter_by(guid_tim=guid_tim).first()
     if not tim:
         return jsonify({'error': 'Data tidak ditemukan'})
-    
-    anggota = (
-        MfTimSiagaAnggota.query
-        .filter(MfTimSiagaAnggota.GUID_TIM == guid_tim)
-        .order_by(MfTimSiagaAnggota.NO_URUT)
-        .all()
-    )
-    
-    anggota_data = []
-    for ag in anggota:
-        peg = Pegawai.query.filter(Pegawai.NIP == ag.NIP).first()
-        anggota_data.append({
-            'nip': ag.NIP,
-            'nama': peg.NAMA if peg else '-',
-            'fungsional': ag.FUNGSIONAL,
-        })
-    
+
+    anggota = TimSiagaAnggota.query.filter_by(tim_siaga_id=tim.id).order_by(TimSiagaAnggota.no_urut).all()
     return jsonify({
         'success': True,
         'data': {
-            'guid_tim': tim.GUID_TIM,
-            'nama_tim': tim.NAMA_TIM,
-            'no_urut': tim.NO_URUT_TIM,
-            'unit_kerja_id': tim.ID_UNIT_KERJA,
-            'fungsional': tim.FUNGSIONAL_TIM,
-            'shift': tim.SHIFT,
-            'periode': f"{tim.TAHUN_PERIODE}-{tim.BULAN_PERIODE}",
-            'anggota': anggota_data,
-        }
+            'guid_tim': tim.guid_tim,
+            'nama_tim': tim.nama_tim,
+            'no_urut': tim.no_urut_tim,
+            'unit_kerja_id': tim.unit_kerja_id,
+            'fungsional': tim.fungsional_tim,
+            'shift': tim.kode_shift,
+            'periode': f'{tim.tahun_periode:04d}-{tim.bulan_periode:02d}',
+            'anggota': [
+                {
+                    'nip': ag.pegawai.nip if ag.pegawai else '',
+                    'nama': ag.pegawai.nama if ag.pegawai else '-',
+                    'fungsional': ag.fungsional,
+                }
+                for ag in anggota
+            ],
+        },
     })
 
 
 def api_tim_siaga_save_as():
-    """API: Save As (copy tim ke periode lain)"""
     try:
-        data = request.get_json()
-        periode_sumber = data.get('periode_sumber', '')
-        periode_tujuan = data.get('periode_tujuan', '')
-        unit_kerja_id = data.get('unit_kerja_id', '')
-        shift = data.get('shift', '1')
-        
-        if not periode_sumber or not periode_tujuan:
-            return jsonify({'error': 'Periode sumber dan tujuan harus diisi'})
-        
-        tahun_sumber = periode_sumber[:4]
-        bulan_sumber = periode_sumber[5:7]
-        tahun_tujuan = periode_tujuan[:4]
-        bulan_tujuan = periode_tujuan[5:7]
-        
-        # Get tim sumber
-        tim_list = MfTimSiaga.query.filter(
-            MfTimSiaga.BULAN_PERIODE == bulan_sumber,
-            MfTimSiaga.TAHUN_PERIODE == tahun_sumber,
-            MfTimSiaga.SHIFT == shift,
-            MfTimSiaga.ID_UNIT_KERJA == str(unit_kerja_id)
+        data = request.get_json(silent=True) or {}
+        periode_sumber = str(data.get('periode_sumber', '')).strip()
+        periode_tujuan = str(data.get('periode_tujuan', '')).strip()
+        unit_kerja_id = str(data.get('unit_kerja_id', '')).strip()
+        shift = str(data.get('shift', '1')).strip()
+
+        if len(periode_sumber) < 7 or len(periode_tujuan) < 7 or not unit_kerja_id.isdigit():
+            return jsonify({'error': 'Periode sumber, tujuan, dan Unit Kerja wajib diisi'})
+
+        thn_s, bln_s = int(periode_sumber[:4]), int(periode_sumber[5:7])
+        thn_t, bln_t = int(periode_tujuan[:4]), int(periode_tujuan[5:7])
+        unit_id = int(unit_kerja_id)
+
+        tim_list = TimSiaga.query.filter_by(
+            bulan_periode=bln_s, tahun_periode=thn_s, kode_shift=shift, unit_kerja_id=unit_id
         ).all()
-        
         if not tim_list:
             return jsonify({'error': 'Data sumber tidak ditemukan'})
-        
-        # Delete existing di periode tujuan
-        MfTimSiagaAnggota.query.filter(
-            MfTimSiagaAnggota.BULAN_PERIODE == bulan_tujuan,
-            MfTimSiagaAnggota.TAHUN_PERIODE == tahun_tujuan,
-            MfTimSiagaAnggota.ID_UNIT_KERJA == str(unit_kerja_id),
-            MfTimSiagaAnggota.SHIFT == shift
-        ).delete()
-        
-        MfTimSiaga.query.filter(
-            MfTimSiaga.BULAN_PERIODE == bulan_tujuan,
-            MfTimSiaga.TAHUN_PERIODE == tahun_tujuan,
-            MfTimSiaga.ID_UNIT_KERJA == str(unit_kerja_id),
-            MfTimSiaga.SHIFT == shift
-        ).delete()
-        
+
+        old_target = TimSiaga.query.filter_by(
+            bulan_periode=bln_t, tahun_periode=thn_t, kode_shift=shift, unit_kerja_id=unit_id
+        ).all()
+        for t in old_target:
+            TimSiagaAnggota.query.filter_by(tim_siaga_id=t.id).delete()
+            db.session.delete(t)
+        db.session.flush()
+
+        actor = session.get('nip', 'admin')
         saved = 0
         for tim in tim_list:
-            new_guid = str(uuid.uuid4())
-            
-            new_tim = MfTimSiaga(
-                GUID_TIM=new_guid,
-                NO_URUT_TIM=tim.NO_URUT_TIM,
-                NAMA_TIM=tim.NAMA_TIM,
-                ID_UNIT_KERJA=tim.ID_UNIT_KERJA,
-                IS_AKTIF='Y',
-                BULAN_PERIODE=bulan_tujuan,
-                TAHUN_PERIODE=tahun_tujuan,
-                FUNGSIONAL_TIM=tim.FUNGSIONAL_TIM,
-                SHIFT=tim.SHIFT,
-                UPDATE_BY='admin',
-                UPDATE_DATE=datetime.now()
+            new_tim = TimSiaga(
+                guid_tim=str(uuid.uuid4()),
+                no_urut_tim=tim.no_urut_tim,
+                nama_tim=tim.nama_tim,
+                unit_kerja_id=tim.unit_kerja_id,
+                is_aktif=True,
+                bulan_periode=bln_t,
+                tahun_periode=thn_t,
+                fungsional_tim=tim.fungsional_tim,
+                kode_shift=tim.kode_shift,
+                updated_by=actor,
             )
             db.session.add(new_tim)
-            
-            # Copy anggota
-            anggota_lama = MfTimSiagaAnggota.query.filter(
-                MfTimSiagaAnggota.GUID_TIM == tim.GUID_TIM
-            ).all()
-            
-            for ag in anggota_lama:
-                new_ag = MfTimSiagaAnggota(
-                    GUID_TIM=new_guid,
-                    NIP=ag.NIP,
-                    FUNGSIONAL=ag.FUNGSIONAL,
-                    IS_AKTIF='Y',
-                    ID_UNIT_KERJA=ag.ID_UNIT_KERJA,
-                    NO_URUT=ag.NO_URUT,
-                    BULAN_PERIODE=bulan_tujuan,
-                    TAHUN_PERIODE=tahun_tujuan,
-                    SHIFT=ag.SHIFT,
-                    UPDATE_BY='admin',
-                    UPDATE_DATE=datetime.now()
+            db.session.flush()
+            for ag in TimSiagaAnggota.query.filter_by(tim_siaga_id=tim.id).all():
+                db.session.add(
+                    TimSiagaAnggota(
+                        tim_siaga_id=new_tim.id,
+                        pegawai_id=ag.pegawai_id,
+                        fungsional=ag.fungsional,
+                        no_urut=ag.no_urut,
+                        is_aktif=True,
+                    )
                 )
-                db.session.add(new_ag)
-            
             saved += 1
-        
+
         db.session.commit()
-        
         return jsonify({'success': True, 'message': f'{saved} tim berhasil disalin'})
-        
-    except Exception as e:
+    except Exception:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)})
+        return jsonify({'error': 'Gagal menyalin tim'})
+
 
 def master_data_user_account():
-    """Render halaman Master Data User Account."""
     return render_template('pages/dashboard_2/Master_Data_User_Account.html')
 
-# View tampilan Cari
+
 def cari_data_kgr():
-    """Render halaman Cari Data KGR."""
-    unit_kerja_list = MfUnitKerja.query.order_by(MfUnitKerja.NAMA_UNIT_KERJA.asc()).all()
-    return render_template(
-        'pages/dashboard_2/Cari_Data_KGR.html',
-        unit_kerja_list=unit_kerja_list
-    )
+    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(UnitKerja.nama_unit.asc()).all()
+    return render_template('pages/dashboard_2/Cari_Data_KGR.html', unit_kerja_list=unit_kerja_list)
+
 
 def api_kgr_get_filter_fields():
-    """API: Get list field untuk filter dropdown"""
-    try:
-        fields = [
+    return jsonify({
+        'success': True,
+        'data': [
             {'field_id': 'NIP', 'field_name': 'NIP'},
             {'field_id': 'Nama', 'field_name': 'Nama'},
             {'field_id': 'UnitKerjaName', 'field_name': 'Unit Kerja'},
             {'field_id': 'Fungsional', 'field_name': 'Fungsional'},
-        ]
-        
-        return jsonify({
-            'success': True,
-            'data': fields
-        })
-    except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
-
-
-def cari_data_piket_siaga():
-    """Render halaman Cari Data Piket Siaga."""
-    unit_kerja_list = MfUnitKerja.query.order_by(MfUnitKerja.NAMA_UNIT_KERJA.asc()).all()
-    return render_template(
-        'pages/dashboard_2/Cari_Data_Piket_Siaga.html',
-        unit_kerja_list=unit_kerja_list
-    )
-
-
-def cari_data_piket_tim_siaga():
-    """Render halaman Cari Data Piket Tim Siaga."""
-    unit_kerja_list = MfUnitKerja.query.order_by(MfUnitKerja.NAMA_UNIT_KERJA.asc()).all()
-    return render_template(
-        'pages/dashboard_2/Cari_Data_Piket_Tim_Siaga.html',
-        unit_kerja_list=unit_kerja_list
-    )
-
-def api_cari_tim_siaga():
-    """
-    API Cari Tim Siaga - mencari data dari tabel MF_TIM_SIAGA & MF_TIM_SIAGA_ANGGOTA
-    """
-    try:
-        tgl_awal_str = request.args.get('tgl_awal', '')
-        tgl_akhir_str = request.args.get('tgl_akhir', '')
-        periode = request.args.get('periode', '')
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
-        
-        # Query dari MF_TIM_SIAGA join ke anggota & pegawai
-        query = (
-            db.session.query(MfTimSiaga, Pegawai, MfUnitKerja, MfTimSiagaAnggota)
-            .join(MfTimSiagaAnggota, MfTimSiaga.GUID_TIM == MfTimSiagaAnggota.GUID_TIM)
-            .join(Pegawai, MfTimSiagaAnggota.NIP == Pegawai.NIP)
-            .join(MfUnitKerja, MfTimSiaga.ID_UNIT_KERJA == MfUnitKerja.UNIT_KERJA_ID)
-        )
-        
-        # Filter periode (bulan+tahun)
-        if periode:
-            tahun = periode[:4]
-            bulan = periode[5:7]
-            query = query.filter(
-                MfTimSiaga.BULAN_PERIODE == bulan,
-                MfTimSiaga.TAHUN_PERIODE == tahun
-            )
-        
-        # Field mapping untuk filter tambahan
-        field_mapping = {
-            'NIP': Pegawai.NIP,
-            'Nama': Pegawai.NAMA,
-            'UnitKerjaName': MfUnitKerja.NAMA_UNIT_KERJA,
-            'NamaTim': MfTimSiaga.NAMA_TIM,
-            'Fungsional': MfTimSiaga.FUNGSIONAL_TIM,
-            'Shift': MfTimSiaga.SHIFT,
-        }
-        
-        if filter_field1 and filter_value1:
-            field = field_mapping.get(filter_field1)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value1}%'))
-        
-        if filter_field2 and filter_value2:
-            field = field_mapping.get(filter_field2)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value2}%'))
-        
-        # Order
-        query = query.order_by(
-            MfTimSiaga.TAHUN_PERIODE.desc(),
-            MfTimSiaga.BULAN_PERIODE.desc(),
-            MfTimSiaga.SHIFT,
-            MfTimSiaga.NO_URUT_TIM,
-            MfTimSiaga.NAMA_TIM,
-            MfTimSiagaAnggota.NO_URUT
-        )
-        
-        results = query.all()
-        
-        # Format data - gabungkan per GUID_TIM
-        tim_dict = {}
-        for tim, peg, unit, anggota in results:
-            guid = tim.GUID_TIM
-            if guid not in tim_dict:
-                tim_dict[guid] = {
-                    'guid_tim': guid,
-                    'nama_tim': tim.NAMA_TIM or '',
-                    'no_urut': tim.NO_URUT_TIM or 0,
-                    'unit_kerja': unit.NAMA_UNIT_KERJA or '',
-                    'unit_kerja_id': tim.ID_UNIT_KERJA or '',
-                    'fungsional': tim.FUNGSIONAL_TIM or '',
-                    'shift': tim.SHIFT or '',
-                    'periode': f"{tim.TAHUN_PERIODE or ''}.{tim.BULAN_PERIODE or ''}",
-                    'is_aktif': tim.IS_AKTIF or 'Y',
-                    'update_by': tim.UPDATE_BY or '',
-                    'update_date': tim.UPDATE_DATE.strftime('%d/%m/%Y %H:%M') if tim.UPDATE_DATE else '',
-                    'anggota': []
-                }
-            tim_dict[guid]['anggota'].append({
-                'nip': anggota.NIP,
-                'nama': peg.NAMA or '',
-                'fungsional': anggota.FUNGSIONAL or '',
-            })
-        
-        data = list(tim_dict.values())
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e), 'data': []})
-
-
-def api_cari_tim_siaga_get():
-    """API: Get detail Tim Siaga by GUID (untuk edit)"""
-    guid_tim = request.args.get('guid_tim', '')
-    
-    if not guid_tim:
-        return jsonify({'error': 'GUID Tim tidak ditemukan'})
-    
-    tim = MfTimSiaga.query.get(guid_tim)
-    if not tim:
-        return jsonify({'error': 'Data tidak ditemukan'})
-    
-    anggota = (
-        MfTimSiagaAnggota.query
-        .filter(MfTimSiagaAnggota.GUID_TIM == guid_tim)
-        .order_by(MfTimSiagaAnggota.NO_URUT)
-        .all()
-    )
-    
-    anggota_data = []
-    for ag in anggota:
-        peg = Pegawai.query.filter(Pegawai.NIP == ag.NIP).first()
-        anggota_data.append({
-            'nip': ag.NIP,
-            'nama': peg.NAMA if peg else '-',
-            'fungsional': ag.FUNGSIONAL,
-        })
-    
-    return jsonify({
-        'success': True,
-        'data': {
-            'guid_tim': tim.GUID_TIM,
-            'nama_tim': tim.NAMA_TIM,
-            'no_urut': tim.NO_URUT_TIM,
-            'unit_kerja_id': tim.ID_UNIT_KERJA,
-            'fungsional': tim.FUNGSIONAL_TIM,
-            'shift': tim.SHIFT,
-            'periode': f"{tim.TAHUN_PERIODE}-{tim.BULAN_PERIODE}",
-            'anggota': anggota_data,
-        }
+        ],
     })
 
 
+def cari_data_piket_siaga():
+    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(UnitKerja.nama_unit.asc()).all()
+    return render_template('pages/dashboard_2/Cari_Data_Piket_Siaga.html', unit_kerja_list=unit_kerja_list)
+
+
+def cari_data_piket_tim_siaga():
+    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(UnitKerja.nama_unit.asc()).all()
+    return render_template('pages/dashboard_2/Cari_Data_Piket_Tim_Siaga.html', unit_kerja_list=unit_kerja_list)
+
+
+def api_cari_tim_siaga():
+    try:
+        periode = request.args.get('periode', '')
+        ff1 = request.args.get('filter_field1', '')
+        fv1 = request.args.get('filter_value1', '')
+        ff2 = request.args.get('filter_field2', '')
+        fv2 = request.args.get('filter_value2', '')
+
+        query = (
+            db.session.query(TimSiaga, Pegawai, UnitKerja, TimSiagaAnggota)
+            .join(TimSiagaAnggota, TimSiaga.id == TimSiagaAnggota.tim_siaga_id)
+            .join(Pegawai, TimSiagaAnggota.pegawai_id == Pegawai.id)
+            .join(UnitKerja, TimSiaga.unit_kerja_id == UnitKerja.id)
+        )
+        if periode and len(periode) >= 7:
+            query = query.filter(TimSiaga.bulan_periode == int(periode[5:7]), TimSiaga.tahun_periode == int(periode[:4]))
+
+        field_map = {
+            'NIP': Pegawai.nip,
+            'Nama': Pegawai.nama,
+            'UnitKerjaName': UnitKerja.nama_unit,
+            'NamaTim': TimSiaga.nama_tim,
+            'Fungsional': TimSiaga.fungsional_tim,
+            'Shift': TimSiaga.kode_shift,
+        }
+        if ff1 in field_map and fv1:
+            query = query.filter(field_map[ff1].ilike(f'%{fv1}%'))
+        if ff2 in field_map and fv2:
+            query = query.filter(field_map[ff2].ilike(f'%{fv2}%'))
+
+        results = query.order_by(
+            TimSiaga.tahun_periode.desc(),
+            TimSiaga.bulan_periode.desc(),
+            TimSiaga.kode_shift,
+            TimSiaga.no_urut_tim,
+            TimSiagaAnggota.no_urut,
+        ).all()
+
+        tim_dict = {}
+        for tim, peg, unit, anggota in results:
+            guid = tim.guid_tim
+            if guid not in tim_dict:
+                tim_dict[guid] = {
+                    'guid_tim': guid,
+                    'nama_tim': tim.nama_tim,
+                    'no_urut': tim.no_urut_tim,
+                    'unit_kerja': unit.nama_unit,
+                    'unit_kerja_id': tim.unit_kerja_id,
+                    'fungsional': tim.fungsional_tim,
+                    'shift': tim.kode_shift,
+                    'periode': f'{tim.tahun_periode:04d}.{tim.bulan_periode:02d}',
+                    'is_aktif': 'Y' if tim.is_aktif else 'N',
+                    'update_by': tim.updated_by or '',
+                    'update_date': tim.updated_at.strftime('%d/%m/%Y %H:%M') if tim.updated_at else '',
+                    'anggota': [],
+                }
+            tim_dict[guid]['anggota'].append({
+                'nip': peg.nip,
+                'nama': peg.nama,
+                'fungsional': anggota.fungsional,
+            })
+
+        data = list(tim_dict.values())
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
+    except Exception:
+        return jsonify({'error': 'Gagal mencari Tim Siaga', 'data': []})
+
+
+def api_cari_tim_siaga_get():
+    return api_tim_siaga_get()
+
+
 def cari_data_tim_siaga():
-    """Render halaman Cari Data Tim Siaga."""
-    unit_kerja_list = MfUnitKerja.query.order_by(MfUnitKerja.NAMA_UNIT_KERJA.asc()).all()
-    return render_template(
-        'pages/dashboard_2/Cari_Data_Tim_Siaga.html',
-        unit_kerja_list=unit_kerja_list
-    )
+    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(UnitKerja.nama_unit.asc()).all()
+    return render_template('pages/dashboard_2/Cari_Data_Tim_Siaga.html', unit_kerja_list=unit_kerja_list)

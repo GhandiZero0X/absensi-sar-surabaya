@@ -181,7 +181,7 @@ from app.controllers.dashboard_3PengajuanController import (
     pengajuan_skp,
     pengajuan_absensi,
 )
-from app.models.pegawaiModel import Pegawai
+from app.models.organisasi import Pegawai
 
 main = Blueprint('main', __name__)
 
@@ -211,7 +211,7 @@ def api_logout():
 
 @main.route('/api/pegawai/preview', methods=['GET'])
 def preview_pegawai():
-    data = Pegawai.query.order_by(Pegawai.NIP.asc()).limit(20).all()
+    data = Pegawai.query.order_by(Pegawai.nip.asc()).limit(20).all()
     return jsonify({
         'count': len(data),
         'data': [pegawai.to_dict() for pegawai in data]

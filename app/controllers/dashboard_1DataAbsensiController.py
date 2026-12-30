@@ -1,443 +1,356 @@
-# controllers/dashboard_1DataAbsensiController.py
-from flask import render_template, request, jsonify
-from datetime import datetime, timedelta
 from collections import defaultdict
-from sqlalchemy import func, text
+from datetime import datetime, timedelta
+from flask import render_template, request, jsonify, session
+from sqlalchemy.orm import joinedload
+
 from app import db
-from app.models.absensiModel import Absensi
-from app.models.lemburModel import Lembur
-from app.models.pegawaiModel import Pegawai
-from app.models.unitKerjaModel import MfUnitKerja
-from app.models.kalenderModel import MfKalender
-from app.models.potModel import MfPot
-from app.models.classModel import MfClass
-from app.models.dinasLuarModel import DinasLuar
-from app.models.jabatanModel import MfJabatan
-from app.models.timeRecorderModel import TimeRecorder
-from app.models.jamKerjaModel import MfJamKerja
-from app.models.dinasLuarModel import DinasLuar
-from app.models.mediaInformasiModel import MediaInformasi
-import random
+from app.models.absensi import Absensi, KetidakhadiranDinas, Lembur, LogFingerMentah
+from app.models.konten import AppSetting
+from app.models.master_absensi import AturanPotongan, JamKerjaShift, Kalender
+from app.models.organisasi import Jabatan, MasterGolongan, MasterTunkinClass, Pegawai, UnitKerja
 
 _NORMALISASI_CACHE = {}
 
+
+def _actor():
+    return session.get('user_nip') or session.get('username') or 'admin'
+
+
+def _safe_date(value):
+    if not value:
+        return None
+    if hasattr(value, 'year'):
+        return value.date() if isinstance(value, datetime) else value
+    for fmt in ('%Y-%m-%d', '%d-%m-%Y', '%d %b %Y'):
+        try:
+            return datetime.strptime(str(value).strip(), fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _time_to_dt(tgl_date, val, fallback_hhmm='07:30'):
+    if val is None:
+        hh, mm = map(int, fallback_hhmm.split(':'))
+        return datetime.combine(tgl_date, datetime.min.time().replace(hour=hh, minute=mm))
+    if isinstance(val, datetime):
+        return datetime.combine(tgl_date, val.time())
+    if hasattr(val, 'hour'):
+        return datetime.combine(tgl_date, val)
+    s = str(val).strip()[:5]
+    hh, mm = map(int, s.split(':'))
+    return datetime.combine(tgl_date, datetime.min.time().replace(hour=hh, minute=mm))
+
+
+def _hitung_potongan(total_tlm, total_psw, tgl_dt, potongan_list):
+    tk_tlm, pot_tlm, tk_psw, pot_psw = '', 0.0, '', 0.0
+    t_date = tgl_dt.date() if isinstance(tgl_dt, datetime) else tgl_dt
+
+    for pot in potongan_list:
+        if pot.tgl_mulai and pot.tgl_mulai > t_date:
+            continue
+        if pot.kategori == 'TLM' and pot.range_awal <= total_tlm <= pot.range_akhir:
+            tk_tlm, pot_tlm = pot.tingkat or '', float(pot.persen_pot or 0)
+        elif pot.kategori == 'PSW' and pot.range_awal <= total_psw <= pot.range_akhir:
+            tk_psw, pot_psw = pot.tingkat or '', float(pot.persen_pot or 0)
+
+    if not tk_tlm and total_tlm > 0:
+        if total_tlm <= 30:
+            tk_tlm, pot_tlm = 'TLM-1', 0.5
+        elif total_tlm <= 60:
+            tk_tlm, pot_tlm = 'TLM-2', 1.0
+        elif total_tlm <= 90:
+            tk_tlm, pot_tlm = 'TLM-3', 1.25
+        else:
+            tk_tlm, pot_tlm = 'TLM-4', 1.5
+
+    if not tk_psw and total_psw < 0:
+        if total_psw >= -30:
+            tk_psw, pot_psw = 'PSW-1', 0.5
+        elif total_psw >= -60:
+            tk_psw, pot_psw = 'PSW-2', 1.0
+        elif total_psw >= -90:
+            tk_psw, pot_psw = 'PSW-3', 1.25
+        else:
+            tk_psw, pot_psw = 'PSW-4', 1.5
+
+    return tk_tlm, pot_tlm, tk_psw, pot_psw
+
+
+def _resolve_shift(tgl_dt, kode_shift=None):
+    t_date = tgl_dt.date() if isinstance(tgl_dt, datetime) else tgl_dt
+    query = JamKerjaShift.query.filter(
+        JamKerjaShift.is_aktif.is_(True),
+        JamKerjaShift.tgl_mulai_berlaku <= t_date,
+    )
+    if kode_shift:
+        found = query.filter(JamKerjaShift.kode_shift == str(kode_shift)).order_by(
+            JamKerjaShift.tgl_mulai_berlaku.desc()
+        ).first()
+        if found:
+            return found
+    kode_default = 'JUMAT' if t_date.weekday() == 4 else 'REG'
+    found = query.filter(JamKerjaShift.kode_shift == kode_default).order_by(
+        JamKerjaShift.tgl_mulai_berlaku.desc()
+    ).first()
+    return found or query.order_by(JamKerjaShift.tgl_mulai_berlaku.desc()).first()
+
+
+# ==============================================================================
+# ABSENSI NON FINGER
+# ==============================================================================
+
 def data_absensi_non_finger():
-    """
-    Render halaman Data Absensi Non Finger.
-    """
     return render_template('pages/dashboard_1/Data Absensi Non Finger.html')
 
+
 def api_search_pegawai_non_finger():
-    """
-    API pencarian pegawai KHUSUS untuk form Absensi Non Finger.
-    """
     keyword = request.args.get('keyword', '').strip()
     if len(keyword) < 2:
         return jsonify({'data': []})
 
     pegawai_list = (
-        Pegawai.query
-        .filter(Pegawai.NAMA.ilike(f'%{keyword}%'))
-        .order_by(Pegawai.NAMA.asc())
+        Pegawai.query.filter(
+            Pegawai.is_keluar.is_(False),
+            db.or_(Pegawai.nama.ilike(f'%{keyword}%'), Pegawai.nip.ilike(f'%{keyword}%')),
+        )
+        .order_by(Pegawai.nama.asc())
         .limit(15)
         .all()
     )
+    return jsonify({'data': [{'nip': p.nip, 'nama': p.nama} for p in pegawai_list]})
 
-    return jsonify({
-        'data': [
-            {'nip': p.NIP, 'nama': p.NAMA}
-            for p in pegawai_list
-        ]
-    })
 
 def api_absensi_non_finger_search():
-    """API: Cari data absensi untuk form Non Finger (single record)"""
     try:
-        nip = request.args.get('finger_id', '')  # ✅ Parameter bernama finger_id tapi isinya NIP
-        tgl = request.args.get('tgl', '')
-        
+        nip = request.args.get('finger_id', '').strip()
+        tgl = request.args.get('tgl', '').strip()
         if not nip or not tgl:
             return jsonify({'error': 'NIP dan Tanggal harus diisi', 'data': None})
-        
-        tgl_date = datetime.strptime(tgl, '%Y-%m-%d')
-        
-        # ✅ Cari via NIP (bukan FINGER_ID)
-        absensi = (
+
+        tgl_date = _safe_date(tgl)
+        if not tgl_date:
+            return jsonify({'error': 'Format tanggal tidak valid', 'data': None})
+
+        row = (
             db.session.query(Absensi, Pegawai)
-            .join(Pegawai, Absensi.NIP == Pegawai.NIP)
-            .filter(Absensi.NIP == nip)  # ✅ Pakai NIP
-            .filter(db.func.date(Absensi.TGL_KERJA) == tgl_date.date())
+            .join(Pegawai, Absensi.pegawai_id == Pegawai.id)
+            .filter(Pegawai.nip == nip, Absensi.tgl_kerja == tgl_date)
             .first()
         )
-        
-        if absensi:
-            a, p = absensi
-            return jsonify({
-                'success': True,
-                'data': {
-                    'finger_id': a.NIP or p.NIP,
-                    'nip': a.NIP or p.NIP,
-                    'nama': p.NAMA,
-                    'tgl_kerja': a.TGL_KERJA.strftime('%Y-%m-%d') if a.TGL_KERJA else '',
-                    'jam_in': a.TGL_JAM_IN.strftime('%H:%M') if a.TGL_JAM_IN and a.TGL_JAM_IN.year > 1900 else '',
-                    'jam_out': a.TGL_JAM_OUT.strftime('%H:%M') if a.TGL_JAM_OUT and a.TGL_JAM_OUT.year > 1900 else '',
-                    'jam_baku_in': a.TGL_JAM_BAKU_IN.strftime('%H:%M') if a.TGL_JAM_BAKU_IN and a.TGL_JAM_BAKU_IN.year > 1900 else '',
-                    'jam_baku_out': a.TGL_JAM_BAKU_OUT.strftime('%H:%M') if a.TGL_JAM_BAKU_OUT and a.TGL_JAM_BAKU_OUT.year > 1900 else '',
-                    'ket_in': a.KET_IN or '',
-                    'ket_out': a.KET_OUT or '',
-                    'awal_tlm': a.AWAL_TLM or 0,
-                    'total_tlm': a.TOTAL_TLM or 0,
-                    'total_psw': a.TOTAL_PSW or 0,
-                    'tingkat_tlm': a.TINGKAT_TLM or '',
-                    'tingkat_psw': a.TINGKAT_PSW or '',
-                    'persen_pot_tlm': a.PERSEN_POT_TLM or 0,
-                    'persen_pot_psw': a.PERSEN_POT_PSW or 0,
-                    'is_in_valid': (a.IS_INVALID or '').upper() == 'Y',
-                    'is_out_valid': (a.IS_OUTVALID or '').upper() == 'Y',
-                    'transaksi_in': a.TRANSAKSI_IN or '',
-                    'transaksi_out': a.TRANSAKSI_OUT or '',
-                    'pendukung_in': a.PENDUKUNG_IN or '',
-                    'pendukung_out': a.PENDUKUNG_OUT or '',
-                    'update_in_by': a.UPDATE_IN_BY or '',
-                    'update_in_date': a.UPDATE_IN_DATE.strftime('%d/%m/%Y %H:%M') if a.UPDATE_IN_DATE else '',
-                    'update_out_by': a.UPDATE_OUT_BY or '',
-                    'update_out_date': a.UPDATE_OUT_DATE.strftime('%d/%m/%Y %H:%M') if a.UPDATE_OUT_DATE else '',
-                }
-            })
-        
-        # Kalau tidak ada di ABSENSI, coba cari di TIME_RECORDER
-        tr = (
-            TimeRecorder.query
-            .filter(TimeRecorder.KET_INJECT == nip)
-            .filter(TimeRecorder.MESIN == '999')
-            .filter(db.func.date(TimeRecorder.WAKTU) == tgl_date.date())
-            .order_by(TimeRecorder.WAKTU.asc())
-            .all()
-        )
-        
-        if tr:
-            pegawai = Pegawai.query.filter(Pegawai.NIP == nip).first()
-            jam_in = ''
-            jam_out = ''
-            for t in tr:
-                if t.STATUS == 'IN':
-                    jam_in = t.WAKTU.strftime('%H:%M') if t.WAKTU else ''
-                elif t.STATUS == 'OUT':
-                    jam_out = t.WAKTU.strftime('%H:%M') if t.WAKTU else ''
-            
-            return jsonify({
-                'success': True,
-                'data': {
-                    'finger_id': nip,
-                    'nip': nip,
-                    'nama': pegawai.NAMA if pegawai else '',
-                    'tgl_kerja': tgl,
-                    'jam_in': jam_in,
-                    'jam_out': jam_out,
-                    'jam_baku_in': '',
-                    'jam_baku_out': '',
-                    'ket_in': '',
-                    'ket_out': '',
-                    'awal_tlm': 0,
-                    'total_tlm': 0,
-                    'total_psw': 0,
-                    'tingkat_tlm': '',
-                    'tingkat_psw': '',
-                    'persen_pot_tlm': 0,
-                    'persen_pot_psw': 0,
-                    'is_in_valid': True,
-                    'is_out_valid': True,
-                    'transaksi_in': 'MANUAL',
-                    'transaksi_out': 'MANUAL',
-                    'pendukung_in': 'Y',
-                    'pendukung_out': 'Y',
-                    'update_in_by': '',
-                    'update_in_date': '',
-                    'update_out_by': '',
-                    'update_out_date': '',
-                }
-            })
-        
-        return jsonify({'success': True, 'data': None, 'message': 'Data tidak ditemukan'})
-        
+        if not row:
+            peg = Pegawai.query.filter_by(nip=nip).first()
+            if peg:
+                return jsonify({
+                    'success': True,
+                    'data': {
+                        'finger_id': peg.nip,
+                        'nip': peg.nip,
+                        'nama': peg.nama,
+                        'tgl_kerja': tgl_date.strftime('%Y-%m-%d'),
+                        'jam_in': '', 'jam_out': '',
+                        'jam_baku_in': '07:30', 'jam_baku_out': '16:00',
+                        'ket_in': '', 'ket_out': '',
+                        'awal_tlm': 0, 'total_tlm': 0, 'total_psw': 0,
+                        'tingkat_tlm': '', 'tingkat_psw': '',
+                        'persen_pot_tlm': 0, 'persen_pot_psw': 0,
+                        'is_in_valid': False, 'is_out_valid': False,
+                        'transaksi_in': '', 'transaksi_out': '',
+                        'pendukung_in': 'N', 'pendukung_out': 'N',
+                    },
+                })
+            return jsonify({'error': 'Pegawai tidak ditemukan', 'data': None})
+
+        a, p = row
+        return jsonify({
+            'success': True,
+            'data': {
+                'finger_id': p.nip,
+                'nip': p.nip,
+                'nama': p.nama,
+                'tgl_kerja': a.tgl_kerja.strftime('%Y-%m-%d') if a.tgl_kerja else '',
+                'jam_in': a.jam_masuk.strftime('%H:%M') if a.jam_masuk and a.jam_masuk.year > 1900 else '',
+                'jam_out': a.jam_pulang.strftime('%H:%M') if a.jam_pulang and a.jam_pulang.year > 1900 else '',
+                'jam_baku_in': a.jam_baku_masuk.strftime('%H:%M') if a.jam_baku_masuk and a.jam_baku_masuk.year > 1900 else '',
+                'jam_baku_out': a.jam_baku_pulang.strftime('%H:%M') if a.jam_baku_pulang and a.jam_baku_pulang.year > 1900 else '',
+                'ket_in': a.ket_in or '',
+                'ket_out': a.ket_out or '',
+                'awal_tlm': a.awal_tlm_menit or 0,
+                'total_tlm': a.total_tlm_menit or 0,
+                'total_psw': a.total_psw_menit or 0,
+                'tingkat_tlm': a.tingkat_tlm or '',
+                'tingkat_psw': a.tingkat_psw or '',
+                'persen_pot_tlm': float(a.persen_pot_tlm or 0),
+                'persen_pot_psw': float(a.persen_pot_psw or 0),
+                'is_in_valid': bool(a.is_in_valid),
+                'is_out_valid': bool(a.is_out_valid),
+                'transaksi_in': a.transaksi_in or '',
+                'transaksi_out': a.transaksi_out or '',
+                'pendukung_in': 'Y' if a.pendukung_in else 'N',
+                'pendukung_out': 'Y' if a.pendukung_out else 'N',
+            },
+        })
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e), 'data': None})
 
 
 def api_absensi_non_finger_koreksi():
-    """API: Koreksi/Simulasi perhitungan TLM & PSW"""
+    """API: Koreksi/Simulasi perhitungan TLM & PSW."""
     try:
-        data = request.get_json()
-        tgl = data.get('tgl', '')
-        jam_in = data.get('jam_in', '')
-        jam_out = data.get('jam_out', '')
-        shift = data.get('shift', '1')
-        
+        data = request.get_json() or {}
+        tgl = data.get('tgl', '').strip()
+        jam_in = data.get('jam_in', '').strip()
+        jam_out = data.get('jam_out', '').strip()
         if not tgl or not jam_in or not jam_out:
             return jsonify({'error': 'Data tidak lengkap'})
-        
-        tgl_date = datetime.strptime(tgl, '%Y-%m-%d')
-        
-        # Ambil jam baku
-        hari = tgl_date.weekday()
-        shift_filter = '2' if hari == 4 else '1'  # Jumat = shift 2
-        
-        jam_kerja = (
-            MfJamKerja.query
-            .filter(MfJamKerja.TGL_MULAI_BERLAKU <= tgl_date)
-            .filter(MfJamKerja.SHIFT == shift_filter)
-            .filter(MfJamKerja.SHIFT_KERJA == shift)
-            .order_by(MfJamKerja.TGL_MULAI_BERLAKU.desc())
-            .first()
-        )
-        
+
+        tgl_date = _safe_date(tgl)
+        jam_kerja = _resolve_shift(tgl_date)
         if not jam_kerja:
             return jsonify({'error': 'Jam kerja tidak ditemukan'})
-        
-        baku_in = jam_kerja.STD_JAM_IN
-        baku_out = jam_kerja.STD_JAM_OUT
-        
-        # Parse jam
-        tgl_base = datetime.combine(tgl_date, datetime.min.time())
-        
-        if hasattr(baku_in, 'time'):
-            baku_in_dt = datetime.combine(tgl_date, baku_in.time()) if baku_in.time() else tgl_base
-        else:
-            baku_in_str = str(baku_in)[:8] if len(str(baku_in)) > 8 else str(baku_in)
-            baku_in_dt = datetime.strptime(f"{tgl} {baku_in_str}", '%Y-%m-%d %H:%M:%S') if ':' in baku_in_str else tgl_base
-        
-        if hasattr(baku_out, 'time'):
-            baku_out_dt = datetime.combine(tgl_date, baku_out.time()) if baku_out.time() else tgl_base
-        else:
-            baku_out_str = str(baku_out)[:8] if len(str(baku_out)) > 8 else str(baku_out)
-            baku_out_dt = datetime.strptime(f"{tgl} {baku_out_str}", '%Y-%m-%d %H:%M:%S') if ':' in baku_out_str else tgl_base
-        
+
+        baku_in_dt = _time_to_dt(tgl_date, jam_kerja.jam_masuk, '07:30')
+        baku_out_dt = _time_to_dt(tgl_date, jam_kerja.jam_pulang, '16:00')
         tgl_in = datetime.strptime(f"{tgl} {jam_in}", '%Y-%m-%d %H:%M')
         tgl_out = datetime.strptime(f"{tgl} {jam_out}", '%Y-%m-%d %H:%M')
-        
-        # Hitung TLM
-        diff_in = tgl_in - baku_in_dt
-        awal_tlm = diff_in.total_seconds() / 60
-        if tgl_in < baku_in_dt:
-            awal_tlm = awal_tlm * -1
-        
-        # Hitung PSW
-        diff_out = tgl_out - baku_out_dt
-        total_psw = diff_out.total_seconds() / 60
-        if tgl_out < baku_out_dt:
-            total_psw = total_psw * -1
-        
-        # Hitung Total TLM
-        if awal_tlm > 0 and awal_tlm <= 30:
-            total_tlm = awal_tlm - total_psw
+
+        awal_tlm = (tgl_in - baku_in_dt).total_seconds() / 60.0
+        total_psw = (tgl_out - baku_out_dt).total_seconds() / 60.0
+        if 0 < awal_tlm <= 30 and jam_kerja.penggantian_tlm1:
+            total_tlm = awal_tlm - max(total_psw, 0)
         else:
             total_tlm = awal_tlm
-        
-        # Cek libur
-        kalender = MfKalender.query.filter(
-            db.func.date(MfKalender.TGL_KERJA) == tgl_date.date()
-        ).first()
-        
-        is_libur = False
-        if kalender:
-            is_libur = kalender.IS_LIBUR == 'Y'
-        elif tgl_date.weekday() >= 5:
-            is_libur = True
-        
-        # Tentukan tingkat & potongan
-        tingkat_tlm = ''
-        persen_pot_tlm = 0
-        tingkat_psw = ''
-        persen_pot_psw = 0
-        
+
+        kal = db.session.get(Kalender, tgl_date)
+        is_libur = kal.is_libur if kal else (tgl_date.weekday() >= 5)
+
+        tingkat_tlm, pot_tlm, tingkat_psw, pot_psw = ('', 0.0, '', 0.0)
         if not is_libur:
-            # Cari di MFPot
-            potongan = MfPot.query.filter(
-                MfPot.KATEGORI.in_(['TLM', 'PSW']),
-                MfPot.TGL_MULAI <= tgl_date
+            pots = AturanPotongan.query.filter(
+                AturanPotongan.kategori.in_(['TLM', 'PSW']),
+                AturanPotongan.tgl_mulai <= tgl_date,
             ).all()
-            
-            for pot in potongan:
-                if pot.KATEGORI == 'TLM' and pot.RANGE_AWAL is not None and pot.RANGE_AKHIR is not None:
-                    if pot.RANGE_AWAL <= total_tlm <= pot.RANGE_AKHIR:
-                        tingkat_tlm = pot.TINGKAT or ''
-                        persen_pot_tlm = pot.PERSEN_POT or 0
-                        break
-                elif pot.KATEGORI == 'PSW' and pot.RANGE_AWAL is not None and pot.RANGE_AKHIR is not None:
-                    if pot.RANGE_AWAL <= total_psw <= pot.RANGE_AKHIR:
-                        tingkat_psw = pot.TINGKAT or ''
-                        persen_pot_psw = pot.PERSEN_POT or 0
-                        break
-            
-            # Default jika tidak ada di MFPot
-            if not tingkat_tlm and total_tlm > 0:
-                if total_tlm <= 30:
-                    tingkat_tlm = 'TLM-1'
-                    persen_pot_tlm = 0.5
-                elif total_tlm <= 60:
-                    tingkat_tlm = 'TLM-2'
-                    persen_pot_tlm = 1
-                elif total_tlm <= 90:
-                    tingkat_tlm = 'TLM-3'
-                    persen_pot_tlm = 1.25
-                elif total_tlm > 90:
-                    tingkat_tlm = 'TLM-4'
-                    persen_pot_tlm = 1.5
-            
-            if not tingkat_psw and total_psw < 0:
-                if total_psw >= -30:
-                    tingkat_psw = 'PSW-1'
-                    persen_pot_psw = 0.5
-                elif total_psw >= -60:
-                    tingkat_psw = 'PSW-2'
-                    persen_pot_psw = 1
-                elif total_psw >= -90:
-                    tingkat_psw = 'PSW-3'
-                    persen_pot_psw = 1.25
-                elif total_psw < -90:
-                    tingkat_psw = 'PSW-4'
-                    persen_pot_psw = 1.5
-        
+            tingkat_tlm, pot_tlm, tingkat_psw, pot_psw = _hitung_potongan(total_tlm, total_psw, tgl_date, pots)
+
         return jsonify({
             'success': True,
             'data': {
-                'jam_baku_in': baku_in_dt.strftime('%H:%M') if baku_in_dt else '',
-                'jam_baku_out': baku_out_dt.strftime('%H:%M') if baku_out_dt else '',
+                'jam_baku_in': baku_in_dt.strftime('%H:%M'),
+                'jam_baku_out': baku_out_dt.strftime('%H:%M'),
                 'awal_tlm': round(awal_tlm, 2),
                 'total_tlm': round(total_tlm, 2),
                 'total_psw': round(total_psw, 2),
                 'tingkat_tlm': tingkat_tlm,
                 'tingkat_psw': tingkat_psw,
-                'persen_pot_tlm': persen_pot_tlm,
-                'persen_pot_psw': persen_pot_psw,
+                'persen_pot_tlm': pot_tlm,
+                'persen_pot_psw': pot_psw,
                 'is_in_valid': True,
                 'is_out_valid': True,
                 'is_libur': is_libur,
-            }
+            },
         })
-        
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
 def api_absensi_non_finger_save():
-    """API: Simpan absensi non finger (single record)"""
+    """API: Simpan absensi non finger (single record)."""
     try:
-        data = request.get_json()
-        nip = data.get('finger_id', '')  # ✅ Parameter bernama finger_id tapi isinya NIP
-        tgl = data.get('tgl', '')
-        jam_in = data.get('jam_in', '')
-        jam_out = data.get('jam_out', '')
-        shift = data.get('shift', '1')
-        ket_in = data.get('ket_in', '')
-        ket_out = data.get('ket_out', '')
-        mode = data.get('mode', 0)  # 0=IN+OUT, 1=IN only, 2=OUT only
-        
+        data = request.get_json() or {}
+        nip = (data.get('finger_id') or data.get('nip') or '').strip()
+        tgl = (data.get('tgl') or '').strip()
+        jam_in = (data.get('jam_in') or '').strip()
+        jam_out = (data.get('jam_out') or '').strip()
+        shift = str(data.get('shift', '1'))
+        ket_in = (data.get('ket_in') or '').strip()
+        ket_out = (data.get('ket_out') or '').strip()
+        mode = int(data.get('mode', 0))
+
         if not nip or not tgl:
             return jsonify({'error': 'NIP dan Tanggal harus diisi'})
-        
-        tgl_date = datetime.strptime(tgl, '%Y-%m-%d')
-        
-        # Hitung shift
-        tgl_cek_in = tgl_date
-        tgl_cek_out = tgl_date
-        if shift == '2':
-            tgl_cek_out = tgl_date + timedelta(days=1)
-        
-        # ✅ Delete existing manual record untuk NIP ini (via KET_INJECT)
-        TimeRecorder.query.filter(
-            TimeRecorder.KET_INJECT == nip,
-            TimeRecorder.MESIN == '999',
-            db.func.date(TimeRecorder.WAKTU) == tgl_date.date()
+
+        peg = Pegawai.query.filter_by(nip=nip).first()
+        if not peg:
+            return jsonify({'error': 'Pegawai tidak ditemukan'})
+
+        tgl_date = _safe_date(tgl)
+        tgl_cek_out = tgl_date + timedelta(days=1) if shift == '2' else tgl_date
+        finger_code = peg.finger_id or peg.nip[:20]
+
+        LogFingerMentah.query.filter(
+            LogFingerMentah.pegawai_id == peg.id,
+            LogFingerMentah.sumber == 'MANUAL_NON_FINGER',
+            db.func.date(LogFingerMentah.waktu) == tgl_date,
         ).delete()
-        
-        # Insert IN
-        if (mode in [0, 1]) and jam_in:
-            tgl_jam_in = datetime.strptime(f"{tgl_cek_in.strftime('%Y-%m-%d')} {jam_in}", '%Y-%m-%d %H:%M')
-            tr_in = TimeRecorder(
-                FINGER_ID=0,  # Placeholder karena kolom ini NOT NULL
-                WAKTU=tgl_jam_in,
-                STATUS='IN',
-                MESIN='999',
-                KET='MANUAL',
-                TRANSAKSI='MANUAL',
-                KET_INJECT=nip,  # ✅ Simpan NIP di sini
-                UPDATE_IN_BY='admin',
-                UPDATE_DATE=datetime.now()
-            )
-            db.session.add(tr_in)
-        
-        # Insert OUT
-        if (mode in [0, 2]) and jam_out:
-            tgl_jam_out = datetime.strptime(f"{tgl_cek_out.strftime('%Y-%m-%d')} {jam_out}", '%Y-%m-%d %H:%M')
-            tr_out = TimeRecorder(
-                FINGER_ID=0,
-                WAKTU=tgl_jam_out,
-                STATUS='OUT',
-                MESIN='999',
-                KET='MANUAL',
-                TRANSAKSI='MANUAL',
-                KET_INJECT=nip,  # ✅ Simpan NIP di sini
-                UPDATE_IN_BY='admin',
-                UPDATE_DATE=datetime.now()
-            )
-            db.session.add(tr_out)
-        
+
+        if mode in (0, 1) and jam_in:
+            dt_in = datetime.strptime(f"{tgl_date.strftime('%Y-%m-%d')} {jam_in}", '%Y-%m-%d %H:%M')
+            db.session.add(LogFingerMentah(
+                pegawai_id=peg.id,
+                finger_id=finger_code,
+                waktu=dt_in,
+                status_scan='IN',
+                mesin_ip='999',
+                sumber='MANUAL_NON_FINGER',
+                keterangan=ket_in or 'MANUAL NON-FINGER IN',
+                created_by=_actor(),
+            ))
+
+        if mode in (0, 2) and jam_out:
+            dt_out = datetime.strptime(f"{tgl_cek_out.strftime('%Y-%m-%d')} {jam_out}", '%Y-%m-%d %H:%M')
+            db.session.add(LogFingerMentah(
+                pegawai_id=peg.id,
+                finger_id=finger_code,
+                waktu=dt_out,
+                status_scan='OUT',
+                mesin_ip='999',
+                sumber='MANUAL_NON_FINGER',
+                keterangan=ket_out or 'MANUAL NON-FINGER OUT',
+                created_by=_actor(),
+            ))
+
         db.session.commit()
-        
         return jsonify({'success': True, 'message': 'Data berhasil disimpan'})
-        
     except Exception as e:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
 def api_absensi_non_finger_delete():
-    """API: Delete absensi non finger"""
+    """API: Delete absensi non finger."""
     try:
-        data = request.get_json()
-        nip = data.get('finger_id', '')  # ✅ NIP
-        tgl = data.get('tgl', '')
-        
+        data = request.get_json() or {}
+        nip = (data.get('finger_id') or data.get('nip') or '').strip()
+        tgl = (data.get('tgl') or '').strip()
         if not nip or not tgl:
             return jsonify({'error': 'Data tidak lengkap'})
-        
-        tgl_date = datetime.strptime(tgl, '%Y-%m-%d')
-        
-        # ✅ Delete by NIP di KET_INJECT
-        result = TimeRecorder.query.filter(
-            TimeRecorder.KET_INJECT == nip,
-            TimeRecorder.MESIN == '999',
-            db.func.date(TimeRecorder.WAKTU) == tgl_date.date(),
-            TimeRecorder.TRANSAKSI == 'MANUAL'
+
+        peg = Pegawai.query.filter_by(nip=nip).first()
+        tgl_date = _safe_date(tgl)
+        if not peg or not tgl_date:
+            return jsonify({'error': 'Data tidak ditemukan'})
+
+        result = LogFingerMentah.query.filter(
+            LogFingerMentah.pegawai_id == peg.id,
+            LogFingerMentah.sumber == 'MANUAL_NON_FINGER',
+            db.func.date(LogFingerMentah.waktu) == tgl_date,
         ).delete()
-        
         db.session.commit()
-        
         return jsonify({'success': True, 'message': f'{result} data berhasil dihapus'})
-        
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)})
 
 
+# ==============================================================================
+# NORMALISASI FINGER
+# ==============================================================================
+
 def data_absensi_normalisasi_finger():
-    """
-    Render halaman Data Absensi Normalisasi Absensi Finger.
-    """
     return render_template('pages/dashboard_1/Data Absensi Normalisasi Absensi Finger.html')
 
+
 def api_normalisasi_get_fields():
-    """
-    API: daftar field yang bisa dipakai untuk filter (dropdown "- Pilih Field -").
-    Menggantikan dbMf.daMFFieldCari("EntryPeg") di VB.NET.
-    """
     fields = [
         {'field_id': 'NIP', 'field_name': 'NIP'},
         {'field_id': 'Nama', 'field_name': 'Nama'},
@@ -447,17 +360,14 @@ def api_normalisasi_get_fields():
 
 
 def api_normalisasi_import_finger():
-    """
-    TAB 1 - View From Finger.
-    Ambil log mentah TimeRecorder pada rentang tanggal, join ke Pegawai & UnitKerja.
-    """
+    """TAB 1 - View From Finger."""
     try:
         tgl_awal_str = request.args.get('tgl_awal', '')
         tgl_akhir_str = request.args.get('tgl_akhir', '')
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
+        f1 = request.args.get('filter_field1', '').strip()
+        v1 = request.args.get('filter_value1', '').strip()
+        f2 = request.args.get('filter_field2', '').strip()
+        v2 = request.args.get('filter_value2', '').strip()
 
         if not tgl_awal_str or not tgl_akhir_str:
             return jsonify({'error': 'Tanggal periode kosong', 'data': []})
@@ -466,73 +376,48 @@ def api_normalisasi_import_finger():
         tgl_akhir = datetime.strptime(tgl_akhir_str, '%Y-%m-%d') + timedelta(days=1)
 
         query = (
-            db.session.query(TimeRecorder, Pegawai, MfUnitKerja)
-            .join(Pegawai, TimeRecorder.FINGER_ID == Pegawai.ABSENSI_ID)
-            .join(MfUnitKerja, Pegawai.UNIT_KERJA_ID == MfUnitKerja.UNIT_KERJA_ID)
-            .filter(TimeRecorder.WAKTU >= tgl_awal, TimeRecorder.WAKTU < tgl_akhir)
+            db.session.query(LogFingerMentah, Pegawai, UnitKerja, MasterGolongan)
+            .join(Pegawai, LogFingerMentah.pegawai_id == Pegawai.id)
+            .outerjoin(UnitKerja, Pegawai.unit_kerja_id == UnitKerja.id)
+            .outerjoin(MasterGolongan, Pegawai.golongan_id == MasterGolongan.id)
+            .filter(LogFingerMentah.waktu >= tgl_awal, LogFingerMentah.waktu < tgl_akhir)
         )
 
-        field_mapping = {
-            'NIP': Pegawai.NIP,
-            'Nama': Pegawai.NAMA,
-            'UnitKerjaName': MfUnitKerja.NAMA_UNIT_KERJA,
-        }
-        if filter_field1 and filter_value1:
-            f = field_mapping.get(filter_field1)
-            if f is not None:
-                query = query.filter(f.ilike(f'%{filter_value1}%'))
-        if filter_field2 and filter_value2:
-            f = field_mapping.get(filter_field2)
-            if f is not None:
-                query = query.filter(f.ilike(f'%{filter_value2}%'))
+        fmap = {'NIP': Pegawai.nip, 'Nama': Pegawai.nama, 'UnitKerjaName': UnitKerja.nama_unit}
+        for fld, val in ((f1, v1), (f2, v2)):
+            if fld and val and fld in fmap:
+                query = query.filter(fmap[fld].ilike(f'%{val}%'))
 
-        query = query.order_by(TimeRecorder.FINGER_ID, TimeRecorder.WAKTU)
-        results = query.all()
-
+        results = query.order_by(LogFingerMentah.finger_id.asc(), LogFingerMentah.waktu.asc()).all()
         data = []
-        cache_rows = []
-        for i, (tr, peg, unit) in enumerate(results, 1):
-            gol_pangkat = f"{peg.GOL_ID or ''} - {peg.PANGKAT or ''}" if peg.PANGKAT else str(peg.GOL_ID or '')
-            row = {
+        for i, (tr, peg, unit, gol) in enumerate(results, 1):
+            gol_pangkat = f"{gol.kode_gol} - {gol.pangkat}" if gol else '-'
+            data.append({
                 'no': i,
-                'nip': peg.NIP,
-                'nama': peg.NAMA,
+                'pegawai_id': peg.id,
+                'nip': peg.nip,
+                'nama': peg.nama,
                 'gol': gol_pangkat,
-                'unit_kerja': unit.NAMA_UNIT_KERJA if unit else '',
-                'waktu': tr.WAKTU.strftime('%Y-%m-%d %H:%M:%S') if tr.WAKTU else '',
-                'status': tr.STATUS or '',
-                'transaksi': tr.TRANSAKSI or '',
-                'finger_id': tr.FINGER_ID,
-            }
-            data.append(row)
-            cache_rows.append(row)
+                'unit_kerja': unit.nama_unit if unit else '',
+                'waktu': tr.waktu.strftime('%Y-%m-%d %H:%M:%S') if tr.waktu else '',
+                'status': tr.status_scan or '',
+                'transaksi': tr.sumber or '',
+                'finger_id': tr.finger_id or peg.finger_id or '',
+            })
 
-        # simpan ke cache utk dipakai tahap normalisasi
-        _NORMALISASI_CACHE['import'] = cache_rows
-
+        _NORMALISASI_CACHE['import'] = data
         if not data:
             return jsonify({'success': True, 'data': [], 'message': 'Data Log Finger Print Kosong'})
-
         return jsonify({'success': True, 'data': data, 'total': len(data)})
-
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e), 'data': []})
 
 
 def api_normalisasi_process():
-    """
-    TAB 2 - Normalisasi.
-    Hitung TLM (terlambat) & PSW (pulang sebelum waktunya) per pegawai per hari,
-    berdasarkan data yang sudah diimport (tab 1) dan jam kerja standar (MfJamKerja).
-
-    NOTE: ini versi disederhanakan dari logic VB.NET asli (yang menangani shift 2 / siaga
-    / VIP secara sangat detail). Di sini hanya menangani 1 shift standar per hari.
-    """
+    """TAB 2 - Normalisasi."""
     try:
-        data = request.get_json()
-        default_tdk_check = data.get('default_tdk_check', 180)  # RNQtyIn di VB.NET
+        data = request.get_json() or {}
+        default_tdk_check = data.get('default_tdk_check', 180)
         tgl_awal_str = data.get('tgl_awal', '')
         tgl_akhir_str = data.get('tgl_akhir', '')
 
@@ -542,96 +427,65 @@ def api_normalisasi_process():
             return jsonify({'error': 'Tanggal periode kosong'})
 
         xdefault = float(default_tdk_check) + 1
-        tgl_awal = datetime.strptime(tgl_awal_str, '%Y-%m-%d')
-        tgl_akhir = datetime.strptime(tgl_akhir_str, '%Y-%m-%d')
+        tgl_awal = _safe_date(tgl_awal_str)
+        tgl_akhir = _safe_date(tgl_akhir_str)
 
         import_rows = _NORMALISASI_CACHE.get('import', [])
         if not import_rows:
             return jsonify({'error': 'Data Log Finger Print Kosong, silakan Impor dulu di tab View From Finger'})
 
-        # Kelompokkan log per (finger_id, tanggal)
         grouped = defaultdict(list)
         for r in import_rows:
-            tgl = r['waktu'][:10]
-            grouped[(r['finger_id'], tgl)].append(r)
+            grouped[(r['finger_id'], r['waktu'][:10])].append(r)
 
-        # Ambil kalender & jam kerja & MfPot sekali saja
-        kalender_rows = MfKalender.query.filter(
-            MfKalender.TGL_KERJA.between(tgl_awal, tgl_akhir)
-        ).all()
-        kalender_map = {k.TGL_KERJA.strftime('%Y-%m-%d'): k.IS_LIBUR for k in kalender_rows}
+        kalender_rows = Kalender.query.filter(Kalender.tgl_kerja.between(tgl_awal, tgl_akhir)).all()
+        kalender_map = {k.tgl_kerja.strftime('%Y-%m-%d'): k.is_libur for k in kalender_rows}
 
         jam_kerja_list = (
-            MfJamKerja.query
-            .filter(MfJamKerja.TGL_MULAI_BERLAKU <= tgl_akhir)
-            .order_by(MfJamKerja.TGL_MULAI_BERLAKU.desc())
+            JamKerjaShift.query.filter(JamKerjaShift.tgl_mulai_berlaku <= tgl_akhir)
+            .order_by(JamKerjaShift.tgl_mulai_berlaku.desc())
             .all()
         )
-        potongan_list = MfPot.query.filter(
-            MfPot.KATEGORI.in_(['TLM', 'PSW']),
-            MfPot.TGL_MULAI <= tgl_akhir
+        potongan_list = AturanPotongan.query.filter(
+            AturanPotongan.kategori.in_(['TLM', 'PSW']),
+            AturanPotongan.tgl_mulai <= tgl_akhir,
         ).all()
 
-        def get_jam_kerja(tgl_dt):
-            hari_jumat = tgl_dt.weekday() == 4
-            shift_filter = '2' if hari_jumat else '1'
-            for jk in jam_kerja_list:
-                if jk.SHIFT == shift_filter and jk.TGL_MULAI_BERLAKU <= tgl_dt:
-                    return jk
-            return jam_kerja_list[0] if jam_kerja_list else None
-
-        def hitung_potongan(total_tlm, total_psw, tgl_dt):
-            tk_tlm, pot_tlm, tk_psw, pot_psw = '', 0, '', 0
-            for pot in potongan_list:
-                if pot.TGL_MULAI and pot.TGL_MULAI > tgl_dt:
-                    continue
-                if pot.KATEGORI == 'TLM' and pot.RANGE_AWAL is not None and pot.RANGE_AWAL <= total_tlm <= pot.RANGE_AKHIR:
-                    tk_tlm, pot_tlm = pot.TINGKAT or '', pot.PERSEN_POT or 0
-                elif pot.KATEGORI == 'PSW' and pot.RANGE_AWAL is not None and pot.RANGE_AWAL <= total_psw <= pot.RANGE_AKHIR:
-                    tk_psw, pot_psw = pot.TINGKAT or '', pot.PERSEN_POT or 0
-            # fallback default tier kalau tidak ada di MfPot
-            if not tk_tlm and total_tlm > 0:
-                if total_tlm <= 30: tk_tlm, pot_tlm = 'TLM-1', 0.5
-                elif total_tlm <= 60: tk_tlm, pot_tlm = 'TLM-2', 1
-                elif total_tlm <= 90: tk_tlm, pot_tlm = 'TLM-3', 1.25
-                else: tk_tlm, pot_tlm = 'TLM-4', 1.5
-            if not tk_psw and total_psw < 0:
-                if total_psw >= -30: tk_psw, pot_psw = 'PSW-1', 0.5
-                elif total_psw >= -60: tk_psw, pot_psw = 'PSW-2', 1
-                elif total_psw >= -90: tk_psw, pot_psw = 'PSW-3', 1.25
-                else: tk_psw, pot_psw = 'PSW-4', 1.5
-            return tk_tlm, pot_tlm, tk_psw, pot_psw
-
         result = []
-        no = 0
         for (finger_id, tgl_str), logs in grouped.items():
             tgl_dt = datetime.strptime(tgl_str, '%Y-%m-%d')
-            is_libur = kalender_map.get(tgl_str, 'N') == 'Y'
-            if kalender_map.get(tgl_str) is None and tgl_dt.weekday() >= 5:
+            is_libur = kalender_map.get(tgl_str, False)
+            if tgl_str not in kalender_map and tgl_dt.weekday() >= 5:
                 is_libur = True
 
-            jk = get_jam_kerja(tgl_dt)
+            kode_needed = 'JUMAT' if tgl_dt.weekday() == 4 else 'REG'
+            jk = next((j for j in jam_kerja_list if j.kode_shift == kode_needed and j.tgl_mulai_berlaku <= tgl_dt.date()), None)
+            jk = jk or (jam_kerja_list[0] if jam_kerja_list else None)
             if not jk:
                 continue
 
-            baku_in_time = jk.STD_JAM_IN.time() if jk.STD_JAM_IN else None
-            baku_out_time = jk.STD_JAM_OUT.time() if jk.STD_JAM_OUT else None
-            baku_in = datetime.combine(tgl_dt, baku_in_time) if baku_in_time else tgl_dt
-            baku_out = datetime.combine(tgl_dt, baku_out_time) if baku_out_time else tgl_dt
+            baku_in = _time_to_dt(tgl_dt.date(), jk.jam_masuk, '07:30')
+            baku_out = _time_to_dt(tgl_dt.date(), jk.jam_pulang, '16:00')
 
-            logs_in = [l for l in logs if l['status'] == 'IN']
-            logs_out = [l for l in logs if l['status'] == 'OUT']
+            logs_in = [l for l in logs if l['status'] in ('IN', '0')]
+            logs_out = [l for l in logs if l['status'] in ('OUT', '1')]
 
-            no += 1
-            row = {'no': no, 'finger_id': finger_id, 'nip': logs[0]['nip'], 'nama': logs[0]['nama'],
-                   'tgl_kerja': tgl_str, 'hari': tgl_dt.strftime('%A'),
-                   'jam_baku_in': baku_in.strftime('%H:%M'), 'jam_baku_out': baku_out.strftime('%H:%M'),
-                   'is_libur': 'LIBUR' if is_libur else 'TDKLIBUR'}
+            row = {
+                'pegawai_id': logs[0]['pegawai_id'],
+                'finger_id': finger_id,
+                'nip': logs[0]['nip'],
+                'nama': logs[0]['nama'],
+                'tgl_kerja': tgl_str,
+                'hari': tgl_dt.strftime('%A'),
+                'jam_baku_in': baku_in.strftime('%H:%M'),
+                'jam_baku_out': baku_out.strftime('%H:%M'),
+                'is_libur': 'LIBUR' if is_libur else 'TDKLIBUR',
+                'shift_id': jk.id,
+            }
 
-            # ----- JAM IN -----
             if logs_in:
                 jam_in_dt = datetime.strptime(logs_in[0]['waktu'], '%Y-%m-%d %H:%M:%S')
-                awal_tlm = (jam_in_dt - baku_in).total_seconds() / 60
+                awal_tlm = (jam_in_dt - baku_in).total_seconds() / 60.0
                 row['jam_in'] = jam_in_dt.strftime('%H:%M:%S')
                 row['is_valid_in'] = True
             else:
@@ -639,10 +493,9 @@ def api_normalisasi_process():
                 row['jam_in'] = '00:00:00'
                 row['is_valid_in'] = False
 
-            # ----- JAM OUT -----
             if logs_out:
                 jam_out_dt = datetime.strptime(logs_out[-1]['waktu'], '%Y-%m-%d %H:%M:%S')
-                total_psw = (jam_out_dt - baku_out).total_seconds() / 60
+                total_psw = (jam_out_dt - baku_out).total_seconds() / 60.0
                 row['jam_out'] = jam_out_dt.strftime('%H:%M:%S')
                 row['is_valid_out'] = True
             else:
@@ -650,15 +503,14 @@ def api_normalisasi_process():
                 row['jam_out'] = '00:00:00'
                 row['is_valid_out'] = False
 
-            # ----- TOTAL TLM (dengan aturan penggantian TLM1) -----
-            penggantian_ok = (jk.PENGGANTIAN_TLM1 or 'Y').upper() != 'N'
-            if not is_libur and 0 < awal_tlm <= 30 and penggantian_ok:
+            if not is_libur and 0 < awal_tlm <= 30 and jk.penggantian_tlm1:
                 total_tlm = awal_tlm - total_psw if total_psw > 0 else awal_tlm
             else:
                 total_tlm = awal_tlm
 
-            tk_tlm, pot_tlm, tk_psw, pot_psw = ('', 0, '', 0) if is_libur else hitung_potongan(total_tlm, total_psw, tgl_dt)
-
+            tk_tlm, pot_tlm, tk_psw, pot_psw = (
+                ('', 0.0, '', 0.0) if is_libur else _hitung_potongan(total_tlm, total_psw, tgl_dt, potongan_list)
+            )
             row.update({
                 'awal_tlm': round(awal_tlm, 2),
                 'total_tlm': round(total_tlm, 2),
@@ -670,25 +522,18 @@ def api_normalisasi_process():
             })
             result.append(row)
 
-        result.sort(key=lambda r: (r['finger_id'], r['tgl_kerja']))
+        result.sort(key=lambda r: (str(r['finger_id']), r['tgl_kerja']))
         for i, r in enumerate(result, 1):
             r['no'] = i
 
         _NORMALISASI_CACHE['normal'] = result
-
         return jsonify({'success': True, 'data': result, 'total': len(result)})
-
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
 def api_normalisasi_export():
-    """
-    TAB 2 - tombol EXPORT.
-    Simpan hasil normalisasi (di cache) ke tabel ABSENSI (insert atau update).
-    """
+    """TAB 2 - Export hasil normalisasi ke tabel absensi."""
     try:
         rows = _NORMALISASI_CACHE.get('normal', [])
         if not rows:
@@ -696,135 +541,109 @@ def api_normalisasi_export():
 
         saved = 0
         for r in rows:
-            tgl_kerja = datetime.strptime(r['tgl_kerja'], '%Y-%m-%d')
-            tgl_jam_in = datetime.strptime(f"{r['tgl_kerja']} {r['jam_in']}", '%Y-%m-%d %H:%M:%S')
-            tgl_jam_out = datetime.strptime(f"{r['tgl_kerja']} {r['jam_out']}", '%Y-%m-%d %H:%M:%S')
-            tgl_jam_baku_in = datetime.strptime(f"{r['tgl_kerja']} {r['jam_baku_in']}", '%Y-%m-%d %H:%M')
-            tgl_jam_baku_out = datetime.strptime(f"{r['tgl_kerja']} {r['jam_baku_out']}", '%Y-%m-%d %H:%M')
+            tgl_kerja = _safe_date(r['tgl_kerja'])
+            peg = Pegawai.query.filter_by(nip=r['nip']).first()
+            if not peg:
+                continue
 
-            existing = Absensi.query.filter(
-                Absensi.FINGER_ID == r['finger_id'],
-                db.func.date(Absensi.TGL_KERJA) == tgl_kerja.date()
-            ).first()
+            jam_in = datetime.strptime(f"{r['tgl_kerja']} {r['jam_in']}", '%Y-%m-%d %H:%M:%S')
+            jam_out = datetime.strptime(f"{r['tgl_kerja']} {r['jam_out']}", '%Y-%m-%d %H:%M:%S')
+            baku_in = datetime.strptime(f"{r['tgl_kerja']} {r['jam_baku_in']}", '%Y-%m-%d %H:%M')
+            baku_out = datetime.strptime(f"{r['tgl_kerja']} {r['jam_baku_out']}", '%Y-%m-%d %H:%M')
 
-            if existing:
-                existing.TGL_JAM_IN = tgl_jam_in
-                existing.TGL_JAM_OUT = tgl_jam_out
-                existing.TRANSAKSI_IN = 'LogFP'
-                existing.TRANSAKSI_OUT = 'LogFP'
-                existing.TINGKAT_TLM = r['tingkat_tlm']
-                existing.TOTAL_TLM = r['total_tlm']
-                existing.PERSEN_POT_TLM = r['persen_pot_tlm']
-                existing.TINGKAT_PSW = r['tingkat_psw']
-                existing.TOTAL_PSW = r['total_psw']
-                existing.PERSEN_POT_PSW = r['persen_pot_psw']
-                existing.AWAL_TLM = r['awal_tlm']
-                existing.IS_INVALID = 'Y' if r['is_valid_in'] else 'N'
-                existing.IS_OUTVALID = 'Y' if r['is_valid_out'] else 'N'
-                existing.TGL_JAM_BAKU_IN = tgl_jam_baku_in
-                existing.TGL_JAM_BAKU_OUT = tgl_jam_baku_out
-                existing.UPDATE_IN_DATE = datetime.now()
-                existing.UPDATE_OUT_DATE = datetime.now()
-            else:
-                absensi = Absensi(
-                    FINGER_ID=r['finger_id'],
-                    NIP=r['nip'],
-                    TGL_KERJA=tgl_kerja,
-                    TGL_JAM_IN=tgl_jam_in,
-                    TGL_JAM_OUT=tgl_jam_out,
-                    TRANSAKSI_IN='LogFP',
-                    TRANSAKSI_OUT='LogFP',
-                    TINGKAT_TLM=r['tingkat_tlm'],
-                    TOTAL_TLM=r['total_tlm'],
-                    PERSEN_POT_TLM=r['persen_pot_tlm'],
-                    TINGKAT_PSW=r['tingkat_psw'],
-                    TOTAL_PSW=r['total_psw'],
-                    PERSEN_POT_PSW=r['persen_pot_psw'],
-                    AWAL_TLM=r['awal_tlm'],
-                    IS_INVALID='Y' if r['is_valid_in'] else 'N',
-                    IS_OUTVALID='Y' if r['is_valid_out'] else 'N',
-                    TGL_JAM_BAKU_IN=tgl_jam_baku_in,
-                    TGL_JAM_BAKU_OUT=tgl_jam_baku_out,
-                    UPDATE_IN_DATE=datetime.now(),
-                    UPDATE_OUT_DATE=datetime.now(),
-                )
-                db.session.add(absensi)
+            existing = Absensi.query.filter_by(pegawai_id=peg.id, tgl_kerja=tgl_kerja).first()
+            if not existing:
+                existing = Absensi(pegawai_id=peg.id, tgl_kerja=tgl_kerja)
+                db.session.add(existing)
+
+            existing.shift_id = r.get('shift_id')
+            existing.jam_masuk = jam_in if r['is_valid_in'] else None
+            existing.jam_pulang = jam_out if r['is_valid_out'] else None
+            existing.jam_baku_masuk = baku_in
+            existing.jam_baku_pulang = baku_out
+            existing.transaksi_in = 'LogFP'
+            existing.transaksi_out = 'LogFP'
+            existing.tingkat_tlm = r['tingkat_tlm'] or None
+            existing.awal_tlm_menit = int(round(r['awal_tlm']))
+            existing.total_tlm_menit = int(round(r['total_tlm']))
+            existing.persen_pot_tlm = r['persen_pot_tlm']
+            existing.tingkat_psw = r['tingkat_psw'] or None
+            existing.total_psw_menit = int(round(r['total_psw']))
+            existing.persen_pot_psw = r['persen_pot_psw']
+            existing.is_in_valid = bool(r['is_valid_in'])
+            existing.is_out_valid = bool(r['is_valid_out'])
+            existing.updated_in_by = _actor()
+            existing.updated_in_at = datetime.now()
+            existing.updated_out_by = _actor()
+            existing.updated_out_at = datetime.now()
             saved += 1
 
         db.session.commit()
-        return jsonify({'success': True, 'message': f'Export Sukses ({saved} data)'})
-
+        return jsonify({'success': True, 'message': f'{saved} data absensi berhasil di-export'})
     except Exception as e:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
 def api_normalisasi_absensi_view():
-    """
-    TAB 3 - View Data Absensi (Hasil Export). Tombol Refresh.
-    """
+    """TAB 3 - View Data Absensi (Hasil Export)."""
     try:
         tgl_awal_str = request.args.get('tgl_awal', '')
         tgl_akhir_str = request.args.get('tgl_akhir', '')
-
         if not tgl_awal_str or not tgl_akhir_str:
             return jsonify({'error': 'Tanggal periode kosong', 'data': []})
 
-        tgl_awal = datetime.strptime(tgl_awal_str, '%Y-%m-%d')
-        tgl_akhir = datetime.strptime(tgl_akhir_str, '%Y-%m-%d') + timedelta(days=1)
+        tgl_awal = _safe_date(tgl_awal_str)
+        tgl_akhir = _safe_date(tgl_akhir_str)
 
-        query = (
+        results = (
             db.session.query(Absensi, Pegawai)
-            .outerjoin(Pegawai, Absensi.NIP == Pegawai.NIP)
-            .filter(Absensi.TGL_KERJA >= tgl_awal, Absensi.TGL_KERJA < tgl_akhir)
-            .order_by(Absensi.FINGER_ID, Absensi.TGL_KERJA)
+            .join(Pegawai, Absensi.pegawai_id == Pegawai.id)
+            .filter(Absensi.tgl_kerja.between(tgl_awal, tgl_akhir))
+            .order_by(Pegawai.finger_id.asc(), Absensi.tgl_kerja.asc())
+            .all()
         )
-        results = query.all()
-
-        data = []
-        for i, (a, peg) in enumerate(results, 1):
-            data.append({
+        data = [
+            {
                 'no': i,
-                'nama': peg.NAMA if peg else '',
-                'finger_id': a.FINGER_ID,
-                'tgl_kerja': a.TGL_KERJA.strftime('%d %b %Y') if a.TGL_KERJA else '',
-                'hari': a.TGL_KERJA.strftime('%A') if a.TGL_KERJA else '',
-                'jam_baku_in': a.TGL_JAM_BAKU_IN.strftime('%H:%M') if a.TGL_JAM_BAKU_IN else '',
-                'jam_baku_out': a.TGL_JAM_BAKU_OUT.strftime('%H:%M') if a.TGL_JAM_BAKU_OUT else '',
-                'jam_in': a.TGL_JAM_IN.strftime('%H:%M') if a.TGL_JAM_IN else '',
-                'jam_out': a.TGL_JAM_OUT.strftime('%H:%M') if a.TGL_JAM_OUT else '',
-                'awal_tlm': a.AWAL_TLM,
-                'total_tlm': a.TOTAL_TLM,
-                'tingkat_tlm': a.TINGKAT_TLM,
-                'persen_pot_tlm': a.PERSEN_POT_TLM,
-                'total_psw': a.TOTAL_PSW,
-                'tingkat_psw': a.TINGKAT_PSW,
-                'persen_pot_psw': a.PERSEN_POT_PSW,
-                'transaksi_in': a.TRANSAKSI_IN,
-                'transaksi_out': a.TRANSAKSI_OUT,
-            })
-
+                'nama': peg.nama,
+                'finger_id': peg.finger_id or peg.nip,
+                'tgl_kerja': a.tgl_kerja.strftime('%d %b %Y') if a.tgl_kerja else '',
+                'hari': a.tgl_kerja.strftime('%A') if a.tgl_kerja else '',
+                'jam_baku_in': a.jam_baku_masuk.strftime('%H:%M') if a.jam_baku_masuk else '',
+                'jam_baku_out': a.jam_baku_pulang.strftime('%H:%M') if a.jam_baku_pulang else '',
+                'jam_in': a.jam_masuk.strftime('%H:%M') if a.jam_masuk else '',
+                'jam_out': a.jam_pulang.strftime('%H:%M') if a.jam_pulang else '',
+                'awal_tlm': a.awal_tlm_menit,
+                'total_tlm': a.total_tlm_menit,
+                'tingkat_tlm': a.tingkat_tlm or '',
+                'persen_pot_tlm': float(a.persen_pot_tlm or 0),
+                'total_psw': a.total_psw_menit,
+                'tingkat_psw': a.tingkat_psw or '',
+                'persen_pot_psw': float(a.persen_pot_psw or 0),
+                'transaksi_in': a.transaksi_in or '',
+                'transaksi_out': a.transaksi_out or '',
+            }
+            for i, (a, peg) in enumerate(results, 1)
+        ]
         return jsonify({'success': True, 'data': data, 'total': len(data)})
-
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e), 'data': []})
 
 
 def api_closing_get():
     """TAB 4 - ambil tanggal closing absensi saat ini."""
     try:
-        row = MediaInformasi.query.filter(
-            MediaInformasi.TRX == 'closingabsensi'
-        ).order_by(MediaInformasi.PUBLISH_DATE_START.desc()).first()
-
-        return jsonify({
-            'success': True,
-            'data': row.to_dict() if row else None
-        })
+        row = db.session.get(AppSetting, 'closing_absensi_date')
+        data = None
+        if row:
+            data = {
+                'tgl_closing': row.setting_value,
+                'PUBLISH_DATE_START': row.setting_value,
+                'UPDATE_BY': row.updated_by,
+                'UPDATE_DATE': row.updated_at.strftime('%Y-%m-%d %H:%M:%S') if row.updated_at else '',
+            }
+        return jsonify({'success': True, 'data': data})
     except Exception as e:
         return jsonify({'error': str(e)})
 
@@ -832,1389 +651,738 @@ def api_closing_get():
 def api_closing_save():
     """TAB 4 - simpan / update tanggal closing absensi."""
     try:
-        data = request.get_json()
-        tgl_str = data.get('tgl_closing', '')
-        updated_by = data.get('updated_by', 'admin')
-
+        data = request.get_json() or {}
+        tgl_str = (data.get('tgl_closing') or '').strip()
+        updated_by = data.get('updated_by') or _actor()
         if not tgl_str:
             return jsonify({'error': 'Tanggal Closing Kosong'})
 
-        tgl_closing = datetime.strptime(tgl_str, '%Y-%m-%d').date()
-
-        row = MediaInformasi.query.filter(
-            MediaInformasi.TRX == 'closingabsensi'
-        ).order_by(MediaInformasi.PUBLISH_DATE_START.desc()).first()
-
+        _ = datetime.strptime(tgl_str, '%Y-%m-%d').date()
+        row = db.session.get(AppSetting, 'closing_absensi_date')
         if row:
-            row.PUBLISH_DATE_START = tgl_closing
-            row.UPDATE_BY = updated_by
-            row.UPDATE_DATE = datetime.now()
+            row.setting_value = tgl_str
+            row.updated_by = updated_by
             msg = 'Update Sukses'
         else:
-            row = MediaInformasi(
-                PUBLISH_DATE_START=tgl_closing,
-                TRX='closingabsensi',
-                UPDATE_BY=updated_by,
-                UPDATE_DATE=datetime.now()
-            )
+            row = AppSetting(setting_key='closing_absensi_date', setting_value=tgl_str, updated_by=updated_by)
             db.session.add(row)
             msg = 'Insert Sukses'
 
         db.session.commit()
         return jsonify({'success': True, 'message': msg})
-
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)})
 
 
-def data_absensi_pegawai_manual():
-    """
-    Render halaman Data Absensi Pegawai Absensi Manual.
-    """
-    unit_kerja_list = MfUnitKerja.query.order_by(
-        MfUnitKerja.URUT_REPORT.asc(),
-        MfUnitKerja.NAMA_UNIT_KERJA.asc()
-    ).all()
-    return render_template(
-        'pages/dashboard_1/Data Absensi Pegawai Absensi Manual.html',
-        unit_kerja_list=unit_kerja_list
+# ==============================================================================
+# INJECT ABSENSI & LEMBUR MANUAL
+# ==============================================================================
+
+def _get_eligible_pegawai_by_unit(unit_kerja_id: int, tgl_date):
+    subq_peg_ids = (
+        db.session.query(KetidakhadiranDinas.pegawai_id)
+        .filter(
+            KetidakhadiranDinas.kategori.in_(['Sakit', 'Cuti']),
+            KetidakhadiranDinas.tgl_awal <= tgl_date,
+            KetidakhadiranDinas.tgl_akhir >= tgl_date,
+        )
+    )
+    return (
+        Pegawai.query.options(joinedload(Pegawai.golongan_ref))
+        .filter(
+            Pegawai.unit_kerja_id == unit_kerja_id,
+            Pegawai.is_keluar.is_(False),
+            ~Pegawai.id.in_(subq_peg_ids),
+        )
+        .order_by(Pegawai.nama.asc())
+        .all()
     )
 
-# Tambahkan API functions:
+
+def _generate_acak_jam_list(tgl_str, pegawai_list, acak_in=True, acak_out=True, default_out='16:00'):
+    tgl_date = _safe_date(tgl_str)
+    jam_kerja = _resolve_shift(tgl_date)
+    baku_in_str = jam_kerja.jam_masuk.strftime('%H:%M') if jam_kerja and jam_kerja.jam_masuk else '07:30'
+    baku_out_str = jam_kerja.jam_pulang.strftime('%H:%M') if jam_kerja and jam_kerja.jam_pulang else default_out
+
+    in_h, in_m = map(int, baku_in_str.split(':'))
+    out_h, out_m = map(int, baku_out_str.split(':'))
+
+    result = []
+    for i, peg in enumerate(pegawai_list):
+        nama = peg.get('nama', '')
+        no = i + 1
+        konstanta, batas_max = 9, 61
+        tambahan = (no + konstanta + ((len(nama) + no) * no)) % batas_max
+        jam_pulang_tambah = tambahan + len(nama) if tambahan < 7 else tambahan - (no % 7)
+
+        tot_in = max(in_h * 60 + in_m - tambahan, 0)
+        tot_out = out_h * 60 + out_m + jam_pulang_tambah
+
+        result.append({
+            'nip': peg.get('nip', ''),
+            'nama': nama,
+            'jam_in': f"{tot_in // 60:02d}:{tot_in % 60:02d}" if acak_in else '',
+            'jam_out': f"{tot_out // 60:02d}:{tot_out % 60:02d}" if acak_out else '',
+            'jam_baku_in': baku_in_str,
+            'jam_baku_out': baku_out_str,
+        })
+    return result
+
+
+def data_absensi_pegawai_manual():
+    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(
+        UnitKerja.urut_report.asc(), UnitKerja.nama_unit.asc()
+    ).all()
+    return render_template('pages/dashboard_1/Data Absensi Pegawai Absensi Manual.html', unit_kerja_list=unit_kerja_list)
+
+
 def api_inject_absensi_get_pegawai():
-    """API: Ambil daftar pegawai by unit kerja"""
     unit_kerja_id = request.args.get('unit_kerja_id', '')
     tgl = request.args.get('tgl', '')
-    
     if not unit_kerja_id or not tgl:
         return jsonify({'error': 'Unit Kerja dan Tanggal harus diisi', 'data': []})
-    
     try:
-        tgl_date = datetime.strptime(tgl, '%Y-%m-%d').date()
-        
-        # Subquery pegawai yang sedang dinas luar/sakit/cuti
-        subquery = (
-            db.session.query(DinasLuar.NIP)
-            .filter(
-                DinasLuar.TRANSAKSI.in_(['sakit', 'cuti']),
-                DinasLuar.TGL_AWAL_DINAS_LUAR <= tgl_date,
-                DinasLuar.TGL_AKHIR_DINAS_LUAR >= tgl_date
-            )
-        )
-        
-        pegawai_list = (
-            Pegawai.query
-            .filter(Pegawai.UNIT_KERJA_ID == int(unit_kerja_id))
-            .filter(Pegawai.IS_KELUAR == 'N')
-            .filter(~Pegawai.NIP.in_(subquery))
-            .order_by(Pegawai.NAMA)
-            .all()
-        )
-        
+        peg_list = _get_eligible_pegawai_by_unit(int(unit_kerja_id), _safe_date(tgl))
         return jsonify({
             'success': True,
             'data': [
-                {
-                    'nip': p.NIP,
-                    'nama': p.NAMA,
-                    'gol': p.GOL_ID or ''
-                }
-                for p in pegawai_list
-            ]
+                {'nip': p.nip, 'nama': p.nama, 'gol': p.golongan_ref.kode_gol if p.golongan_ref else ''}
+                for p in peg_list
+            ],
         })
     except Exception as e:
         return jsonify({'error': str(e), 'data': []})
 
 
 def api_inject_absensi_acak_jam():
-    """API: Acak jam IN/OUT"""
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
         tgl = data.get('tgl', '')
-        shift = data.get('shift', '1')
         pegawai_list = data.get('pegawai', [])
-        acak_in = data.get('acak_in', True)
-        acak_out = data.get('acak_out', True)
-        
         if not tgl or not pegawai_list:
             return jsonify({'error': 'Data tidak lengkap'})
-        
-        tgl_date = datetime.strptime(tgl, '%Y-%m-%d')
-        
-        # Ambil jam baku - PERBAIKAN: ambil semua jam kerja dulu
-        jam_kerja_list = (
-            MfJamKerja.query
-            .filter(MfJamKerja.TGL_MULAI_BERLAKU <= tgl_date)
-            .order_by(MfJamKerja.TGL_MULAI_BERLAKU.desc())
-            .all()
-        )
-        
-        if not jam_kerja_list:
-            return jsonify({'error': 'Jam kerja tidak ditemukan di database'})
-        
-        # Gunakan jam kerja pertama sebagai default
-        jam_kerja = jam_kerja_list[0]
-        
-        # ✅ PERBAIKAN: Ambil jam dari DateTime dengan cara yang aman
-        baku_in_str = '05:00'  # Default
-        baku_out_str = '17:00'  # Default
-        
-        if jam_kerja.STD_JAM_IN:
-            if isinstance(jam_kerja.STD_JAM_IN, datetime):
-                baku_in_str = jam_kerja.STD_JAM_IN.strftime('%H:%M')
-            else:
-                baku_in_str = str(jam_kerja.STD_JAM_IN)[:5]
-        
-        if jam_kerja.STD_JAM_OUT:
-            if isinstance(jam_kerja.STD_JAM_OUT, datetime):
-                baku_out_str = jam_kerja.STD_JAM_OUT.strftime('%H:%M')
-            else:
-                baku_out_str = str(jam_kerja.STD_JAM_OUT)[:5]
-        
-        print(f"DEBUG: Baku IN={baku_in_str}, Baku OUT={baku_out_str}")
-        
-        # Parse jam baku
-        baku_in_parts = baku_in_str.split(':')
-        baku_out_parts = baku_out_str.split(':')
-        
-        jam_in_hour = int(baku_in_parts[0])
-        jam_in_min = int(baku_in_parts[1]) if len(baku_in_parts) > 1 else 0
-        jam_out_hour = int(baku_out_parts[0])
-        jam_out_min = int(baku_out_parts[1]) if len(baku_out_parts) > 1 else 0
-        
-        result = []
-        for i, peg in enumerate(pegawai_list):
-            nama = peg.get('nama', '')
-            no = i + 1
-            
-            # Algoritma random seperti VB.NET
-            konstanta = 9
-            batas_max = 61
-            # Hitung tambahan menit berdasarkan urutan dan nama
-            tambahan = (no + konstanta + ((len(nama) + no) * no)) % batas_max
-            
-            if tambahan > batas_max:
-                tambahan = (tambahan % konstanta) + len(nama) + (no % 19)
-            
-            if tambahan < 7:
-                jam_pulang_tambah = tambahan + len(nama)
-            else:
-                jam_pulang_tambah = tambahan - (no % 7)
-            
-            # Hitung jam IN (mundur dari baku)
-            total_menit_in = jam_in_hour * 60 + jam_in_min - tambahan
-            if total_menit_in < 0:
-                total_menit_in = 0
-            jam_in_h = total_menit_in // 60
-            jam_in_m = total_menit_in % 60
-            
-            # Hitung jam OUT (maju dari baku)
-            total_menit_out = jam_out_hour * 60 + jam_out_min + jam_pulang_tambah
-            jam_out_h = total_menit_out // 60
-            jam_out_m = total_menit_out % 60
-            
-            result.append({
-                'nip': peg.get('nip', ''),
-                'nama': nama,
-                'jam_in': f"{jam_in_h:02d}:{jam_in_m:02d}" if acak_in else '',
-                'jam_out': f"{jam_out_h:02d}:{jam_out_m:02d}" if acak_out else '',
-                'jam_baku_in': baku_in_str[:5],
-                'jam_baku_out': baku_out_str[:5],
-            })
-        
+        result = _generate_acak_jam_list(tgl, pegawai_list, data.get('acak_in', True), data.get('acak_out', True), '16:00')
         return jsonify({'success': True, 'data': result})
-        
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
 def api_inject_absensi_save():
-    """API: Simpan absensi manual"""
     try:
-        data = request.get_json()
-        tgl = data.get('tgl', '')
-        no_surat = data.get('no_surat', '')
-        keterangan = data.get('keterangan', '')
-        shift = data.get('shift', '1')
+        data = request.get_json() or {}
+        tgl = data.get('tgl', '').strip()
+        no_surat = data.get('no_surat', '').strip()
+        keterangan = data.get('keterangan', '').strip()
         pegawai_list = data.get('pegawai', [])
-        
         if not tgl or not pegawai_list:
             return jsonify({'error': 'Tanggal dan pegawai harus diisi'})
-        
-        tgl_date = datetime.strptime(tgl, '%Y-%m-%d')
+
+        tgl_date = _safe_date(tgl)
         saved_count = 0
-        
-        for peg in pegawai_list:
-            nip = peg.get('nip', '')
-            jam_in = peg.get('jam_in', '')
-            jam_out = peg.get('jam_out', '')
-            ket_in = peg.get('ket_in', keterangan)
-            ket_out = peg.get('ket_out', keterangan)
-            
-            if not jam_in and not jam_out:
+        for peg_data in pegawai_list:
+            nip = (peg_data.get('nip') or '').strip()
+            jam_in = (peg_data.get('jam_in') or '').strip()
+            jam_out = (peg_data.get('jam_out') or '').strip()
+            if not nip or (not jam_in and not jam_out):
                 continue
-            
-            # ✅ CARI FINGER_ID DARI PEGAWAI (jika ada)
-            pegawai = Pegawai.query.filter(Pegawai.NIP == nip).first()
-            
-            # ✅ Gunakan NIP sebagai string untuk FINGER_ID (ubah tipe kolom jika perlu)
-            # Atau simpan NIP di REF_INJECT untuk referensi
-            finger_id_str = nip  # Simpan NIP sebagai string
-            
-            # Delete existing manual record for this date (by NIP in REF_INJECT)
-            TimeRecorder.query.filter(
-                TimeRecorder.REF_INJECT == no_surat if no_surat else True,
-                TimeRecorder.MESIN == '999',
-                db.func.date(TimeRecorder.WAKTU) == tgl_date.date(),
-                TimeRecorder.KET_INJECT == nip  # ✅ Cari by NIP di KET_INJECT
-            ).delete()
-            
-            # Insert IN
+
+            peg = Pegawai.query.filter_by(nip=nip).first()
+            if not peg:
+                continue
+
+            q_del = LogFingerMentah.query.filter(
+                LogFingerMentah.pegawai_id == peg.id,
+                LogFingerMentah.sumber == 'INJECT',
+                db.func.date(LogFingerMentah.waktu) == tgl_date,
+            )
+            if no_surat:
+                q_del = q_del.filter(LogFingerMentah.ref_dokumen == no_surat)
+            q_del.delete()
+
+            finger_code = peg.finger_id or peg.nip[:20]
             if jam_in:
-                tgl_jam_in = datetime.strptime(f"{tgl} {jam_in}", '%Y-%m-%d %H:%M')
-                tr_in = TimeRecorder(
-                    FINGER_ID=pegawai.ABSENSI_ID if pegawai else 0,  # Gunakan ABSENSI_ID atau 0
-                    WAKTU=tgl_jam_in,
-                    STATUS='IN',
-                    MESIN='999',
-                    KET='MANUAL',
-                    TRANSAKSI='MANUAL',
-                    KET_INJECT=nip,  # ✅ Simpan NIP di sini untuk referensi
-                    REF_INJECT=no_surat or '',
-                    UPDATE_IN_BY='admin',
-                    UPDATE_DATE=datetime.now()
-                )
-                db.session.add(tr_in)
-            
-            # Insert OUT
+                db.session.add(LogFingerMentah(
+                    pegawai_id=peg.id, finger_id=finger_code,
+                    waktu=datetime.strptime(f"{tgl} {jam_in}", '%Y-%m-%d %H:%M'),
+                    status_scan='IN', mesin_ip='999', sumber='INJECT',
+                    keterangan=peg_data.get('ket_in', keterangan) or 'INJECT MANUAL',
+                    ref_dokumen=no_surat or '', created_by=_actor(),
+                ))
             if jam_out:
-                tgl_jam_out = datetime.strptime(f"{tgl} {jam_out}", '%Y-%m-%d %H:%M')
-                tr_out = TimeRecorder(
-                    FINGER_ID=pegawai.ABSENSI_ID if pegawai else 0,
-                    WAKTU=tgl_jam_out,
-                    STATUS='OUT',
-                    MESIN='999',
-                    KET='MANUAL',
-                    TRANSAKSI='MANUAL',
-                    KET_INJECT=nip,  # ✅ Simpan NIP di sini
-                    REF_INJECT=no_surat or '',
-                    UPDATE_IN_BY='admin',
-                    UPDATE_DATE=datetime.now()
-                )
-                db.session.add(tr_out)
-            
+                db.session.add(LogFingerMentah(
+                    pegawai_id=peg.id, finger_id=finger_code,
+                    waktu=datetime.strptime(f"{tgl} {jam_out}", '%Y-%m-%d %H:%M'),
+                    status_scan='OUT', mesin_ip='999', sumber='INJECT',
+                    keterangan=peg_data.get('ket_out', keterangan) or 'INJECT MANUAL',
+                    ref_dokumen=no_surat or '', created_by=_actor(),
+                ))
             saved_count += 1
-        
+
         db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': f'{saved_count} data berhasil disimpan',
-            'saved': saved_count
-        })
-        
+        return jsonify({'success': True, 'message': f'{saved_count} data berhasil disimpan', 'saved': saved_count})
     except Exception as e:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
 def data_absensi_pegawai_lembur_manual():
-    """Render halaman Lembur Manual"""
-    unit_kerja_list = MfUnitKerja.query.order_by(
-        MfUnitKerja.URUT_REPORT.asc(),
-        MfUnitKerja.NAMA_UNIT_KERJA.asc()
+    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(
+        UnitKerja.urut_report.asc(), UnitKerja.nama_unit.asc()
     ).all()
-    return render_template(
-        'pages/dashboard_1/Data Absensi Pegawai Lembur Manual.html',
-        unit_kerja_list=unit_kerja_list
-    )
+    return render_template('pages/dashboard_1/Data Absensi Pegawai Lembur Manual.html', unit_kerja_list=unit_kerja_list)
+
 
 def api_inject_lembur_get_pegawai():
-    """API: Ambil daftar pegawai by unit kerja (untuk lembur)"""
-    unit_kerja_id = request.args.get('unit_kerja_id', '')
-    tgl = request.args.get('tgl', '')
-    
-    if not unit_kerja_id or not tgl:
-        return jsonify({'error': 'Unit Kerja dan Tanggal harus diisi', 'data': []})
-    
-    try:
-        tgl_date = datetime.strptime(tgl, '%Y-%m-%d').date()
-        
-        subquery = (
-            db.session.query(DinasLuar.NIP)
-            .filter(
-                DinasLuar.TRANSAKSI.in_(['sakit', 'cuti']),
-                DinasLuar.TGL_AWAL_DINAS_LUAR <= tgl_date,
-                DinasLuar.TGL_AKHIR_DINAS_LUAR >= tgl_date
-            )
-        )
-        
-        pegawai_list = (
-            Pegawai.query
-            .filter(Pegawai.UNIT_KERJA_ID == int(unit_kerja_id))
-            .filter(Pegawai.IS_KELUAR == 'N')
-            .filter(~Pegawai.NIP.in_(subquery))
-            .order_by(Pegawai.NAMA)
-            .all()
-        )
-        
-        return jsonify({
-            'success': True,
-            'data': [{'nip': p.NIP, 'nama': p.NAMA, 'gol': p.GOL_ID or ''} for p in pegawai_list]
-        })
-    except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+    return api_inject_absensi_get_pegawai()
 
 
 def api_inject_lembur_acak_jam():
-    """API: Acak jam lembur IN/OUT"""
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
         tgl = data.get('tgl', '')
-        shift = data.get('shift', '1')
         pegawai_list = data.get('pegawai', [])
-        acak_in = data.get('acak_in', True)
-        acak_out = data.get('acak_out', True)
-        
         if not tgl or not pegawai_list:
             return jsonify({'error': 'Data tidak lengkap'})
-        
-        tgl_date = datetime.strptime(tgl, '%Y-%m-%d')
-        
-        # Ambil jam baku
-        jam_kerja_list = (
-            MfJamKerja.query
-            .filter(MfJamKerja.TGL_MULAI_BERLAKU <= tgl_date)
-            .order_by(MfJamKerja.TGL_MULAI_BERLAKU.desc())
-            .all()
-        )
-        
-        if not jam_kerja_list:
-            return jsonify({'error': 'Jam kerja tidak ditemukan'})
-        
-        jam_kerja = jam_kerja_list[0]
-        
-        # Default jam lembur (pagi buta)
-        baku_in_str = '05:00'
-        baku_out_str = '10:30'
-        
-        if jam_kerja.STD_JAM_IN:
-            if isinstance(jam_kerja.STD_JAM_IN, datetime):
-                baku_in_str = jam_kerja.STD_JAM_IN.strftime('%H:%M')
-            else:
-                baku_in_str = str(jam_kerja.STD_JAM_IN)[:5]
-        
-        if jam_kerja.STD_JAM_OUT:
-            if isinstance(jam_kerja.STD_JAM_OUT, datetime):
-                baku_out_str = jam_kerja.STD_JAM_OUT.strftime('%H:%M')
-            else:
-                baku_out_str = str(jam_kerja.STD_JAM_OUT)[:5]
-        
-        baku_in_parts = baku_in_str.split(':')
-        jam_in_hour = int(baku_in_parts[0])
-        jam_in_min = int(baku_in_parts[1]) if len(baku_in_parts) > 1 else 0
-        
-        baku_out_parts = baku_out_str.split(':')
-        jam_out_hour = int(baku_out_parts[0])
-        jam_out_min = int(baku_out_parts[1]) if len(baku_out_parts) > 1 else 0
-        
-        result = []
-        for i, peg in enumerate(pegawai_list):
-            nama = peg.get('nama', '')
-            no = i + 1
-            
-            # Random menit
-            konstanta = 9
-            batas_max = 61
-            tambahan = (no + konstanta + ((len(nama) + no) * no)) % batas_max
-            if tambahan > batas_max:
-                tambahan = (tambahan % konstanta) + len(nama) + (no % 19)
-            if tambahan < 7:
-                jam_pulang_tambah = tambahan + len(nama)
-            else:
-                jam_pulang_tambah = tambahan - (no % 7)
-            
-            total_menit_in = jam_in_hour * 60 + jam_in_min - tambahan
-            if total_menit_in < 0:
-                total_menit_in = 0
-            jam_in_h = total_menit_in // 60
-            jam_in_m = total_menit_in % 60
-            
-            total_menit_out = jam_out_hour * 60 + jam_out_min + jam_pulang_tambah
-            jam_out_h = total_menit_out // 60
-            jam_out_m = total_menit_out % 60
-            
-            result.append({
-                'nip': peg.get('nip', ''),
-                'nama': nama,
-                'jam_in': f"{jam_in_h:02d}:{jam_in_m:02d}" if acak_in else '',
-                'jam_out': f"{jam_out_h:02d}:{jam_out_m:02d}" if acak_out else '',
-                'jam_baku_in': baku_in_str[:5],
-                'jam_baku_out': baku_out_str[:5],
-            })
-        
+        result = _generate_acak_jam_list(tgl, pegawai_list, data.get('acak_in', True), data.get('acak_out', True), '10:30')
         return jsonify({'success': True, 'data': result})
-        
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
 def api_inject_lembur_save():
-    """API: Simpan lembur manual ke tabel LEMBUR"""
     try:
-        data = request.get_json()
-        tgl = data.get('tgl', '')
-        no_surat = data.get('no_surat', '')
-        keterangan = data.get('keterangan', '')
-        shift = data.get('shift', '1')
+        data = request.get_json() or {}
+        tgl = (data.get('tgl') or '').strip()
+        no_surat = (data.get('no_surat') or '').strip()
+        keterangan = (data.get('keterangan') or '').strip()
         pegawai_list = data.get('pegawai', [])
-        
         if not tgl or not pegawai_list:
             return jsonify({'error': 'Tanggal dan pegawai harus diisi'})
-        
-        tgl_date = datetime.strptime(tgl, '%Y-%m-%d')
+
+        tgl_date = _safe_date(tgl)
         saved_count = 0
-        
-        for peg in pegawai_list:
-            nip = peg.get('nip', '')
-            jam_in = peg.get('jam_in', '')
-            jam_out = peg.get('jam_out', '')
-            jam_baku_in = peg.get('jam_baku_in', '')
-            jam_baku_out = peg.get('jam_baku_out', '')
-            ket = peg.get('ket_out', keterangan)
-            
-            if not jam_in and not jam_out:
+        for item in pegawai_list:
+            nip = (item.get('nip') or '').strip()
+            jam_in = (item.get('jam_in') or '').strip()
+            jam_out = (item.get('jam_out') or '').strip()
+            if not nip or (not jam_in and not jam_out):
                 continue
-            
-            # Cek existing di tabel LEMBUR
-            existing = Lembur.query.filter(
-                Lembur.NIP == nip,
-                db.func.date(Lembur.TGL_KERJA) == tgl_date.date()
-            ).first()
-            
-            tgl_jam_in = datetime.strptime(f"{tgl} {jam_in}", '%Y-%m-%d %H:%M') if jam_in else None
-            tgl_jam_out = datetime.strptime(f"{tgl} {jam_out}", '%Y-%m-%d %H:%M') if jam_out else None
-            tgl_jam_baku_in = datetime.strptime(f"{tgl} {jam_baku_in}", '%Y-%m-%d %H:%M') if jam_baku_in else None
-            tgl_jam_baku_out = datetime.strptime(f"{tgl} {jam_baku_out}", '%Y-%m-%d %H:%M') if jam_baku_out else None
-            
-            if existing:
-                # Update
-                if jam_in:
-                    existing.JAM_IN = tgl_jam_in
-                    existing.JAM_BAKU_IN = tgl_jam_baku_in
-                if jam_out:
-                    existing.JAM_OUT = tgl_jam_out
-                    existing.JAM_BAKU_OUT = tgl_jam_baku_out
-                existing.KETERANGAN = ket
-                existing.NO_SURAT = no_surat
-                existing.UPDATE_BY = 'admin'
-                existing.UPDATE_DATE = datetime.now()
-            else:
-                # Insert
-                lembur = Lembur(
-                    NIP=nip,
-                    TGL_KERJA=tgl_date,
-                    JAM_IN=tgl_jam_in,
-                    JAM_OUT=tgl_jam_out,
-                    JAM_BAKU_IN=tgl_jam_baku_in,
-                    JAM_BAKU_OUT=tgl_jam_baku_out,
-                    KETERANGAN=ket,
-                    NO_SURAT=no_surat,
-                    UPDATE_BY='admin',
-                    UPDATE_DATE=datetime.now()
-                )
+
+            peg = Pegawai.query.filter_by(nip=nip).first()
+            if not peg:
+                continue
+
+            lembur = Lembur.query.filter_by(pegawai_id=peg.id, tgl_kerja=tgl_date).first()
+            if not lembur:
+                lembur = Lembur(pegawai_id=peg.id, tgl_kerja=tgl_date)
                 db.session.add(lembur)
-            
+
+            if jam_in:
+                lembur.jam_in = datetime.strptime(f"{tgl} {jam_in}", '%Y-%m-%d %H:%M')
+            if jam_out:
+                lembur.jam_out = datetime.strptime(f"{tgl} {jam_out}", '%Y-%m-%d %H:%M')
+            if item.get('jam_baku_in'):
+                lembur.jam_baku_in = datetime.strptime(f"{tgl} {item['jam_baku_in']}", '%Y-%m-%d %H:%M')
+            if item.get('jam_baku_out'):
+                lembur.jam_baku_out = datetime.strptime(f"{tgl} {item['jam_baku_out']}", '%Y-%m-%d %H:%M')
+            lembur.keterangan = item.get('ket_out', keterangan)
+            lembur.no_surat = no_surat
+            lembur.updated_by = _actor()
             saved_count += 1
-        
+
         db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': f'{saved_count} data lembur berhasil disimpan',
-            'saved': saved_count
-        })
-        
+        return jsonify({'success': True, 'message': f'{saved_count} data lembur berhasil disimpan', 'saved': saved_count})
     except Exception as e:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
+# ==============================================================================
+# TRACE TUNJANGAN & TRACE ABSENSI
+# ==============================================================================
+
 def data_absensi_trace_tunjangan():
-    """
-    Render halaman Data Absensi Trace Tunjangan.
-    """
-    from app.models.unitKerjaModel import MfUnitKerja
-    unit_kerja_list = MfUnitKerja.query.order_by(
-        MfUnitKerja.URUT_REPORT.asc(),
-        MfUnitKerja.NAMA_UNIT_KERJA.asc()
+    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(
+        UnitKerja.urut_report.asc(), UnitKerja.nama_unit.asc()
     ).all()
-    return render_template(
-        'pages/dashboard_1/Data Absensi Trace Tunjangan.html',
-        unit_kerja_list=unit_kerja_list
-    )
+    return render_template('pages/dashboard_1/Data Absensi Trace Tunjangan.html', unit_kerja_list=unit_kerja_list)
+
 
 def api_trace_tunjangan():
-    """
-    API Trace Tunjangan - sesuai VB.NET TraceTunKin.aspx
-    """
+    """API Trace Tunjangan."""
     try:
         tgl_awal_str = request.args.get('tgl_awal', '')
         tgl_akhir_str = request.args.get('tgl_akhir', '')
-        unit_kerja_ids = request.args.getlist('unit_kerja[]')
-        
+        unit_kerja_ids = [int(x) for x in request.args.getlist('unit_kerja[]') if str(x).isdigit()]
+
         if not tgl_awal_str or not tgl_akhir_str:
             return jsonify({'error': 'Tanggal periode kosong', 'data': []})
-        
-        tgl_awal = datetime.strptime(tgl_awal_str, '%Y-%m-%d')
-        tgl_akhir = datetime.strptime(tgl_akhir_str, '%Y-%m-%d')
-        tgl_akhir_date = tgl_akhir.date()
-        tgl_awal_date = tgl_awal.date()
-        
-        # Cek tgl server
-        tgl_server = datetime.now()
-        if tgl_server.date() < tgl_awal_date:
+
+        tgl_awal_date = _safe_date(tgl_awal_str)
+        tgl_akhir_date = _safe_date(tgl_akhir_str)
+        today = datetime.now().date()
+        if today < tgl_awal_date:
             return jsonify({'error': 'Tgl server lebih kecil dari tgl awal periode', 'data': []})
-        if tgl_server.date() < tgl_akhir_date:
-            tgl_akhir = tgl_server
-            tgl_akhir_date = tgl_akhir.date()
-        
-        # 1. Ambil kalender
-        kalender_rows = (
-            MfKalender.query
-            .filter(MfKalender.TGL_KERJA.between(tgl_awal, tgl_akhir))
-            .all()
-        )
-        
-        # 2. Ambil absensi (JOIN via NIP)
-        absensi_query = (
+        if today < tgl_akhir_date:
+            tgl_akhir_date = today
+
+        kalender_rows = Kalender.query.filter(Kalender.tgl_kerja.between(tgl_awal_date, tgl_akhir_date)).all()
+        kal_map = {k.tgl_kerja: k.is_libur for k in kalender_rows}
+
+        abs_q = (
             db.session.query(Absensi, Pegawai)
-            .join(Pegawai, Absensi.NIP == Pegawai.NIP)
-            .join(MfKalender, Absensi.TGL_KERJA == MfKalender.TGL_KERJA)
-            .filter(Absensi.TGL_KERJA.between(tgl_awal, tgl_akhir))
-            .filter(MfKalender.IS_LIBUR == 'N')
+            .join(Pegawai, Absensi.pegawai_id == Pegawai.id)
+            .outerjoin(Kalender, Absensi.tgl_kerja == Kalender.tgl_kerja)
+            .filter(Absensi.tgl_kerja.between(tgl_awal_date, tgl_akhir_date))
+            .filter(db.or_(Kalender.is_libur.is_(False), Kalender.is_libur.is_(None)))
         )
         if unit_kerja_ids:
-            absensi_query = absensi_query.filter(Pegawai.UNIT_KERJA_ID.in_(unit_kerja_ids))
-        absensi_rows = absensi_query.all()
-        
-        # 3. Ambil pegawai dengan tunjangan & jabatan
-        pegawai_query = (
-            db.session.query(Pegawai, MfUnitKerja, MfJabatan)
-            .join(MfUnitKerja, Pegawai.UNIT_KERJA_ID == MfUnitKerja.UNIT_KERJA_ID)
-            .outerjoin(MfJabatan, Pegawai.JABATAN_ID == MfJabatan.JABATAN_ID)
+            abs_q = abs_q.filter(Pegawai.unit_kerja_id.in_(unit_kerja_ids))
+
+        absensi_dict = defaultdict(dict)
+        for a, p in abs_q.all():
+            absensi_dict[p.id][a.tgl_kerja] = a
+
+        peg_q = (
+            db.session.query(Pegawai, UnitKerja, Jabatan)
+            .join(UnitKerja, Pegawai.unit_kerja_id == UnitKerja.id)
+            .outerjoin(Jabatan, Pegawai.jabatan_id == Jabatan.id)
             .filter(
-                Pegawai.TGL_MASUK <= tgl_akhir,
+                db.or_(Pegawai.tgl_masuk.is_(None), Pegawai.tgl_masuk <= tgl_akhir_date),
                 db.or_(
-                    Pegawai.IS_KELUAR == 'N',
-                    db.and_(Pegawai.IS_KELUAR == 'Y', Pegawai.TGL_KELUAR >= tgl_awal)
-                )
+                    Pegawai.is_keluar.is_(False),
+                    db.and_(Pegawai.is_keluar.is_(True), Pegawai.tgl_keluar >= tgl_awal_date),
+                ),
             )
         )
         if unit_kerja_ids:
-            pegawai_query = pegawai_query.filter(Pegawai.UNIT_KERJA_ID.in_(unit_kerja_ids))
-        
-        pegawai_rows = pegawai_query.order_by(
-            MfJabatan.URUT_JABATAN.asc(),
-            Pegawai.CLASS_ID.desc(),
-            Pegawai.NIP.asc()
+            peg_q = peg_q.filter(Pegawai.unit_kerja_id.in_(unit_kerja_ids))
+
+        pegawai_rows = peg_q.order_by(
+            Jabatan.urut_jabatan.asc(), Pegawai.class_level.desc(), Pegawai.nip.asc()
         ).all()
-        
         if not pegawai_rows:
             return jsonify({'error': 'Data pegawai tidak ditemukan', 'data': []})
-        
-        # 4. Ambil MFPot
-        potongan_list = (
-            MfPot.query
-            .filter(MfPot.TGL_MULAI <= tgl_akhir_date)
+
+        potongan_list = AturanPotongan.query.filter(AturanPotongan.tgl_mulai <= tgl_akhir_date).all()
+        dl_q = (
+            KetidakhadiranDinas.query.filter(
+                KetidakhadiranDinas.kategori == 'DinasLuar',
+                KetidakhadiranDinas.status_uang_makan.is_(True),
+                KetidakhadiranDinas.tgl_awal <= tgl_akhir_date,
+                KetidakhadiranDinas.tgl_akhir >= tgl_awal_date,
+            )
             .all()
         )
-        
-        # 5. Ambil DinasLuar > 4 bulan
-        dinas_luar_rows = (
-            db.session.query(DinasLuar, Pegawai)
-            .join(Pegawai, DinasLuar.NIP == Pegawai.NIP)
-            .filter(DinasLuar.TRANSAKSI == 'DinasLuar')
-            .filter(DinasLuar.STATUS_UM == 1)
-            .filter(DinasLuar.TGL_AWAL_DINAS_LUAR <= tgl_akhir)
-            .filter(DinasLuar.TGL_AKHIR_DINAS_LUAR >= tgl_awal)
-        )
-        if unit_kerja_ids:
-            dinas_luar_rows = dinas_luar_rows.filter(Pegawai.UNIT_KERJA_ID.in_(unit_kerja_ids))
-        dinas_luar_rows = dinas_luar_rows.all()
-        
-        # Build dict absensi per NIP
-        absensi_dict = defaultdict(list)
-        for a, p in absensi_rows:
-            if a.NIP:
-                absensi_dict[a.NIP.strip()].append(a)
-        
-        # Build dict DL per NIP
         dl_dict = defaultdict(list)
-        for dl, p in dinas_luar_rows:
-            if dl.NIP:
-                dl_dict[dl.NIP.strip()].append(dl)
-        
-        # Ambil tunjangan per class
+        for dl in dl_q:
+            dl_dict[dl.pegawai_id].append(dl)
+
         class_tunjangan = {}
-        for c in MfClass.query.filter(MfClass.TGL_MULAI <= tgl_akhir_date).order_by(MfClass.TGL_MULAI.desc()).all():
-            if c.CLASS_ID not in class_tunjangan:
-                class_tunjangan[c.CLASS_ID] = c.TUNJANGAN or 0
-        
-        # Hitung per pegawai
+        for c in (
+            MasterTunkinClass.query.filter(MasterTunkinClass.tgl_mulai <= tgl_akhir_date)
+            .order_by(MasterTunkinClass.tgl_mulai.desc())
+            .all()
+        ):
+            if c.class_level not in class_tunjangan:
+                class_tunjangan[c.class_level] = float(c.nominal_tunjangan or 0)
+
+        pot_ta = next((float(p.persen_pot or 0) for p in potongan_list if p.kategori == 'HUKUMAN' and p.tingkat == 'TA'), 3.0)
+        pot_dl_4bln = next((float(p.persen_pot or 0) for p in potongan_list if p.kategori == 'DINASLUAR'), 0.0)
+
         data = []
-        no = 1
-        
-        for peg, unit, jabatan in pegawai_rows:
-            abs_list = absensi_dict.get((peg.NIP or '').strip(), [])
-            dl_list = dl_dict.get((peg.NIP or '').strip(), [])
-            tunjangan = class_tunjangan.get(peg.CLASS_ID, 0)
-            
-            # Hitung persen potongan
-            persen_pot = 0
-            tgl_masuk = peg.TGL_MASUK
-            tgl_hitung = tgl_masuk if tgl_masuk and tgl_masuk > tgl_awal else tgl_awal
-            
-            d = tgl_hitung
-            while d.date() <= tgl_akhir_date:
-                tgl_str = d.strftime('%Y-%m-%d')
-                
-                # Cek libur
-                is_libur = False
-                kl = [k for k in kalender_rows if k.TGL_KERJA and k.TGL_KERJA.strftime('%Y-%m-%d') == tgl_str]
-                if kl:
-                    is_libur = kl[0].IS_LIBUR == 'Y'
-                elif d.weekday() >= 5:
-                    is_libur = True
-                
+        for no, (peg, unit, jabatan) in enumerate(pegawai_rows, 1):
+            tunjangan = class_tunjangan.get(peg.class_level, 0.0)
+            persen_pot = 0.0
+            d = peg.tgl_masuk if peg.tgl_masuk and peg.tgl_masuk > tgl_awal_date else tgl_awal_date
+            abs_by_date = absensi_dict.get(peg.id, {})
+            dl_list = dl_dict.get(peg.id, [])
+
+            while d <= tgl_akhir_date:
+                is_libur = kal_map.get(d, d.weekday() >= 5)
                 if not is_libur:
-                    # Cari absensi untuk tanggal ini
-                    a = None
-                    for abs_item in abs_list:
-                        if abs_item.TGL_KERJA and abs_item.TGL_KERJA.strftime('%Y-%m-%d') == tgl_str:
-                            a = abs_item
-                            break
-                    
+                    a = abs_by_date.get(d)
                     if a:
-                        transaksi = (a.TRANSAKSI_IN or '').strip().lower()
-                        if transaksi in ('alpa', 'sakit', 'ijin'):
-                            persen_pot += a.PERSEN_POT_TLM or 0
-                        elif transaksi == 'dinasluar':
-                            pass  # Tidak ada potongan untuk DL
-                        else:
-                            persen_pot += (a.PERSEN_POT_TLM or 0) + (a.PERSEN_POT_PSW or 0)
+                        trx = (a.transaksi_in or '').strip().lower()
+                        if trx in ('alpa', 'sakit', 'ijin'):
+                            persen_pot += float(a.persen_pot_tlm or 0)
+                        elif trx != 'dinasluar':
+                            persen_pot += float(a.persen_pot_tlm or 0) + float(a.persen_pot_psw or 0)
                     else:
-                        # TA - cari potongan TA di MFPot
-                        for pot in potongan_list:
-                            if pot.KATEGORI == 'TA':
-                                persen_pot += pot.PERSEN_POT or 0
-                                break
-                    
-                    # DL > 4 bulan
+                        persen_pot += pot_ta
+
                     for dl in dl_list:
-                        if dl.TGL_AWAL_DINAS_LUAR:
-                            limit_dl = dl.TGL_AWAL_DINAS_LUAR + timedelta(days=120)
-                            tgl_akhir_dl = dl.TGL_AKHIR_DINAS_LUAR.date() if dl.TGL_AKHIR_DINAS_LUAR else d.date()
-                            if limit_dl.date() <= d.date() <= tgl_akhir_dl:
-                                for pot in potongan_list:
-                                    if pot.KATEGORI == 'DINASLUAR':
-                                        persen_pot += pot.PERSEN_POT or 0
-                                        break
-                
+                        if dl.tgl_awal and dl.tgl_awal + timedelta(days=120) <= d <= (dl.tgl_akhir or d):
+                            persen_pot += pot_dl_4bln
+
                 d += timedelta(days=1)
-            
-            # Hitung nilai
-            nilai_pot = tunjangan * (persen_pot / 100) if persen_pot > 0 else 0
+
+            nilai_pot = tunjangan * (persen_pot / 100.0) if persen_pot > 0 else 0.0
             jumlah_dibayar = tunjangan - nilai_pot
-            
             data.append({
                 'no': no,
-                'nip': peg.NIP or '',
-                'nama': peg.NAMA or '',
-                'status_peg': 'PNS' if peg.STATUS_PEG == 1 else 'Non PNS',
-                'jabatan': jabatan.NAMA_JABATAN if jabatan else '-',
-                'tmt_jabatan': peg.TMT_JABATAN.strftime('%d/%m/%Y') if peg.TMT_JABATAN else '-',
-                'class_id': peg.CLASS_ID or '',
+                'nip': peg.nip,
+                'nama': peg.nama,
+                'status_peg': peg.status_kepegawaian,
+                'jabatan': jabatan.nama_jabatan if jabatan else '-',
+                'tmt_jabatan': peg.tmt_jabatan.strftime('%d/%m/%Y') if peg.tmt_jabatan else '-',
+                'class_id': peg.class_level or '',
                 'tunjangan': tunjangan,
                 'persen_pot': round(persen_pot, 2),
                 'nilai_pot': round(nilai_pot, 2),
                 'jumlah_dibayar': round(jumlah_dibayar, 2),
             })
-            no += 1
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
+
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e), 'data': []})
 
 
 def data_absensi_trace():
-    """
-    Render halaman Data Absensi Trace.
-    """
     return render_template('pages/dashboard_1/Data Absensi Trace.html')
 
 
 def api_trace_absensi():
-    """
-    API untuk mengambil data Trace Absensi.
-    """
     try:
-        tgl_awal_str = request.args.get('tgl_awal', '')
-        tgl_akhir_str = request.args.get('tgl_akhir', '')
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
-        
-        if not tgl_awal_str or not tgl_akhir_str:
+        tgl_awal = _safe_date(request.args.get('tgl_awal', ''))
+        tgl_akhir = _safe_date(request.args.get('tgl_akhir', ''))
+        f1 = request.args.get('filter_field1', '').strip()
+        v1 = request.args.get('filter_value1', '').strip()
+        f2 = request.args.get('filter_field2', '').strip()
+        v2 = request.args.get('filter_value2', '').strip()
+
+        if not tgl_awal or not tgl_akhir:
             return jsonify({'error': 'Tanggal periode kosong', 'data': []})
-        
-        tgl_awal = datetime.strptime(tgl_awal_str, '%Y-%m-%d')
-        tgl_akhir = datetime.strptime(tgl_akhir_str, '%Y-%m-%d') + timedelta(days=1)
-        
-        # ✅ Query utama - JOIN via NIP (bukan FINGER_ID)
+
         query = (
-            db.session.query(
-                Absensi,
-                Pegawai,
-                MfUnitKerja
-            )
-            .join(Pegawai, Absensi.NIP == Pegawai.NIP)  # ✅ PAKAI NIP
-            .join(MfUnitKerja, Pegawai.UNIT_KERJA_ID == MfUnitKerja.UNIT_KERJA_ID)
-            .filter(
-                Absensi.TGL_KERJA >= tgl_awal,
-                Absensi.TGL_KERJA < tgl_akhir
-            )
+            db.session.query(Absensi, Pegawai, UnitKerja)
+            .join(Pegawai, Absensi.pegawai_id == Pegawai.id)
+            .join(UnitKerja, Pegawai.unit_kerja_id == UnitKerja.id)
+            .filter(Absensi.tgl_kerja.between(tgl_awal, tgl_akhir))
         )
-        
-        # Field mapping untuk filter
-        field_mapping = {
-            'FingerID': Absensi.FINGER_ID,
-            'NIP': Pegawai.NIP,
-            'Nama': Pegawai.NAMA,
-            'UnitKerjaName': MfUnitKerja.NAMA_UNIT_KERJA,
-            'TransaksiIn': Absensi.TRANSAKSI_IN,
-            'TransaksiOut': Absensi.TRANSAKSI_OUT,
-            'TingkatTLM': Absensi.TINGKAT_TLM,
-            'TingkatPSW': Absensi.TINGKAT_PSW,
+        fmap = {
+            'FingerID': Pegawai.finger_id,
+            'NIP': Pegawai.nip,
+            'Nama': Pegawai.nama,
+            'UnitKerjaName': UnitKerja.nama_unit,
+            'TransaksiIn': Absensi.transaksi_in,
+            'TransaksiOut': Absensi.transaksi_out,
+            'TingkatTLM': Absensi.tingkat_tlm,
+            'TingkatPSW': Absensi.tingkat_psw,
         }
-        
-        if filter_field1 and filter_value1:
-            field = field_mapping.get(filter_field1)
-            if field:
-                query = query.filter(field.ilike(f'%{filter_value1}%'))
-        
-        if filter_field2 and filter_value2:
-            field = field_mapping.get(filter_field2)
-            if field:
-                query = query.filter(field.ilike(f'%{filter_value2}%'))
-        
-        # Order by NIP, TglKerja
-        query = query.order_by(Pegawai.NIP, Absensi.TGL_KERJA)
-        
-        results = query.all()
-        
-        # Format data
+        for fld, val in ((f1, v1), (f2, v2)):
+            if fld and val and fld in fmap:
+                query = query.filter(fmap[fld].ilike(f'%{val}%'))
+
+        results = query.order_by(Pegawai.nip.asc(), Absensi.tgl_kerja.asc()).all()
         data = []
-        for i, (absensi, pegawai, unit_kerja) in enumerate(results, 1):
-            # Logika VB.NET: Manual -> LogFP
-            transaksi_in = (absensi.TRANSAKSI_IN or '').strip()
-            if transaksi_in.upper() == 'MANUAL':
-                transaksi_in = 'LogFP'
-            
-            is_logfp = transaksi_in.upper() == 'LOGFP'
-            status_um = absensi.STATUS_UM or 0
-            
-            # Jika LogFP atau StatusUM = 0/2, tampilkan jam
-            if is_logfp or status_um in [0, 2]:
-                jam_baku_in = absensi.TGL_JAM_BAKU_IN.strftime('%H:%M') if absensi.TGL_JAM_BAKU_IN else ''
-                jam_baku_out = absensi.TGL_JAM_BAKU_OUT.strftime('%H:%M') if absensi.TGL_JAM_BAKU_OUT else ''
-                jam_in = absensi.TGL_JAM_IN.strftime('%H:%M') if absensi.TGL_JAM_IN else ''
-                jam_out = absensi.TGL_JAM_OUT.strftime('%H:%M') if absensi.TGL_JAM_OUT else ''
-                awal_tlm = absensi.AWAL_TLM or 0
-                total_tlm = absensi.TOTAL_TLM or 0
-                persen_pot_tlm = absensi.PERSEN_POT_TLM or 0
-                persen_pot_psw = absensi.PERSEN_POT_PSW or 0
-                tingkat_tlm = absensi.TINGKAT_TLM or ''
-                tingkat_psw = absensi.TINGKAT_PSW or ''
-                total_psw = absensi.TOTAL_PSW or 0
-            else:
-                jam_baku_in = ''
-                jam_baku_out = ''
-                jam_in = ''
-                jam_out = ''
-                awal_tlm = ''
-                total_tlm = ''
-                persen_pot_tlm = ''
-                persen_pot_psw = ''
-                tingkat_tlm = ''
-                tingkat_psw = ''
-                total_psw = ''
-            
-            # Validasi
-            is_valid_in = (absensi.IS_INVALID or '').upper() == 'Y'
-            is_valid_out = (absensi.IS_OUTVALID or '').upper() == 'Y'
-            is_valid_tgl = is_valid_in and is_valid_out
-            
-            # Nama update
-            nama_update_in = ''
-            if absensi.UPDATE_IN_BY:
-                nama_update_in = absensi.UPDATE_IN_BY
-                if absensi.UPDATE_IN_DATE:
-                    nama_update_in += f" {absensi.UPDATE_IN_DATE.strftime('%d/%m/%Y %H:%M')}"
-            
-            nama_update_out = ''
-            if absensi.UPDATE_OUT_BY:
-                nama_update_out = absensi.UPDATE_OUT_BY
-                if absensi.UPDATE_OUT_DATE:
-                    nama_update_out += f" {absensi.UPDATE_OUT_DATE.strftime('%d/%m/%Y %H:%M')}"
-            
+        for i, (ab, peg, unit) in enumerate(results, 1):
+            trx_in = (ab.transaksi_in or '').strip()
+            if trx_in.upper() == 'MANUAL':
+                trx_in = 'LogFP'
+            show_jam = trx_in.upper() == 'LOGFP' or (not ab.status_uang_makan)
+
+            nama_upd_in = ab.updated_in_by or ''
+            if nama_upd_in and ab.updated_in_at:
+                nama_upd_in += f" {ab.updated_in_at.strftime('%d/%m/%Y %H:%M')}"
+            nama_upd_out = ab.updated_out_by or ''
+            if nama_upd_out and ab.updated_out_at:
+                nama_upd_out += f" {ab.updated_out_at.strftime('%d/%m/%Y %H:%M')}"
+
             data.append({
                 'no': i,
-                'nip': pegawai.NIP or '',
-                'nama': pegawai.NAMA or '',
-                'finger_id': absensi.FINGER_ID or '',
-                'tgl_kerja': absensi.TGL_KERJA.strftime('%d %b %Y') if absensi.TGL_KERJA else '',
-                'hari': absensi.TGL_KERJA.strftime('%A') if absensi.TGL_KERJA else '',
-                'jam_baku_in': jam_baku_in,
-                'jam_baku_out': jam_baku_out,
-                'jam_in': jam_in,
-                'jam_out': jam_out,
-                'awal_tlm': awal_tlm,
-                'total_tlm': total_tlm,
-                'persen_pot_tlm': persen_pot_tlm,
-                'persen_pot_psw': persen_pot_psw,
-                'tingkat_tlm': tingkat_tlm,
-                'total_psw': total_psw,
-                'tingkat_psw': tingkat_psw,
-                'transaksi_in': transaksi_in,
-                'transaksi_out': absensi.TRANSAKSI_OUT or '',
-                'is_valid_in': is_valid_in,
-                'is_valid_out': is_valid_out,
-                'is_valid_tgl': is_valid_tgl,
-                'nama_update_in': nama_update_in,
-                'nama_update_out': nama_update_out,
-                'unit_kerja': unit_kerja.NAMA_UNIT_KERJA if unit_kerja else '',
+                'nip': peg.nip,
+                'nama': peg.nama,
+                'finger_id': peg.finger_id or '',
+                'tgl_kerja': ab.tgl_kerja.strftime('%d %b %Y') if ab.tgl_kerja else '',
+                'hari': ab.tgl_kerja.strftime('%A') if ab.tgl_kerja else '',
+                'jam_baku_in': ab.jam_baku_masuk.strftime('%H:%M') if show_jam and ab.jam_baku_masuk else '',
+                'jam_baku_out': ab.jam_baku_pulang.strftime('%H:%M') if show_jam and ab.jam_baku_pulang else '',
+                'jam_in': ab.jam_masuk.strftime('%H:%M') if show_jam and ab.jam_masuk else '',
+                'jam_out': ab.jam_pulang.strftime('%H:%M') if show_jam and ab.jam_pulang else '',
+                'awal_tlm': ab.awal_tlm_menit if show_jam else '',
+                'total_tlm': ab.total_tlm_menit if show_jam else '',
+                'persen_pot_tlm': float(ab.persen_pot_tlm or 0) if show_jam else '',
+                'persen_pot_psw': float(ab.persen_pot_psw or 0) if show_jam else '',
+                'tingkat_tlm': (ab.tingkat_tlm or '') if show_jam else '',
+                'total_psw': ab.total_psw_menit if show_jam else '',
+                'tingkat_psw': (ab.tingkat_psw or '') if show_jam else '',
+                'transaksi_in': trx_in,
+                'transaksi_out': ab.transaksi_out or '',
+                'is_valid_in': bool(ab.is_in_valid),
+                'is_valid_out': bool(ab.is_out_valid),
+                'is_valid_tgl': bool(ab.is_in_valid and ab.is_out_valid),
+                'nama_update_in': nama_upd_in,
+                'nama_update_out': nama_upd_out,
+                'unit_kerja': unit.nama_unit if unit else '',
             })
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
+
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e), 'data': []})
 
 
-# ---- Cari Absensi (pencarian) ----
+# ==============================================================================
+# CARI ABSENSI (NON FINGER, NORMALISASI, MANUAL, LEMBUR MANUAL)
+# ==============================================================================
+
+def _query_log_finger(sumber_filter=None):
+    tgl_awal_str = request.args.get('tgl_awal', '')
+    tgl_akhir_str = request.args.get('tgl_akhir', '')
+    f1 = request.args.get('filter_field1', '').strip()
+    v1 = request.args.get('filter_value1', '').strip()
+    f2 = request.args.get('filter_field2', '').strip()
+    v2 = request.args.get('filter_value2', '').strip()
+
+    query = (
+        db.session.query(LogFingerMentah, Pegawai, UnitKerja)
+        .outerjoin(Pegawai, LogFingerMentah.pegawai_id == Pegawai.id)
+        .outerjoin(UnitKerja, Pegawai.unit_kerja_id == UnitKerja.id)
+        .filter(LogFingerMentah.status_scan.in_(['IN', 'OUT']))
+    )
+    if sumber_filter:
+        query = query.filter(LogFingerMentah.sumber.in_(sumber_filter))
+
+    if tgl_awal_str and tgl_akhir_str:
+        tgl_awal = datetime.strptime(tgl_awal_str, '%Y-%m-%d')
+        tgl_akhir = datetime.strptime(tgl_akhir_str, '%Y-%m-%d') + timedelta(days=1)
+        query = query.filter(LogFingerMentah.waktu >= tgl_awal, LogFingerMentah.waktu < tgl_akhir)
+
+    fmap = {
+        'NIP': Pegawai.nip,
+        'Nama': Pegawai.nama,
+        'UnitKerjaName': UnitKerja.nama_unit,
+        'Status': LogFingerMentah.status_scan,
+        'FingerID': LogFingerMentah.finger_id,
+        'Transaksi': LogFingerMentah.sumber,
+        'UpdateBy': LogFingerMentah.created_by,
+    }
+    for fld, val in ((f1, v1), (f2, v2)):
+        if fld and val and fld in fmap:
+            query = query.filter(fmap[fld].ilike(f'%{val}%'))
+
+    results = query.order_by(LogFingerMentah.waktu.desc()).limit(500).all()
+    data = []
+    for i, (tr, peg, unit) in enumerate(results, 1):
+        data.append({
+            'no': i,
+            'id': tr.id,
+            'nama': peg.nama if peg else '-',
+            'nip': peg.nip if peg else (tr.finger_id or '-'),
+            'finger_id': tr.finger_id or '',
+            'tanggal': tr.waktu.strftime('%d %b %Y') if tr.waktu else '',
+            'jam': tr.waktu.strftime('%H:%M:%S') if tr.waktu else '',
+            'waktu_raw': tr.waktu.strftime('%Y-%m-%d %H:%M:%S') if tr.waktu else '',
+            'status': tr.status_scan or '',
+            'transaksi': tr.sumber or tr.keterangan or '',
+            'mesin': tr.mesin_ip or '',
+            'unit_kerja': unit.nama_unit if unit else '-',
+            'update_by': tr.created_by or '',
+            'update_date': tr.updated_at.strftime('%d/%m/%Y %H:%M') if tr.updated_at else '',
+            'ket_inject': peg.nip if peg else '',
+            'ref_inject': tr.ref_dokumen or '',
+        })
+    return data
+
 
 def cari_absensi_non_finger():
-    """Render halaman Cari Absensi Non Finger."""
     return render_template('pages/dashboard_1/Cari Absensi Non Finger.html')
 
+
 def api_cari_absensi_non_finger():
-    """
-    API Cari Absensi Non Finger - mencari data TimeRecorder 
-    MESIN='999' (data inject manual saja)
-    """
     try:
-        tgl_awal_str = request.args.get('tgl_awal', '')
-        tgl_akhir_str = request.args.get('tgl_akhir', '')
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
-        
-        # ✅ HANYA data inject manual (MESIN='999')
-        query = (
-            db.session.query(TimeRecorder, Pegawai, MfUnitKerja)
-            .outerjoin(Pegawai, TimeRecorder.KET_INJECT == Pegawai.NIP)
-            .outerjoin(MfUnitKerja, Pegawai.UNIT_KERJA_ID == MfUnitKerja.UNIT_KERJA_ID)
-            .filter(TimeRecorder.MESIN == '999')  # ✅ Hanya data manual
-            .filter(TimeRecorder.STATUS.in_(['IN', 'OUT']))
-        )
-        
-        # Filter periode
-        if tgl_awal_str and tgl_akhir_str:
-            tgl_awal = datetime.strptime(tgl_awal_str, '%Y-%m-%d')
-            tgl_akhir = datetime.strptime(tgl_akhir_str, '%Y-%m-%d') + timedelta(days=1)
-            query = query.filter(
-                TimeRecorder.WAKTU >= tgl_awal,
-                TimeRecorder.WAKTU < tgl_akhir
-            )
-        
-        # Field mapping untuk filter tambahan
-        field_mapping = {
-            'NIP': Pegawai.NIP,
-            'Nama': Pegawai.NAMA,
-            'UnitKerjaName': MfUnitKerja.NAMA_UNIT_KERJA,
-            'Status': TimeRecorder.STATUS,
-        }
-        
-        if filter_field1 and filter_value1:
-            field = field_mapping.get(filter_field1)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value1}%'))
-        
-        if filter_field2 and filter_value2:
-            field = field_mapping.get(filter_field2)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value2}%'))
-        
-        # Order
-        query = query.order_by(TimeRecorder.WAKTU.desc())
-        results = query.all()
-        
-        # Format data
-        data = []
-        for i, (tr, peg, unit) in enumerate(results, 1):
-            data.append({
-                'no': i,
-                'nama': peg.NAMA if peg else '-',
-                'nip': peg.NIP if peg else (tr.KET_INJECT or str(tr.FINGER_ID)),
-                'finger_id': tr.FINGER_ID or '',
-                'tanggal': tr.WAKTU.strftime('%d %b %Y') if tr.WAKTU else '',
-                'jam': tr.WAKTU.strftime('%H:%M:%S') if tr.WAKTU else '',
-                'waktu_raw': tr.WAKTU.strftime('%Y-%m-%d %H:%M:%S') if tr.WAKTU else '',
-                'status': tr.STATUS or '',
-                'transaksi': tr.TRANSAKSI or tr.KET or '',
-                'mesin': tr.MESIN or '',
-                'unit_kerja': unit.NAMA_UNIT_KERJA if unit else '-',
-                'update_by': tr.UPDATE_IN_BY or '',
-                'update_date': tr.UPDATE_DATE.strftime('%d/%m/%Y %H:%M') if tr.UPDATE_DATE else '',
-            })
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
+        data = _query_log_finger(['MANUAL_NON_FINGER'])
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e), 'data': []})
 
 
 def cari_absensi_normalisasi_finger():
-    """Render halaman Cari Absensi Normalisasi Absensi Finger."""
     return render_template('pages/dashboard_1/Cari Absensi Normalisasi Absensi Finger.html')
 
+
 def api_cari_absensi_normalisasi_finger():
-    """
-    API Cari Absensi Normalisasi Finger - mencari data TimeRecorder
-    dengan status IN/OUT (semua data, tidak hanya inject manual)
-    """
     try:
-        tgl_awal_str = request.args.get('tgl_awal', '')
-        tgl_akhir_str = request.args.get('tgl_akhir', '')
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
-        
-        # Query dari TimeRecorder join ke Pegawai via NIP (semua mesin)
-        query = (
-            db.session.query(TimeRecorder, Pegawai, MfUnitKerja)
-            .outerjoin(Pegawai, TimeRecorder.KET_INJECT == Pegawai.NIP)
-            .outerjoin(MfUnitKerja, Pegawai.UNIT_KERJA_ID == MfUnitKerja.UNIT_KERJA_ID)
-            .filter(TimeRecorder.MESIN == '999')
-            .filter(TimeRecorder.STATUS.in_(['IN', 'OUT']))
-        )
-        
-        # Filter periode
-        if tgl_awal_str and tgl_akhir_str:
-            tgl_awal = datetime.strptime(tgl_awal_str, '%Y-%m-%d')
-            tgl_akhir = datetime.strptime(tgl_akhir_str, '%Y-%m-%d') + timedelta(days=1)
-            query = query.filter(
-                TimeRecorder.WAKTU >= tgl_awal,
-                TimeRecorder.WAKTU < tgl_akhir
-            )
-        
-        # Field mapping untuk filter tambahan
-        field_mapping = {
-            'NIP': Pegawai.NIP,
-            'Nama': Pegawai.NAMA,
-            'UnitKerjaName': MfUnitKerja.NAMA_UNIT_KERJA,
-            'Status': TimeRecorder.STATUS,
-            'FingerID': TimeRecorder.FINGER_ID,
-            'Transaksi': TimeRecorder.TRANSAKSI,
-        }
-        
-        if filter_field1 and filter_value1:
-            field = field_mapping.get(filter_field1)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value1}%'))
-        
-        if filter_field2 and filter_value2:
-            field = field_mapping.get(filter_field2)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value2}%'))
-        
-        # Order
-        query = query.order_by(TimeRecorder.WAKTU.desc())
-        results = query.all()
-        
-        # Format data
-        data = []
-        for i, (tr, peg, unit) in enumerate(results, 1):
-            nama = peg.NAMA if peg else '-'
-            nip = peg.NIP if peg else (tr.KET_INJECT or str(tr.FINGER_ID))
-            
-            data.append({
-                'no': i,
-                'nama': nama,
-                'nip': nip,
-                'finger_id': tr.FINGER_ID or '',
-                'tanggal': tr.WAKTU.strftime('%d %b %Y') if tr.WAKTU else '',
-                'jam': tr.WAKTU.strftime('%H:%M:%S') if tr.WAKTU else '',
-                'waktu_raw': tr.WAKTU.strftime('%Y-%m-%d %H:%M:%S') if tr.WAKTU else '',
-                'status': tr.STATUS or '',
-                'transaksi': tr.TRANSAKSI or tr.KET or '',
-                'mesin': tr.MESIN or '',
-                'unit_kerja': unit.NAMA_UNIT_KERJA if unit else '-',
-                'update_by': tr.UPDATE_IN_BY or '',
-                'update_date': tr.UPDATE_DATE.strftime('%d/%m/%Y %H:%M') if tr.UPDATE_DATE else '',
-                'ket_inject': tr.KET_INJECT or '',
-                'ref_inject': tr.REF_INJECT or '',
-            })
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
+        data = _query_log_finger(None)
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e), 'data': []})
 
 
 def cari_absensi_pegawai_manual():
-    """Render halaman Cari Absensi Pegawai Absen Manual."""
     return render_template('pages/dashboard_1/Cari Absensi Pegawai Absen Manual.html')
 
+
 def api_cari_absensi_manual():
-    """
-    API Cari Absensi Manual - mencari data TimeRecorder dengan MESIN='999'
-    Join via KET_INJECT (NIP) ke PEGAWAI
-    """
     try:
-        tgl_awal_str = request.args.get('tgl_awal', '')
-        tgl_akhir_str = request.args.get('tgl_akhir', '')
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
-        
-        # ✅ JOIN via KET_INJECT (tempat NIP disimpan)
-        query = (
-            db.session.query(TimeRecorder, Pegawai, MfUnitKerja)
-            .outerjoin(Pegawai, TimeRecorder.KET_INJECT == Pegawai.NIP)
-            .outerjoin(MfUnitKerja, Pegawai.UNIT_KERJA_ID == MfUnitKerja.UNIT_KERJA_ID)
-            .filter(TimeRecorder.MESIN == '999')
-            .filter(TimeRecorder.STATUS.in_(['IN', 'OUT']))
-        )
-        
-        # Filter periode
-        if tgl_awal_str and tgl_akhir_str:
-            tgl_awal = datetime.strptime(tgl_awal_str, '%Y-%m-%d')
-            tgl_akhir = datetime.strptime(tgl_akhir_str, '%Y-%m-%d') + timedelta(days=1)
-            query = query.filter(
-                TimeRecorder.WAKTU >= tgl_awal,
-                TimeRecorder.WAKTU < tgl_akhir
-            )
-        
-        # Field mapping
-        field_mapping = {
-            'NIP': Pegawai.NIP,
-            'Nama': Pegawai.NAMA,
-            'UnitKerjaName': MfUnitKerja.NAMA_UNIT_KERJA,
-            'Status': TimeRecorder.STATUS,
-            'UpdateBy': TimeRecorder.UPDATE_IN_BY,
-        }
-        
-        if filter_field1 and filter_value1:
-            field = field_mapping.get(filter_field1)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value1}%'))
-        
-        if filter_field2 and filter_value2:
-            field = field_mapping.get(filter_field2)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value2}%'))
-        
-        query = query.order_by(TimeRecorder.WAKTU.desc())
-        results = query.all()
-        
-        data = []
-        for i, (tr, peg, unit) in enumerate(results, 1):
-            data.append({
-                'no': i,
-                'nama': peg.NAMA if peg else '-',
-                'nip': peg.NIP if peg else (tr.KET_INJECT or tr.FINGER_ID),
-                'finger_id': tr.FINGER_ID or '',
-                'tanggal': tr.WAKTU.strftime('%d %b %Y') if tr.WAKTU else '',
-                'jam': tr.WAKTU.strftime('%H:%M:%S') if tr.WAKTU else '',
-                'waktu_raw': tr.WAKTU.strftime('%Y-%m-%d %H:%M:%S') if tr.WAKTU else '',
-                'status': tr.STATUS or '',
-                'transaksi': tr.TRANSAKSI or tr.KET or '',
-                'update_by': tr.UPDATE_IN_BY or '',
-                'update_date': tr.UPDATE_DATE.strftime('%d/%m/%Y %H:%M') if tr.UPDATE_DATE else '',
-                'unit_kerja': unit.NAMA_UNIT_KERJA if unit else '-',
-                'ket_inject': tr.KET_INJECT or '',
-                'ref_inject': tr.REF_INJECT or '',
-            })
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
+        data = _query_log_finger(['INJECT', 'MANUAL_NON_FINGER'])
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e), 'data': []})
 
 
 def api_cari_absensi_manual_delete():
-    """API: Delete data absensi manual"""
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
+        log_id = data.get('id')
         finger_id = data.get('finger_id', '')
         waktu = data.get('waktu', '')
-        
-        if not finger_id or not waktu:
+
+        if log_id and str(log_id).isdigit():
+            row = db.session.get(LogFingerMentah, int(log_id))
+            deleted = 0
+            if row:
+                db.session.delete(row)
+                deleted = 1
+        elif finger_id and waktu:
+            deleted = LogFingerMentah.query.filter(
+                LogFingerMentah.finger_id == str(finger_id),
+                LogFingerMentah.waktu == datetime.strptime(waktu, '%Y-%m-%d %H:%M:%S'),
+                LogFingerMentah.sumber.in_(['INJECT', 'MANUAL_NON_FINGER']),
+            ).delete()
+        else:
             return jsonify({'error': 'Data tidak lengkap'})
-        
-        # Delete dari TimeRecorder
-        result = TimeRecorder.query.filter(
-            TimeRecorder.FINGER_ID == finger_id,
-            TimeRecorder.WAKTU == datetime.strptime(waktu, '%Y-%m-%d %H:%M:%S'),
-            TimeRecorder.MESIN == '999',
-            TimeRecorder.KET == 'MANUAL'
-        ).delete()
-        
+
         db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': f'{result} data berhasil dihapus'
-        })
-        
+        return jsonify({'success': True, 'message': f'{deleted} data berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)})
 
 
 def api_cari_absensi_manual_update():
-    """API: Update data absensi manual (jam saja)"""
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
+        log_id = data.get('id')
         finger_id = data.get('finger_id', '')
         waktu_lama = data.get('waktu_lama', '')
         jam_baru = data.get('jam_baru', '')
         status = data.get('status', '')
-        
-        if not finger_id or not waktu_lama or not jam_baru:
+
+        if not jam_baru:
             return jsonify({'error': 'Data tidak lengkap'})
-        
-        tgl = datetime.strptime(waktu_lama, '%Y-%m-%d %H:%M:%S').strftime('%Y-%m-%d')
-        waktu_baru = datetime.strptime(f"{tgl} {jam_baru}", '%Y-%m-%d %H:%M:%S')
-        
-        # Delete old record
-        TimeRecorder.query.filter(
-            TimeRecorder.FINGER_ID == finger_id,
-            TimeRecorder.WAKTU == datetime.strptime(waktu_lama, '%Y-%m-%d %H:%M:%S'),
-            TimeRecorder.MESIN == '999'
-        ).delete()
-        
-        # Insert new record
-        tr = TimeRecorder(
-            FINGER_ID=finger_id,
-            WAKTU=waktu_baru,
-            STATUS=status,
-            MESIN='999',
-            KET='MANUAL',
-            TRANSAKSI='MANUAL',
-            UPDATE_IN_BY='admin',
-            UPDATE_DATE=datetime.now()
-        )
-        db.session.add(tr)
+
+        row = db.session.get(LogFingerMentah, int(log_id)) if log_id and str(log_id).isdigit() else None
+        if not row and finger_id and waktu_lama:
+            row = LogFingerMentah.query.filter(
+                LogFingerMentah.finger_id == str(finger_id),
+                LogFingerMentah.waktu == datetime.strptime(waktu_lama, '%Y-%m-%d %H:%M:%S'),
+            ).first()
+
+        if not row:
+            return jsonify({'error': 'Data log tidak ditemukan'})
+
+        tgl = row.waktu.strftime('%Y-%m-%d')
+        row.waktu = datetime.strptime(f"{tgl} {jam_baru}", '%Y-%m-%d %H:%M:%S')
+        if status in ('IN', 'OUT'):
+            row.status_scan = status
+        row.created_by = _actor()
         db.session.commit()
-        
         return jsonify({'success': True, 'message': 'Data berhasil diupdate'})
-        
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)})
 
 
 def cari_absensi_pegawai_lembur_manual():
-    """Render halaman Cari Absensi Pegawai Lembur Manual."""
     return render_template('pages/dashboard_1/Cari Absensi Pegawai Lembur Manual.html')
 
+
 def api_cari_lembur_manual():
-    """
-    API Cari Lembur Manual - mencari data dari tabel LEMBUR
-    Join via NIP ke PEGAWAI
-    """
     try:
         tgl_awal_str = request.args.get('tgl_awal', '')
         tgl_akhir_str = request.args.get('tgl_akhir', '')
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
-        
-        # Query dari tabel LEMBUR join ke PEGAWAI via NIP
+        f1 = request.args.get('filter_field1', '').strip()
+        v1 = request.args.get('filter_value1', '').strip()
+        f2 = request.args.get('filter_field2', '').strip()
+        v2 = request.args.get('filter_value2', '').strip()
+
         query = (
-            db.session.query(Lembur, Pegawai, MfUnitKerja)
-            .join(Pegawai, Lembur.NIP == Pegawai.NIP)
-            .join(MfUnitKerja, Pegawai.UNIT_KERJA_ID == MfUnitKerja.UNIT_KERJA_ID)
+            db.session.query(Lembur, Pegawai, UnitKerja)
+            .join(Pegawai, Lembur.pegawai_id == Pegawai.id)
+            .outerjoin(UnitKerja, Pegawai.unit_kerja_id == UnitKerja.id)
         )
-        
-        # Filter periode
         if tgl_awal_str and tgl_akhir_str:
-            tgl_awal = datetime.strptime(tgl_awal_str, '%Y-%m-%d')
-            tgl_akhir = datetime.strptime(tgl_akhir_str, '%Y-%m-%d') + timedelta(days=1)
             query = query.filter(
-                Lembur.TGL_KERJA >= tgl_awal,
-                Lembur.TGL_KERJA < tgl_akhir
+                Lembur.tgl_kerja.between(_safe_date(tgl_awal_str), _safe_date(tgl_akhir_str))
             )
-        
-        # Field mapping untuk filter tambahan
-        field_mapping = {
-            'NIP': Pegawai.NIP,
-            'Nama': Pegawai.NAMA,
-            'UnitKerjaName': MfUnitKerja.NAMA_UNIT_KERJA,
-            'Keterangan': Lembur.KETERANGAN,
-            'NoSurat': Lembur.NO_SURAT,
+
+        fmap = {
+            'NIP': Pegawai.nip,
+            'Nama': Pegawai.nama,
+            'UnitKerjaName': UnitKerja.nama_unit,
+            'Keterangan': Lembur.keterangan,
+            'NoSurat': Lembur.no_surat,
         }
-        
-        if filter_field1 and filter_value1:
-            field = field_mapping.get(filter_field1)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value1}%'))
-        
-        if filter_field2 and filter_value2:
-            field = field_mapping.get(filter_field2)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value2}%'))
-        
-        # Order
-        query = query.order_by(Lembur.TGL_KERJA.desc(), Pegawai.NAMA)
-        results = query.all()
-        
-        # Format data
-        data = []
-        for i, (lembur, peg, unit) in enumerate(results, 1):
-            data.append({
+        for fld, val in ((f1, v1), (f2, v2)):
+            if fld and val and fld in fmap:
+                query = query.filter(fmap[fld].ilike(f'%{val}%'))
+
+        results = query.order_by(Lembur.tgl_kerja.desc(), Pegawai.nama.asc()).limit(500).all()
+        data = [
+            {
                 'no': i,
                 'id': lembur.id,
-                'nama': peg.NAMA or '',
-                'nip': peg.NIP or '',
-                'tgl_kerja': lembur.TGL_KERJA.strftime('%d %b %Y') if lembur.TGL_KERJA else '',
-                'jam_in': lembur.JAM_IN.strftime('%H:%M') if lembur.JAM_IN else '-',
-                'jam_out': lembur.JAM_OUT.strftime('%H:%M') if lembur.JAM_OUT else '-',
-                'jam_baku_in': lembur.JAM_BAKU_IN.strftime('%H:%M') if lembur.JAM_BAKU_IN else '-',
-                'jam_baku_out': lembur.JAM_BAKU_OUT.strftime('%H:%M') if lembur.JAM_BAKU_OUT else '-',
-                'keterangan': lembur.KETERANGAN or '',
-                'no_surat': lembur.NO_SURAT or '',
-                'unit_kerja': unit.NAMA_UNIT_KERJA if unit else '-',
-                'update_by': lembur.UPDATE_BY or '',
-                'update_date': lembur.UPDATE_DATE.strftime('%d/%m/%Y %H:%M') if lembur.UPDATE_DATE else '',
-            })
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
+                'nama': peg.nama or '',
+                'nip': peg.nip or '',
+                'tgl_kerja': lembur.tgl_kerja.strftime('%d %b %Y') if lembur.tgl_kerja else '',
+                'jam_in': lembur.jam_in.strftime('%H:%M') if lembur.jam_in else '-',
+                'jam_out': lembur.jam_out.strftime('%H:%M') if lembur.jam_out else '-',
+                'jam_baku_in': lembur.jam_baku_in.strftime('%H:%M') if lembur.jam_baku_in else '-',
+                'jam_baku_out': lembur.jam_baku_out.strftime('%H:%M') if lembur.jam_baku_out else '-',
+                'keterangan': lembur.keterangan or '',
+                'no_surat': lembur.no_surat or '',
+                'unit_kerja': unit.nama_unit if unit else '-',
+                'update_by': lembur.updated_by or '',
+                'update_date': lembur.updated_at.strftime('%d/%m/%Y %H:%M') if lembur.updated_at else '',
+            }
+            for i, (lembur, peg, unit) in enumerate(results, 1)
+        ]
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e), 'data': []})
 
 
 def api_cari_lembur_manual_delete():
-    """API: Delete data lembur manual"""
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
         lembur_id = data.get('id', '')
-        
         if not lembur_id:
             return jsonify({'error': 'ID tidak ditemukan'})
-        
-        result = Lembur.query.filter(Lembur.id == int(lembur_id)).delete()
+        result = Lembur.query.filter_by(id=int(lembur_id)).delete()
         db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': f'{result} data berhasil dihapus'
-        })
-        
+        return jsonify({'success': True, 'message': f'{result} data berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)})
 
 
 def api_cari_lembur_manual_update():
-    """API: Update data lembur manual"""
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
         lembur_id = data.get('id', '')
-        jam_in = data.get('jam_in', '')
-        jam_out = data.get('jam_out', '')
-        keterangan = data.get('keterangan', '')
-        no_surat = data.get('no_surat', '')
-        
         if not lembur_id:
             return jsonify({'error': 'ID tidak ditemukan'})
-        
-        lembur = Lembur.query.get(int(lembur_id))
+
+        lembur = db.session.get(Lembur, int(lembur_id))
         if not lembur:
             return jsonify({'error': 'Data tidak ditemukan'})
-        
-        if jam_in:
-            tgl = lembur.TGL_KERJA.strftime('%Y-%m-%d') if lembur.TGL_KERJA else datetime.now().strftime('%Y-%m-%d')
-            lembur.JAM_IN = datetime.strptime(f"{tgl} {jam_in}", '%Y-%m-%d %H:%M')
-        if jam_out:
-            tgl = lembur.TGL_KERJA.strftime('%Y-%m-%d') if lembur.TGL_KERJA else datetime.now().strftime('%Y-%m-%d')
-            lembur.JAM_OUT = datetime.strptime(f"{tgl} {jam_out}", '%Y-%m-%d %H:%M')
-        if keterangan:
-            lembur.KETERANGAN = keterangan
-        if no_surat:
-            lembur.NO_SURAT = no_surat
-        
-        lembur.UPDATE_BY = 'admin'
-        lembur.UPDATE_DATE = datetime.now()
+
+        tgl = lembur.tgl_kerja.strftime('%Y-%m-%d') if lembur.tgl_kerja else datetime.now().strftime('%Y-%m-%d')
+        if data.get('jam_in'):
+            lembur.jam_in = datetime.strptime(f"{tgl} {data['jam_in']}", '%Y-%m-%d %H:%M')
+        if data.get('jam_out'):
+            lembur.jam_out = datetime.strptime(f"{tgl} {data['jam_out']}", '%Y-%m-%d %H:%M')
+        if data.get('keterangan'):
+            lembur.keterangan = data['keterangan']
+        if data.get('no_surat'):
+            lembur.no_surat = data['no_surat']
+
+        lembur.updated_by = _actor()
         db.session.commit()
-        
         return jsonify({'success': True, 'message': 'Data berhasil diupdate'})
-        
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)})

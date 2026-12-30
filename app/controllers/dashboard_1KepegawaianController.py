@@ -1,259 +1,28 @@
-#  controllers/dashboard_1KepegawaianController.py
-from operator import and_
-import uuid
+from datetime import datetime, timedelta
+from types import SimpleNamespace
+from flask import render_template, request, jsonify, session
+from sqlalchemy.orm import joinedload
 
-from flask import render_template, request, jsonify
-from datetime import datetime
-from datetime import timedelta
-
-from sqlalchemy import or_
 from app import db
-from app.models.pegMutasiUnitModel import PegMutasiUnit
-from app.models.pegawaiModel import Pegawai
-from app.models.potModel import MfPot
-from app.models.sprinHeaderModel import SprinHeader
-from app.models.unitKerjaModel import MfUnitKerja
-from app.models.jabatanModel import MfJabatan
-from app.models.golonganModel import MfGolongan
-from app.models.eselonModel import MfEselon
-from app.models.classModel import MfClass
-from app.models.dinasLuarModel import DinasLuar
-from app.models.absensiModel import Absensi
-from app.models.kalenderModel import MfKalender
-from app.models.mediaInformasiModel import MediaInformasi
-from app.models.emailSendModel import MfEmailSend
+from app.models.absensi import Absensi, KetidakhadiranDinas, Sprin
+from app.models.konten import AppSetting
+from app.models.master_absensi import AturanPotongan, Kalender
+from app.models.organisasi import (
+    Jabatan,
+    MasterGolongan,
+    MasterTunkinClass,
+    Pegawai,
+    RiwayatKepegawaian,
+    UnitKerja,
+)
 
 
-def kepegawaian_cari_data_pegawai():
-    """Render halaman Kepegawaian Cari Data Pegawai."""
-    return render_template('pages/dashboard_1/Kepegawaian Cari Data Pegawai.html')
-
-def api_pegawai_cari():
-    """
-    API: Cari data pegawai dengan filter
-    Mirip dengan BtnRefresh_Click di VB.NET
-    """
-    try:
-        # Get parameter filter
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
-        status_pegawai = request.args.get('status_pegawai', 'aktif')  # aktif/keluar
-        status_jenis = request.args.get('status_jenis', 'pns')  # pns/non_pns
-        
-        # Base query
-        query = (
-            db.session.query(
-                Pegawai,
-                MfUnitKerja,
-                MfGolongan,
-                MfJabatan
-            )
-            .outerjoin(MfUnitKerja, Pegawai.UNIT_KERJA_ID == MfUnitKerja.UNIT_KERJA_ID)
-            .outerjoin(MfGolongan, Pegawai.GOL_ID == MfGolongan.GOL_ID)
-            .outerjoin(MfJabatan, Pegawai.JABATAN_ID == MfJabatan.JABATAN_ID)
-        )
-        
-        # Filter status pegawai (aktif/keluar)
-        if status_pegawai == 'aktif':
-            query = query.filter(Pegawai.IS_KELUAR == 0)
-        else:
-            query = query.filter(Pegawai.IS_KELUAR == 1)
-        
-        # Filter status jenis (PNS/NON PNS)
-        if status_jenis == 'pns':
-            query = query.filter(Pegawai.STATUS_PEG == 1)
-        else:
-            query = query.filter(Pegawai.STATUS_PEG == 2)
-        
-        # Field mapping untuk filter
-        field_mapping = {
-            'NIP': Pegawai.NIP,
-            'Nama Peg': Pegawai.NAMA,
-            'Gol': MfGolongan.NAMA_GOL,
-            'Jabatan': MfJabatan.NAMA_JABATAN,
-            'Unit Kerja': MfUnitKerja.NAMA_UNIT_KERJA,
-            'Jenis Kelamin': Pegawai.JENIS_KEL,
-        }
-        
-        # Filter 1
-        if filter_field1 and filter_value1:
-            field = field_mapping.get(filter_field1)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value1}%'))
-        
-        # Filter 2
-        if filter_field2 and filter_value2:
-            field = field_mapping.get(filter_field2)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value2}%'))
-        
-        # Order
-        query = query.order_by(
-            MfJabatan.URUT_JABATAN.asc(),
-            MfGolongan.URUT_GOL.asc(),
-            Pegawai.NIP.asc()
-        )
-        
-        results = query.limit(500).all()
-        
-        # Format data
-        data = []
-        for i, (peg, unit, gol, jab) in enumerate(results, 1):
-            # Keterangan
-            keterangan = ''
-            if peg.IS_KELUAR == 1:
-                tgl = peg.TGL_KELUAR.strftime('%Y.%m.%d') if peg.TGL_KELUAR else ''
-                keterangan = f"Tanggal keluar {tgl} {peg.ALASAN_KELUAR or ''}"
-            
-            data.append({
-                'no': i,
-                'nip': peg.NIP,
-                'nama': peg.NAMA or '',
-                'gol_pangkat': f"{gol.NAMA_GOL or ''} - {gol.PANGKAT_GOL or ''}" if gol else '-',
-                'unit_kerja': unit.NAMA_UNIT_KERJA if unit else '-',
-                'jabatan': jab.NAMA_JABATAN if jab else '-',
-                'status_peg': 'PNS' if peg.STATUS_PEG == 1 else 'NON PNS',
-                'keterangan': keterangan,
-            })
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e), 'data': []})
-
-
-def api_pegawai_get_filter_fields():
-    """API: Get list field untuk filter dropdown"""
-    try:
-        fields = [
-            {'field_id': 'NIP', 'field_name': 'NIP'},
-            {'field_id': 'Nama Peg', 'field_name': 'Nama Peg'},
-            {'field_id': 'Gol', 'field_name': 'Gol'},
-            {'field_id': 'Jabatan', 'field_name': 'Jabatan'},
-            {'field_id': 'Unit Kerja', 'field_name': 'Unit Kerja'},
-            {'field_id': 'Jenis Kelamin', 'field_name': 'Jenis Kelamin'},
-        ]
-        
-        return jsonify({
-            'success': True,
-            'data': fields
-        })
-    except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
-
-
-def kepegawaian_cari_dinas_luar_umum():
-    """Render halaman Kepegawaian Cari Dinas Luar Umum."""
-    return render_template('pages/dashboard_1/Kepegawaian Cari Dinas Luar Umum.html')
-
-def api_dinas_luar_cari():
-    """
-    API: Cari data Dinas Luar (Umum & Operasi)
-    """
-    try:
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
-        periode = request.args.get('periode', '')
-        periode_type = request.args.get('periode_type', 'bulan')
-        type_sprin = request.args.get('type_sprin', 'DL')  # ✅ Filter by type
-        
-        # Base query - filter by TYPE_SPRIN_ID
-        query = SprinHeader.query.filter(SprinHeader.TYPE_SPRIN_ID == type_sprin)
-        
-        # ... (sisa filter sama)
-        
-        # Order
-        query = query.order_by(SprinHeader.TGL_AWAL_SPRIN.desc())
-        
-        results = query.limit(500).all()
-        
-        # Format data
-        data = []
-        for i, sprin in enumerate(results, 1):
-            update_by_name = ''
-            if sprin.UPDATE_BY:
-                peg = Pegawai.query.get(sprin.UPDATE_BY)
-                update_by_name = peg.NAMA if peg else sprin.UPDATE_BY
-            
-            update_date_str = sprin.UPDATE_DATE.strftime('%d-%b-%Y') if sprin.UPDATE_DATE else ''
-            tgl_awal = sprin.TGL_AWAL_SPRIN.strftime('%d-%b-%Y') if sprin.TGL_AWAL_SPRIN else '-'
-            tgl_akhir = sprin.TGL_SPRIN.strftime('%d-%b-%Y') if sprin.TGL_SPRIN else '-'
-            
-            # Tentukan jenis berdasarkan TYPE_SPRIN_ID
-            jenis = 'Umum' if sprin.TYPE_SPRIN_ID == 'DL' else (
-                'Operasi' if sprin.TYPE_SPRIN_ID == 'OPR' else 'Potensi'
-            )
-            
-            data.append({
-                'no': i,
-                'no_surat': sprin.NO_SPRIN or '-',
-                'tgl_sprin': f"{tgl_awal} - {tgl_akhir}",
-                'keterangan': sprin.PERIHAL_SPRIN or '-',
-                'penempatan': sprin.PENEMPATAN or '-',
-                'update_by': f"{update_by_name} - {update_date_str}" if update_by_name else '-',
-                'guid_sprin': sprin.GUID_SPRIN,
-                'jenis': jenis,  # ✅ Tambahkan info jenis
-            })
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
-    except Exception as e:
-        import traceback
-        print("❌ ERROR in api_dinas_luar_cari:")
-        traceback.print_exc()
-        return jsonify({'error': str(e), 'data': [], 'success': False})
-
-
-def api_dinas_luar_get_filter_fields():
-    """API: Get list field untuk filter dropdown"""
-    try:
-        fields = [
-            {'field_id': 'KeteranganDinasLuar', 'field_name': 'Keterangan'},
-            {'field_id': 'PenempatanDinasLuar', 'field_name': 'Penempatan'},
-            {'field_id': 'NoSurat', 'field_name': 'No. Surat'},
-            {'field_id': 'NamaFile', 'field_name': 'Nama File (Y/N)'},
-        ]
-        return jsonify({'success': True, 'data': fields})
-    except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
-
-
-def kepegawaian_data_pegawai():
-    """Render halaman Kepegawaian Data Pegawai."""
-    unit_kerja_list = MfUnitKerja.query.order_by(MfUnitKerja.NAMA_UNIT_KERJA.asc()).all()
-    jabatan_list = MfJabatan.query.filter(
-        MfJabatan.NAMA_JABATAN.isnot(None)
-    ).order_by(MfJabatan.URUT_JABATAN.asc()).all()
-    golongan_list = MfGolongan.query.order_by(MfGolongan.URUT_GOL.asc()).all()
-    eselon_list = MfEselon.query.order_by(MfEselon.URUT_ESELON.asc()).all()
-    class_list = MfClass.query.order_by(MfClass.CLASS_ID.asc()).all()
-    
-    return render_template(
-        'pages/dashboard_1/Kepegawaian Data Pegawai.html',
-        unit_kerja_list=unit_kerja_list,
-        jabatan_list=jabatan_list,
-        golongan_list=golongan_list,
-        eselon_list=eselon_list,
-        class_list=class_list
-    )
+def _actor():
+    return session.get('user_nip') or session.get('username') or 'admin'
 
 
 def _safe_int(value, default=None):
-    """Helper: konversi ke int dengan aman"""
+    """Konversi nilai ke integer dengan aman."""
     try:
         if value is None or value == '':
             return default
@@ -263,1053 +32,917 @@ def _safe_int(value, default=None):
 
 
 def _safe_date(value):
-    """Helper: konversi string ke date dengan aman"""
+    """Konversi string YYYY-MM-DD ke date object dengan aman."""
+    if not value:
+        return None
+    if hasattr(value, 'year'):
+        return value.date() if isinstance(value, datetime) else value
+    for fmt in ('%Y-%m-%d', '%d-%m-%Y', '%d-%b-%Y'):
+        try:
+            return datetime.strptime(str(value).strip(), fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _get_closing_date():
+    setting = db.session.get(AppSetting, 'closing_absensi_date')
+    if setting and setting.setting_value:
+        return _safe_date(setting.setting_value)
+    return None
+
+
+def _resolve_status_kepegawaian(raw_val):
+    val = str(raw_val or '').strip().upper()
+    if val in ('1', 'PNS'):
+        return 'PNS'
+    if val in ('2', 'NON PNS', 'NON_PNS', 'PPNPN'):
+        return 'PPNPN'
+    if val in ('CPNS', 'PPPK', 'PPPK_PW', 'HONORER', 'LAINNYA'):
+        return val
+    return 'PNS'
+
+
+def _resolve_jenis_kelamin(raw_val):
+    val = str(raw_val or '').strip().upper()
+    if val.startswith('L'):
+        return 'L'
+    if val.startswith('P'):
+        return 'P'
+    return None
+
+
+def _pegawai_to_form_dict(peg: Pegawai):
+    data = peg.to_dict()
+    data['status_peg'] = 1 if peg.status_kepegawaian in ('PNS', 'CPNS') else 2
+    data['jenis_kel'] = (
+        'Laki-laki' if peg.jenis_kelamin == 'L' else ('Perempuan' if peg.jenis_kelamin == 'P' else '')
+    )
+    return data
+
+
+# ==============================================================================
+# CARI DATA PEGAWAI
+# ==============================================================================
+
+def kepegawaian_cari_data_pegawai():
+    """Render halaman Kepegawaian Cari Data Pegawai."""
+    return render_template('pages/dashboard_1/Kepegawaian Cari Data Pegawai.html')
+
+
+def api_pegawai_cari():
+    """API: Cari data pegawai dengan filter."""
     try:
-        if value:
-            return datetime.strptime(value, '%Y-%m-%d')
-        return None
-    except (ValueError, TypeError):
-        return None
+        filter_field1 = request.args.get('filter_field1', '').strip()
+        filter_value1 = request.args.get('filter_value1', '').strip()
+        filter_field2 = request.args.get('filter_field2', '').strip()
+        filter_value2 = request.args.get('filter_value2', '').strip()
+        status_pegawai = request.args.get('status_pegawai', 'aktif')
+        status_jenis = request.args.get('status_jenis', 'pns')
+
+        query = (
+            db.session.query(Pegawai, UnitKerja, MasterGolongan, Jabatan)
+            .outerjoin(UnitKerja, Pegawai.unit_kerja_id == UnitKerja.id)
+            .outerjoin(MasterGolongan, Pegawai.golongan_id == MasterGolongan.id)
+            .outerjoin(Jabatan, Pegawai.jabatan_id == Jabatan.id)
+        )
+
+        if status_pegawai == 'aktif':
+            query = query.filter(Pegawai.is_keluar.is_(False))
+        else:
+            query = query.filter(Pegawai.is_keluar.is_(True))
+
+        if status_jenis == 'pns':
+            query = query.filter(Pegawai.status_kepegawaian.in_(['PNS', 'CPNS']))
+        else:
+            query = query.filter(~Pegawai.status_kepegawaian.in_(['PNS', 'CPNS']))
+
+        field_mapping = {
+            'NIP': Pegawai.nip,
+            'Nama Peg': Pegawai.nama,
+            'Gol': MasterGolongan.kode_gol,
+            'Jabatan': Jabatan.nama_jabatan,
+            'Unit Kerja': UnitKerja.nama_unit,
+            'Jenis Kelamin': Pegawai.jenis_kelamin,
+        }
+
+        for fld, val in ((filter_field1, filter_value1), (filter_field2, filter_value2)):
+            if fld and val and fld in field_mapping:
+                if fld == 'Jenis Kelamin':
+                    jk = _resolve_jenis_kelamin(val)
+                    if jk:
+                        query = query.filter(Pegawai.jenis_kelamin == jk)
+                else:
+                    query = query.filter(field_mapping[fld].ilike(f'%{val}%'))
+
+        results = (
+            query.order_by(Jabatan.urut_jabatan.asc(), MasterGolongan.urut_gol.asc(), Pegawai.nip.asc())
+            .limit(500)
+            .all()
+        )
+
+        data = []
+        for i, (peg, unit, gol, jab) in enumerate(results, 1):
+            keterangan = ''
+            if peg.is_keluar:
+                tgl = peg.tgl_keluar.strftime('%Y.%m.%d') if peg.tgl_keluar else ''
+                keterangan = f"Tanggal keluar {tgl} {peg.alasan_keluar or ''}".strip()
+
+            data.append({
+                'no': i,
+                'nip': peg.nip,
+                'nama': peg.nama or '',
+                'gol_pangkat': f"{gol.kode_gol or ''} - {gol.pangkat or ''}" if gol else '-',
+                'unit_kerja': unit.nama_unit if unit else '-',
+                'jabatan': jab.nama_jabatan if jab else '-',
+                'status_peg': peg.status_kepegawaian,
+                'keterangan': keterangan,
+            })
+
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
+    except Exception as e:
+        return jsonify({'error': str(e), 'data': []})
+
+
+def api_pegawai_get_filter_fields():
+    """API: Get list field untuk filter dropdown."""
+    fields = [
+        {'field_id': 'NIP', 'field_name': 'NIP'},
+        {'field_id': 'Nama Peg', 'field_name': 'Nama Peg'},
+        {'field_id': 'Gol', 'field_name': 'Gol'},
+        {'field_id': 'Jabatan', 'field_name': 'Jabatan'},
+        {'field_id': 'Unit Kerja', 'field_name': 'Unit Kerja'},
+        {'field_id': 'Jenis Kelamin', 'field_name': 'Jenis Kelamin'},
+    ]
+    return jsonify({'success': True, 'data': fields})
+
+
+# ==============================================================================
+# CARI DINAS LUAR
+# ==============================================================================
+
+def kepegawaian_cari_dinas_luar_umum():
+    """Render halaman Kepegawaian Cari Dinas Luar Umum."""
+    return render_template('pages/dashboard_1/Kepegawaian Cari Dinas Luar Umum.html')
+
+
+def api_dinas_luar_cari():
+    """API: Cari data Dinas Luar (Umum, Operasi, Potensi) berdasarkan Sprin."""
+    try:
+        filter_field1 = request.args.get('filter_field1', '').strip()
+        filter_value1 = request.args.get('filter_value1', '').strip()
+        filter_field2 = request.args.get('filter_field2', '').strip()
+        filter_value2 = request.args.get('filter_value2', '').strip()
+        periode = request.args.get('periode', '').strip()
+        periode_type = request.args.get('periode_type', 'bulan')
+        type_sprin = request.args.get('type_sprin', 'DL').strip()
+
+        query = Sprin.query.filter(Sprin.tipe_sprin == type_sprin)
+
+        if periode:
+            if periode_type == 'tahun' and len(periode) >= 4:
+                query = query.filter(db.extract('year', Sprin.tgl_awal) == int(periode[:4]))
+            elif len(periode) >= 7:
+                query = query.filter(
+                    db.extract('year', Sprin.tgl_awal) == int(periode[:4]),
+                    db.extract('month', Sprin.tgl_awal) == int(periode[5:7]),
+                )
+
+        field_map = {
+            'KeteranganDinasLuar': Sprin.perihal,
+            'PenempatanDinasLuar': Sprin.penempatan,
+            'NoSurat': Sprin.no_sprin,
+            'NamaFile': Sprin.lampiran_path,
+        }
+        for fld, val in ((filter_field1, filter_value1), (filter_field2, filter_value2)):
+            if fld and val and fld in field_map:
+                query = query.filter(field_map[fld].ilike(f'%{val}%'))
+
+        results = query.order_by(Sprin.tgl_awal.desc()).limit(500).all()
+
+        peg_cache = {}
+        data = []
+        jenis_label = 'Umum' if type_sprin == 'DL' else ('Operasi' if type_sprin == 'OPR' else 'Potensi')
+
+        for i, sprin in enumerate(results, 1):
+            update_by_name = ''
+            if sprin.created_by:
+                if sprin.created_by not in peg_cache:
+                    peg = Pegawai.query.filter_by(nip=sprin.created_by).first()
+                    peg_cache[sprin.created_by] = peg.nama if peg else sprin.created_by
+                update_by_name = peg_cache[sprin.created_by]
+
+            update_date_str = sprin.updated_at.strftime('%d-%b-%Y') if sprin.updated_at else ''
+            tgl_awal = sprin.tgl_awal.strftime('%d-%b-%Y') if sprin.tgl_awal else '-'
+            tgl_akhir = sprin.tgl_akhir.strftime('%d-%b-%Y') if sprin.tgl_akhir else '-'
+
+            data.append({
+                'no': i,
+                'no_surat': sprin.no_sprin or '-',
+                'tgl_sprin': f"{tgl_awal} - {tgl_akhir}",
+                'keterangan': sprin.perihal or '-',
+                'penempatan': sprin.penempatan or '-',
+                'update_by': f"{update_by_name} - {update_date_str}" if update_by_name else '-',
+                'guid_sprin': str(sprin.id),
+                'jenis': jenis_label,
+            })
+
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
+    except Exception as e:
+        return jsonify({'error': str(e), 'data': [], 'success': False})
+
+
+def api_dinas_luar_get_filter_fields():
+    """API: Get list field untuk filter dropdown Dinas Luar."""
+    fields = [
+        {'field_id': 'KeteranganDinasLuar', 'field_name': 'Keterangan'},
+        {'field_id': 'PenempatanDinasLuar', 'field_name': 'Penempatan'},
+        {'field_id': 'NoSurat', 'field_name': 'No. Surat'},
+        {'field_id': 'NamaFile', 'field_name': 'Nama File (Y/N)'},
+    ]
+    return jsonify({'success': True, 'data': fields})
+
+
+# ==============================================================================
+# DATA PEGAWAI CRUD
+# ==============================================================================
+
+def kepegawaian_data_pegawai():
+    """Render halaman Kepegawaian Data Pegawai."""
+    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(UnitKerja.nama_unit.asc()).all()
+    jabatan_list = Jabatan.query.filter_by(is_aktif=True).order_by(Jabatan.urut_jabatan.asc()).all()
+    golongan_list = MasterGolongan.query.order_by(MasterGolongan.urut_gol.asc()).all()
+    eselon_list = [
+        SimpleNamespace(ESELON=e)
+        for e in ('I.a', 'I.b', 'II.a', 'II.b', 'III.a', 'III.b', 'IV.a', 'IV.b', 'V.a', 'V.b', 'Non-Eselon')
+    ]
+    distinct_levels = (
+        db.session.query(MasterTunkinClass.class_level)
+        .distinct()
+        .order_by(MasterTunkinClass.class_level.asc())
+        .all()
+    )
+    class_list = [SimpleNamespace(CLASS_ID=row[0], class_level=row[0]) for row in distinct_levels]
+
+    return render_template(
+        'pages/dashboard_1/Kepegawaian Data Pegawai.html',
+        unit_kerja_list=unit_kerja_list,
+        jabatan_list=jabatan_list,
+        golongan_list=golongan_list,
+        eselon_list=eselon_list,
+        class_list=class_list,
+    )
 
 
 def api_pegawai_get():
-    """API: Get data pegawai by NIP"""
+    """API: Get data pegawai by NIP."""
     try:
         nip = request.args.get('nip', '').strip()
-        
         if not nip:
             return jsonify({'error': 'NIP tidak boleh kosong'})
-        
-        pegawai = Pegawai.query.get(nip)
-        
+
+        pegawai = Pegawai.query.filter_by(nip=nip).first()
         if not pegawai:
             return jsonify({'error': 'Pegawai tidak ditemukan'})
-        
-        return jsonify({
-            'success': True,
-            'data': pegawai.to_dict()
-        })
-        
+
+        return jsonify({'success': True, 'data': _pegawai_to_form_dict(pegawai)})
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
 def api_pegawai_save():
-    """API: Simpan/Update data pegawai"""
+    """API: Simpan/Update data pegawai."""
     try:
-        data = request.get_json()
-        
-        # Debug: lihat data yang masuk
-        print("📥 Data diterima:", data)
-        
-        nip = data.get('nip', '').strip() if data.get('nip') else ''
-        
+        data = request.get_json() or {}
+        nip = (data.get('nip') or '').strip()
+        nama = (data.get('nama') or '').strip()
+        tgl_masuk = _safe_date(data.get('tgl_masuk'))
+
         if not nip:
             return jsonify({'error': 'NIP tidak boleh kosong'})
-        
-        # Validasi wajib
-        nama = data.get('nama', '').strip() if data.get('nama') else ''
-        tgl_masuk = data.get('tgl_masuk', '')
-        
         if not nama:
             return jsonify({'error': 'Nama tidak boleh kosong'})
         if not tgl_masuk:
             return jsonify({'error': 'Tanggal Masuk tidak boleh kosong'})
-        
-        # Cek existing
-        pegawai = Pegawai.query.get(nip)
+
+        pegawai = Pegawai.query.filter_by(nip=nip).first()
         is_update = pegawai is not None
-        
-        # Data umum
-        unit_kerja_id = _safe_int(data.get('unit_kerja_id'), 1)
-        jabatan_id = _safe_int(data.get('jabatan_id'), None)
-        gol_id = _safe_int(data.get('gol_id'), None)
-        eselon = data.get('eselon', '') or ''
-        class_id = _safe_int(data.get('class_id'), None)
-        alamat = data.get('alamat', '') or ''
-        jenis_kel = data.get('jenis_kel', '') or ''
-        tgl_lahir = _safe_date(data.get('tgl_lahir'))
-        kelurahan = data.get('kelurahan', '') or ''
-        kecamatan = data.get('kecamatan', '') or ''
-        kota = data.get('kota', '') or ''
-        no_telp = data.get('no_telp', '') or ''
-        email = data.get('email', '') or ''
-        tmt_pangkat = _safe_date(data.get('tmt_pangkat'))
-        tmt_cpns = _safe_date(data.get('tmt_cpns'))
-        tmt_pns = _safe_date(data.get('tmt_pns'))
-        tmt_class = _safe_date(data.get('tmt_class'))
-        tmt_jabatan = _safe_date(data.get('tmt_jabatan'))
-        gol_recruit = data.get('gol_recruit', '') or ''
-        status_peg = _safe_int(data.get('status_peg'), 2)
-        is_keluar_val = data.get('is_keluar', 'N') or 'N'
-        is_keluar = 1 if is_keluar_val == 'Y' else 0
-        tgl_keluar = _safe_date(data.get('tgl_keluar'))
-        alasan_keluar = data.get('alasan_keluar', '') or ''
-        
-        if is_update:
-            # Update
-            pegawai.NAMA = nama
-            pegawai.UNIT_KERJA_ID = unit_kerja_id
-            pegawai.JABATAN_ID = jabatan_id
-            pegawai.GOL_ID = gol_id
-            pegawai.ESELON = eselon
-            pegawai.CLASS_ID = class_id
-            pegawai.ALAMAT = alamat
-            pegawai.JENIS_KEL = jenis_kel
-            pegawai.TGL_LAHIR = tgl_lahir
-            pegawai.KELURAHAN = kelurahan
-            pegawai.KECAMATAN = kecamatan
-            pegawai.KOTA = kota
-            pegawai.NO_TELP = no_telp
-            pegawai.MAIL = email
-            pegawai.TGL_MASUK = _safe_date(tgl_masuk)
-            pegawai.TMT_PANGKAT = tmt_pangkat
-            pegawai.TMT_CPNS = tmt_cpns
-            pegawai.TMT_PNS = tmt_pns
-            pegawai.TMT_CLASS = tmt_class
-            pegawai.TMT_JABATAN = tmt_jabatan
-            pegawai.GOL_RECRUIT = gol_recruit
-            pegawai.STATUS_PEG = status_peg
-            pegawai.IS_KELUAR = is_keluar
-            pegawai.TGL_KELUAR = tgl_keluar
-            pegawai.ALASAN_KELUAR = alasan_keluar
-            pegawai.UPDATE_IN_BY = 'admin'
-            pegawai.UPDATE_DATE = datetime.now()
-            
-            db.session.commit()
-            
-            return jsonify({'success': True, 'message': 'Data pegawai berhasil diupdate'})
-        else:
-            # Insert
-            new_pegawai = Pegawai(
-                NIP=nip,
-                NAMA=nama,
-                UNIT_KERJA_ID=unit_kerja_id,
-                JABATAN_ID=jabatan_id,
-                GOL_ID=gol_id,
-                ESELON=eselon,
-                CLASS_ID=class_id,
-                ABSENSI_ID=1,
-                TUNJANGAN_ID=1,
-                NO_TELP=no_telp,
-                MAIL=email,
-                PASS='surabaya-02',
-                ALAMAT=alamat,
-                JENIS_KEL=jenis_kel,
-                TGL_LAHIR=tgl_lahir,
-                KELURAHAN=kelurahan,
-                KECAMATAN=kecamatan,
-                KOTA=kota,
-                TGL_MASUK=_safe_date(tgl_masuk),
-                TMT_PANGKAT=tmt_pangkat,
-                TMT_CPNS=tmt_cpns,
-                TMT_PNS=tmt_pns,
-                TMT_CLASS=tmt_class,
-                TMT_JABATAN=tmt_jabatan,
-                GOL_RECRUIT=gol_recruit,
-                STATUS_PEG=status_peg,
-                IS_KELUAR=is_keluar,
-                TGL_KELUAR=tgl_keluar,
-                ALASAN_KELUAR=alasan_keluar,
-                UPDATE_IN_BY='admin',
-                UPDATE_DATE=datetime.now()
-            )
-            db.session.add(new_pegawai)
-            db.session.commit()
-            
-            return jsonify({'success': True, 'message': 'Data pegawai berhasil disimpan'})
-        
+        if not pegawai:
+            pegawai = Pegawai(nip=nip)
+            db.session.add(pegawai)
+
+        default_unit = UnitKerja.query.order_by(UnitKerja.id.asc()).first()
+        unit_id = _safe_int(data.get('unit_kerja_id'), default_unit.id if default_unit else 1)
+
+        pegawai.nama = nama
+        pegawai.unit_kerja_id = unit_id
+        pegawai.jabatan_id = _safe_int(data.get('jabatan_id'))
+        pegawai.golongan_id = _safe_int(data.get('gol_id'))
+        pegawai.eselon = (data.get('eselon') or '').strip() or None
+        pegawai.class_level = _safe_int(data.get('class_id'))
+        pegawai.alamat = (data.get('alamat') or '').strip() or None
+        pegawai.jenis_kelamin = _resolve_jenis_kelamin(data.get('jenis_kel'))
+        pegawai.tgl_lahir = _safe_date(data.get('tgl_lahir'))
+        pegawai.kelurahan = (data.get('kelurahan') or '').strip() or None
+        pegawai.kecamatan = (data.get('kecamatan') or '').strip() or None
+        pegawai.kota = (data.get('kota') or '').strip() or None
+        pegawai.no_telp = (data.get('no_telp') or '').strip() or None
+        pegawai.email = (data.get('email') or data.get('mail') or '').strip() or None
+        pegawai.tgl_masuk = tgl_masuk
+        pegawai.tmt_pangkat = _safe_date(data.get('tmt_pangkat'))
+        pegawai.tmt_cpns = _safe_date(data.get('tmt_cpns'))
+        pegawai.tmt_pns = _safe_date(data.get('tmt_pns'))
+        pegawai.tmt_class = _safe_date(data.get('tmt_class'))
+        pegawai.tmt_jabatan = _safe_date(data.get('tmt_jabatan'))
+        pegawai.gol_recruit = (data.get('gol_recruit') or '').strip() or None
+        pegawai.status_kepegawaian = _resolve_status_kepegawaian(data.get('status_peg'))
+        is_keluar = str(data.get('is_keluar', 'N')).upper() == 'Y'
+        pegawai.is_keluar = is_keluar
+        pegawai.status_aktif_pegawai = not is_keluar
+        pegawai.tgl_keluar = _safe_date(data.get('tgl_keluar')) if is_keluar else None
+        pegawai.alasan_keluar = (data.get('alasan_keluar') or '').strip() if is_keluar else None
+        pegawai.updated_by = _actor()
+
+        db.session.commit()
+        msg = 'Data pegawai berhasil diupdate' if is_update else 'Data pegawai berhasil disimpan'
+        return jsonify({'success': True, 'message': msg})
     except Exception as e:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
 def api_pegawai_delete():
-    """API: Delete pegawai"""
+    """API: Delete pegawai."""
     try:
-        data = request.get_json()
-        nip = data.get('nip', '').strip() if data.get('nip') else ''
-        
+        data = request.get_json() or {}
+        nip = (data.get('nip') or '').strip()
         if not nip:
             return jsonify({'error': 'NIP tidak boleh kosong'})
-        
-        Pegawai.query.filter(Pegawai.NIP == nip).delete()
+
+        pegawai = Pegawai.query.filter_by(nip=nip).first()
+        if not pegawai:
+            return jsonify({'error': 'Pegawai tidak ditemukan'})
+
+        db.session.delete(pegawai)
         db.session.commit()
-        
         return jsonify({'success': True, 'message': 'Data pegawai berhasil dihapus'})
-        
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)})
 
 
+# ==============================================================================
+# HELPER SHARED UNTUK DINAS LUAR (UMUM, OPERASI, PELATIHAN)
+# ==============================================================================
+
+def _upsert_sprin(no_surat, tipe_sprin, tgl_awal, tgl_akhir, perihal, penempatan,
+                  status_um_bool=False, klasifikasi_kode=None, lampiran_path=None,
+                  sprin_id_existing=None):
+    sprin = None
+    if sprin_id_existing and str(sprin_id_existing).isdigit():
+        sprin = db.session.get(Sprin, int(sprin_id_existing))
+    if not sprin and no_surat:
+        sprin = Sprin.query.filter_by(no_sprin=no_surat).first()
+
+    if not sprin:
+        sprin = Sprin(
+            no_sprin=no_surat,
+            tipe_sprin=tipe_sprin,
+            tgl_sprin=tgl_awal or datetime.today().date(),
+            tgl_awal=tgl_awal or datetime.today().date(),
+            tgl_akhir=tgl_akhir or tgl_awal or datetime.today().date(),
+            perihal=perihal or '-',
+            created_by=_actor(),
+        )
+        db.session.add(sprin)
+    else:
+        sprin.no_sprin = no_surat
+        sprin.tipe_sprin = tipe_sprin
+        if tgl_awal:
+            sprin.tgl_sprin = tgl_awal
+            sprin.tgl_awal = tgl_awal
+        if tgl_akhir:
+            sprin.tgl_akhir = tgl_akhir
+        sprin.perihal = perihal or sprin.perihal or '-'
+
+    sprin.penempatan = penempatan or ''
+    sprin.status_uang_makan = status_um_bool
+    if klasifikasi_kode is not None:
+        sprin.klasifikasi_kode = klasifikasi_kode
+    if lampiran_path and lampiran_path != '-':
+        sprin.lampiran_path = lampiran_path
+    db.session.flush()
+    return sprin
+
+
+def _upsert_dinas_peserta(sprin: Sprin, sub_jenis: str, peserta_list: list, lampiran_path=None):
+    saved_count = 0
+    for item in peserta_list:
+        nip = (item.get('nip') or '').strip()
+        tgl_awal = _safe_date(item.get('tgl_awal')) or sprin.tgl_awal
+        tgl_akhir = _safe_date(item.get('tgl_akhir')) or sprin.tgl_akhir
+        if not nip or not tgl_awal or not tgl_akhir:
+            continue
+
+        peg = Pegawai.query.filter_by(nip=nip).first()
+        if not peg:
+            continue
+
+        status_um_raw = str(item.get('status_um', '0'))
+        status_um_bool = status_um_raw in ('1', 'true', 'True', 'Y')
+
+        existing = KetidakhadiranDinas.query.filter_by(
+            sprin_id=sprin.id,
+            pegawai_id=peg.id,
+            kategori='DinasLuar',
+        ).first()
+
+        if existing:
+            existing.tgl_awal = tgl_awal
+            existing.tgl_akhir = tgl_akhir
+            existing.keterangan = sprin.perihal
+            existing.penempatan = sprin.penempatan
+            existing.no_surat = sprin.no_sprin
+            existing.sub_jenis = sub_jenis
+            existing.status_uang_makan = status_um_bool
+            if lampiran_path and lampiran_path != '-':
+                existing.lampiran_path = lampiran_path
+            existing.updated_by = _actor()
+        else:
+            kd = KetidakhadiranDinas(
+                pegawai_id=peg.id,
+                sprin_id=sprin.id,
+                kategori='DinasLuar',
+                sub_jenis=sub_jenis,
+                tgl_awal=tgl_awal,
+                tgl_akhir=tgl_akhir,
+                penempatan=sprin.penempatan,
+                keterangan=sprin.perihal,
+                no_surat=sprin.no_sprin,
+                lampiran_path=lampiran_path if lampiran_path and lampiran_path != '-' else None,
+                pendukung_valid=True,
+                status_uang_makan=status_um_bool,
+                status_approval='approved',
+                updated_by=_actor(),
+            )
+            db.session.add(kd)
+        saved_count += 1
+    return saved_count
+
+
+# ==============================================================================
+# DINAS LUAR OPERASI
+# ==============================================================================
+
 def kepegawaian_dinas_luar_operasi():
-    """
-    Render halaman Kepegawaian Dinas Luar Operasi.
-    """
+    """Render halaman Kepegawaian Dinas Luar Operasi."""
     return render_template('pages/dashboard_1/Kepegawaian Dinas Luar Operasi.html')
 
+
 def api_dinas_luar_operasi_save():
-    """
-    API: Simpan Dinas Luar Operasi
-    Logic: Header dulu, baru peserta (seperti Dinas Luar Umum)
-    """
+    """API: Simpan Header + Peserta Dinas Luar Operasi."""
     try:
-        data = request.get_json()
-        print("📥 Data Dinas Luar Operasi:", data)
-        
-        no_surat = data.get('no_surat', '').strip()
-        tgl_awal_surat = data.get('tgl_awal_surat', '')
-        tgl_akhir_surat = data.get('tgl_akhir_surat', '')
+        data = request.get_json() or {}
+        no_surat = (data.get('no_surat') or '').strip()
+        tgl_awal_surat = _safe_date(data.get('tgl_awal_surat'))
+        tgl_akhir_surat = _safe_date(data.get('tgl_akhir_surat'))
         keterangan = data.get('keterangan', '')
         penempatan = data.get('penempatan', '')
-        jenis_operasi = data.get('jenis_operasi', True)
-        status_um = data.get('status_um', '1')
+        jenis_operasi = bool(data.get('jenis_operasi', True))
+        status_um = str(data.get('status_um', '1'))
         peserta_list = data.get('peserta', [])
         nama_file = data.get('nama_file', '-')
-        is_update = data.get('is_update', False)
+        is_update = bool(data.get('is_update', False))
         guid_sprin_existing = data.get('guid_sprin', '')
-        save_header_only = data.get('save_header_only', False)
-        
+        save_header_only = bool(data.get('save_header_only', False))
+
         if not no_surat:
             return jsonify({'success': False, 'error': 'No. Surat tidak boleh kosong'})
         if not tgl_awal_surat or not tgl_akhir_surat:
             return jsonify({'success': False, 'error': 'Tanggal Surat tidak boleh kosong'})
-        
-        # STEP 1: Simpan/Cari SPRIN_HEADER dulu
-        if guid_sprin_existing:
-            existing_sprin = SprinHeader.query.get(guid_sprin_existing)
-            if existing_sprin:
-                guid_sprin = guid_sprin_existing
-                # Update header
-                existing_sprin.NO_SPRIN = no_surat
-                existing_sprin.TGL_AWAL_SPRIN = datetime.strptime(tgl_awal_surat, '%Y-%m-%d')
-                existing_sprin.TGL_SPRIN = datetime.strptime(tgl_awal_surat, '%Y-%m-%d')
-                existing_sprin.TGL_AKHIR_SPRIN = tgl_akhir_surat
-                existing_sprin.PERIHAL_SPRIN = keterangan
-                existing_sprin.PENEMPATAN = penempatan
-                existing_sprin.UPDATE_BY = 'admin'
-                existing_sprin.UPDATE_DATE = datetime.now()
-            else:
-                guid_sprin = f"DLO_{datetime.now().strftime('%Y-%m')}_{str(uuid.uuid4())}"
-        else:
-            # Cek existing by no_surat dengan TYPE_SPRIN_ID='OPR'
-            existing_sprin = SprinHeader.query.filter(
-                SprinHeader.NO_SPRIN == no_surat,
-                SprinHeader.TYPE_SPRIN_ID == 'OPR'
-            ).first()
-            
-            if existing_sprin:
-                guid_sprin = existing_sprin.GUID_SPRIN
-                # Update header
-                existing_sprin.TGL_AWAL_SPRIN = datetime.strptime(tgl_awal_surat, '%Y-%m-%d')
-                existing_sprin.TGL_SPRIN = datetime.strptime(tgl_awal_surat, '%Y-%m-%d')
-                existing_sprin.TGL_AKHIR_SPRIN = tgl_akhir_surat
-                existing_sprin.PERIHAL_SPRIN = keterangan
-                existing_sprin.PENEMPATAN = penempatan
-                existing_sprin.UPDATE_BY = 'admin'
-                existing_sprin.UPDATE_DATE = datetime.now()
-            else:
-                guid_sprin = f"DLO_{datetime.now().strftime('%Y-%m')}_{str(uuid.uuid4())}"
-                new_sprin = SprinHeader(
-                    GUID_SPRIN=guid_sprin,
-                    TYPE_SPRIN_ID='OPR',
-                    NO_SPRIN=no_surat,
-                    TGL_SPRIN=datetime.strptime(tgl_awal_surat, '%Y-%m-%d'),
-                    TGL_AWAL_SPRIN=datetime.strptime(tgl_awal_surat, '%Y-%m-%d'),
-                    TGL_AKHIR_SPRIN=tgl_akhir_surat,
-                    PERIHAL_SPRIN=keterangan,
-                    PENEMPATAN=penempatan,
-                    STATUS_UM=int(status_um),
-                    UPDATE_BY='admin',
-                    UPDATE_DATE=datetime.now()
-                )
-                db.session.add(new_sprin)
-        
-        db.session.flush()
-        
-        # Jika hanya simpan header, commit dan return
+
+        sprin = _upsert_sprin(
+            no_surat=no_surat,
+            tipe_sprin='OPR',
+            tgl_awal=tgl_awal_surat,
+            tgl_akhir=tgl_akhir_surat,
+            perihal=keterangan,
+            penempatan=penempatan,
+            status_um_bool=(status_um != '0'),
+            klasifikasi_kode='1' if jenis_operasi else '0',
+            lampiran_path=nama_file,
+            sprin_id_existing=guid_sprin_existing,
+        )
+
         if save_header_only:
             db.session.commit()
             return jsonify({
-                'success': True, 
-                'message': 'Header berhasil disimpan', 
-                'guid_sprin': guid_sprin
+                'success': True,
+                'message': 'Header berhasil disimpan',
+                'guid_sprin': str(sprin.id),
             })
-        
-        # STEP 2: Simpan peserta ke DINAS_LUAR
+
         if not peserta_list:
             return jsonify({'success': False, 'error': 'Peserta tidak boleh kosong'})
-        
-        # Delete existing peserta jika update (sebelum insert baru)
-        if is_update and guid_sprin_existing:
-            old_peserta = DinasLuar.query.filter(
-                DinasLuar.GUID_SPRIN == guid_sprin_existing,
-                DinasLuar.JENIS == 'OP'
-            ).all()
-            for old in old_peserta:
-                db.session.delete(old)
+
+        if is_update:
+            KetidakhadiranDinas.query.filter_by(
+                sprin_id=sprin.id, kategori='DinasLuar', sub_jenis='OP'
+            ).delete()
             db.session.flush()
-        
-        saved_count = 0
-        tipe = '1' if jenis_operasi else '0'
-        
-        # ✅ LOOP PESERTA - HANYA PAKAI NIP
-        for peserta in peserta_list:
-            nip = peserta.get('nip', '')  # ✅ NIP saja
-            tgl_awal = peserta.get('tgl_awal', '')
-            tgl_akhir = peserta.get('tgl_akhir', '')
-            status_um_peserta = peserta.get('status_um', status_um)
-            
-            if not nip or not tgl_awal or not tgl_akhir:
-                continue
-            
-            # Generate TransaksiID (format: DLO_NIP_TglAwal_TglAkhir)
-            transaksi_id = f"DLO_{nip}_{tgl_awal}_{tgl_akhir}"
-            
-            # Cek existing
-            existing_dl = DinasLuar.query.filter(
-                DinasLuar.DINAS_TRANSAKSI_ID == transaksi_id
-            ).first()
-            
-            tgl_awal_date = datetime.strptime(tgl_awal, '%Y-%m-%d')
-            tgl_akhir_date = datetime.strptime(tgl_akhir, '%Y-%m-%d')
-            
-            if existing_dl:
-                # Update
-                existing_dl.TGL_AWAL_DINAS_LUAR = tgl_awal_date
-                existing_dl.TGL_AKHIR_DINAS_LUAR = tgl_akhir_date
-                existing_dl.KETERANGAN_DINAS_LUAR = keterangan
-                existing_dl.PENEMPATAN_DINAS_LUAR = penempatan
-                existing_dl.STATUS_UM = int(status_um_peserta)
-                existing_dl.NAMA_FILE = nama_file
-                existing_dl.TIPE = tipe
-                existing_dl.TGL_AWAL_SURAT = datetime.strptime(tgl_awal_surat, '%Y-%m-%d')
-                existing_dl.TGL_AKHIR_SURAT = datetime.strptime(tgl_akhir_surat, '%Y-%m-%d') if tgl_akhir_surat else None
-                existing_dl.UPDATE_BY = 'admin'
-                existing_dl.UPDATE_DATE = datetime.now()
-            else:
-                # ✅ Insert baru - NIP adalah NIP asli
-                new_dl = DinasLuar(
-                    DINAS_TRANSAKSI_ID=transaksi_id,
-                    GUID_SPRIN=guid_sprin,
-                    NIP=nip,  # ✅ NIP asli pegawai
-                    TGL_AWAL_DINAS_LUAR=tgl_awal_date,
-                    TGL_AKHIR_DINAS_LUAR=tgl_akhir_date,
-                    KETERANGAN_DINAS_LUAR=keterangan,
-                    PENEMPATAN_DINAS_LUAR=penempatan,
-                    TRANSAKSI='DinasLuar',
-                    PENDUKUNG='Y',
-                    NO_SURAT=no_surat,
-                    JENIS='OP',
-                    NAMA_FILE=nama_file,
-                    TGL_AWAL_SURAT=datetime.strptime(tgl_awal_surat, '%Y-%m-%d'),
-                    TGL_AKHIR_SURAT=datetime.strptime(tgl_akhir_surat, '%Y-%m-%d') if tgl_akhir_surat else None,
-                    TIPE=tipe,
-                    STATUS_UM=int(status_um_peserta),
-                    UPDATE_BY='admin',
-                    UPDATE_DATE=datetime.now()
-                )
-                db.session.add(new_dl)
-            
-            saved_count += 1
-        
+
+        saved_count = _upsert_dinas_peserta(sprin, 'OP', peserta_list, lampiran_path=nama_file)
         db.session.commit()
-        
         return jsonify({
             'success': True,
             'message': f'{saved_count} peserta berhasil disimpan',
-            'guid_sprin': guid_sprin
+            'guid_sprin': str(sprin.id),
         })
-        
     except Exception as e:
         db.session.rollback()
-        import traceback
-        print("❌ ERROR in api_dinas_luar_operasi_save:")
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)})
+
 
 def api_dinas_luar_operasi_save_peserta():
-    """
-    API: Simpan Peserta Dinas Luar Operasi (setelah header ada)
-    Khusus Operasi: JENIS='OP', TIPE='1' atau '0'
-    """
+    """API: Simpan Peserta Dinas Luar Operasi (setelah header ada)."""
     try:
-        data = request.get_json()
-        print("📥 Data Peserta Operasi:", data)
-        
+        data = request.get_json() or {}
         guid_sprin = data.get('guid_sprin', '')
         peserta_list = data.get('peserta', [])
-        jenis_operasi = data.get('jenis_operasi', True)
         nama_file = data.get('nama_file', '-')
-        
-        if not guid_sprin:
-            return jsonify({'success': False, 'error': 'GUID SPRIN tidak boleh kosong'})
+
+        if not guid_sprin or not str(guid_sprin).isdigit():
+            return jsonify({'success': False, 'error': 'GUID SPRIN tidak valid'})
         if not peserta_list:
             return jsonify({'success': False, 'error': 'Peserta tidak boleh kosong'})
-        
-        # Ambil data header
-        header = SprinHeader.query.get(guid_sprin)
-        if not header:
+
+        sprin = db.session.get(Sprin, int(guid_sprin))
+        if not sprin:
             return jsonify({'success': False, 'error': 'Header tidak ditemukan'})
-        
-        tipe = '1' if jenis_operasi else '0'
-        
-        saved_count = 0
-        for peserta in peserta_list:
-            nip = peserta.get('nip', '')  # NIP pegawai
-            tgl_awal = peserta.get('tgl_awal', '')
-            tgl_akhir = peserta.get('tgl_akhir', '')
-            status_um = peserta.get('status_um', '0')
-            
-            if not nip or not tgl_awal or not tgl_akhir:
-                continue
-            
-            # Generate TransaksiID (format: DLO_NIP_TglAwal_TglAkhir)
-            transaksi_id = f"DLO_{nip}_{tgl_awal}_{tgl_akhir}"
-            
-            existing = DinasLuar.query.filter(
-                DinasLuar.DINAS_TRANSAKSI_ID == transaksi_id
-            ).first()
-            
-            tgl_awal_date = datetime.strptime(tgl_awal, '%Y-%m-%d')
-            tgl_akhir_date = datetime.strptime(tgl_akhir, '%Y-%m-%d')
-            
-            if existing:
-                existing.TGL_AWAL_DINAS_LUAR = tgl_awal_date
-                existing.TGL_AKHIR_DINAS_LUAR = tgl_akhir_date
-                existing.KETERANGAN_DINAS_LUAR = header.PERIHAL_SPRIN or ''
-                existing.PENEMPATAN_DINAS_LUAR = header.PENEMPATAN or ''
-                existing.STATUS_UM = int(status_um)
-                existing.NAMA_FILE = nama_file
-                existing.TIPE = tipe
-                existing.TGL_AWAL_SURAT = header.TGL_AWAL_SPRIN
-                existing.TGL_AKHIR_SURAT = header.TGL_SPRIN
-                existing.UPDATE_BY = 'admin'
-                existing.UPDATE_DATE = datetime.now()
-            else:
-                new_dl = DinasLuar(
-                    DINAS_TRANSAKSI_ID=transaksi_id,
-                    GUID_SPRIN=guid_sprin,
-                    NIP=nip,  # NIP asli pegawai
-                    TGL_AWAL_DINAS_LUAR=tgl_awal_date,
-                    TGL_AKHIR_DINAS_LUAR=tgl_akhir_date,
-                    KETERANGAN_DINAS_LUAR=header.PERIHAL_SPRIN or '',
-                    PENEMPATAN_DINAS_LUAR=header.PENEMPATAN or '',
-                    TRANSAKSI='DinasLuar',
-                    PENDUKUNG='Y',
-                    NO_SURAT=header.NO_SPRIN or '',
-                    JENIS='OP',  # ✅ Operasi
-                    NAMA_FILE=nama_file,
-                    TGL_AWAL_SURAT=header.TGL_AWAL_SPRIN,
-                    TGL_AKHIR_SURAT=header.TGL_SPRIN,
-                    TIPE=tipe,  # ✅ 1=Operasi, 0=Non Operasi
-                    STATUS_UM=int(status_um),
-                    UPDATE_BY='admin',
-                    UPDATE_DATE=datetime.now()
-                )
-                db.session.add(new_dl)
-            
-            saved_count += 1
-        
-        db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': f'{saved_count} peserta berhasil disimpan'
-        })
-        
-    except Exception as e:
-        db.session.rollback()
-        import traceback
-        print("❌ ERROR in api_dinas_luar_operasi_save_peserta:")
-        traceback.print_exc()
-        return jsonify({'success': False, 'error': str(e)})
 
-def api_dinas_luar_operasi_get():
-    """
-    API: Get data Dinas Luar Operasi by No Surat
-    Join DinasLuar.NIP ke Pegawai.NIP (pakai NIP, bukan FingerID)
-    """
-    try:
-        no_surat = request.args.get('no_surat', '')
-        if not no_surat:
-            return jsonify({'success': False, 'error': 'No Surat tidak boleh kosong'})
-        
-        # ✅ Join by NIP
-        dinas_list = db.session.query(
-            DinasLuar, Pegawai
-        ).outerjoin(
-            Pegawai, DinasLuar.NIP == Pegawai.NIP
-        ).filter(
-            DinasLuar.NO_SURAT == no_surat,
-            DinasLuar.TRANSAKSI == 'DinasLuar',
-            DinasLuar.JENIS == 'OP'
-        ).order_by(Pegawai.NAMA).all()
-        
-        if not dinas_list:
-            return jsonify({'success': False, 'error': 'Data tidak ditemukan'})
-        
-        first = dinas_list[0][0]
-        header = {
-            'guid_sprin': first.GUID_SPRIN,
-            'no_surat': first.NO_SURAT,
-            'tgl_awal_surat': first.TGL_AWAL_SURAT.strftime('%Y-%m-%d') if first.TGL_AWAL_SURAT else '',
-            'tgl_akhir_surat': first.TGL_AKHIR_SURAT.strftime('%Y-%m-%d') if first.TGL_AKHIR_SURAT else '',
-            'keterangan': first.KETERANGAN_DINAS_LUAR or '',
-            'penempatan': first.PENEMPATAN_DINAS_LUAR or '',
-            'status_um': str(first.STATUS_UM) if first.STATUS_UM is not None else '1',
-            'tipe': first.TIPE or '1',
-            'nama_file': first.NAMA_FILE or '-'
-        }
-        
-        peserta = []
-        for dl, peg in dinas_list:
-            status_um_name = 'Terpotong' if str(dl.STATUS_UM) == '1' else (
-                'Tdk Terpotong Penempatan' if str(dl.STATUS_UM) == '2' else 'Tdk Terpotong'
-            )
-            peserta.append({
-                'transaksi_id': dl.DINAS_TRANSAKSI_ID,
-                'nip': dl.NIP,  # NIP asli
-                'nama': peg.NAMA if peg else '-',
-                'tgl_awal': dl.TGL_AWAL_DINAS_LUAR.strftime('%Y-%m-%d') if dl.TGL_AWAL_DINAS_LUAR else '',
-                'tgl_akhir': dl.TGL_AKHIR_DINAS_LUAR.strftime('%Y-%m-%d') if dl.TGL_AKHIR_DINAS_LUAR else '',
-                'status_um': str(dl.STATUS_UM) if dl.STATUS_UM is not None else '1',
-                'status_um_name': status_um_name
-            })
-        
-        return jsonify({
-            'success': True,
-            'data': {
-                'header': header,
-                'peserta': peserta
-            }
-        })
-        
-    except Exception as e:
-        import traceback
-        print("❌ ERROR in api_dinas_luar_operasi_get:")
-        traceback.print_exc()
-        return jsonify({'success': False, 'error': str(e)})
-
-
-def api_dinas_luar_operasi_delete():
-    """
-    API: Delete Dinas Luar Operasi
-    """
-    try:
-        data = request.get_json()
-        guid_sprin = data.get('guid_sprin', '')
-        transaksi_id = data.get('transaksi_id', '')
-        
-        if not guid_sprin and not transaksi_id:
-            return jsonify({'success': False, 'error': 'Parameter tidak lengkap'})
-        
-        # Cari closing date
-        closing_date = None
-        closing_info = MediaInformasi.query.filter(
-            MediaInformasi.TRX == 'closingabsensi'
-        ).order_by(MediaInformasi.PUBLISH_DATE_START.desc()).first()
-        
-        if closing_info:
-            closing_date = closing_info.PUBLISH_DATE_START
-        
-        deleted_count = 0
-        
-        if transaksi_id:
-            # Delete single peserta
-            dinas = DinasLuar.query.filter(
-                DinasLuar.DINAS_TRANSAKSI_ID == transaksi_id
-            ).first()
-            
-            if dinas:
-                tgl_awal = dinas.TGL_AWAL_DINAS_LUAR
-                tgl_akhir = dinas.TGL_AKHIR_DINAS_LUAR
-                
-                if closing_date and tgl_akhir and tgl_akhir > closing_date:
-                    # Delete absensi
-                    Absensi.query.filter(
-                        Absensi.TRANSAKSI_ID_FROM == transaksi_id,
-                        Absensi.TGL_KERJA >= tgl_awal,
-                        Absensi.TGL_KERJA <= tgl_akhir
-                    ).delete()
-                
-                db.session.delete(dinas)
-                deleted_count = 1
-        else:
-            # Delete semua dengan GUID_SPRIN
-            dinas_list = DinasLuar.query.filter(
-                DinasLuar.GUID_SPRIN == guid_sprin,
-                DinasLuar.JENIS == 'OP'
-            ).all()
-            
-            for dinas in dinas_list:
-                tgl_awal = dinas.TGL_AWAL_DINAS_LUAR
-                tgl_akhir = dinas.TGL_AKHIR_DINAS_LUAR
-                
-                if closing_date and tgl_akhir and tgl_akhir > closing_date:
-                    Absensi.query.filter(
-                        Absensi.TRANSAKSI_ID_FROM == dinas.DINAS_TRANSAKSI_ID,
-                        Absensi.TGL_KERJA >= tgl_awal,
-                        Absensi.TGL_KERJA <= tgl_akhir
-                    ).delete()
-                
-                db.session.delete(dinas)
-                deleted_count += 1
-        
-        db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': f'{deleted_count} data berhasil dihapus'
-        })
-        
-    except Exception as e:
-        db.session.rollback()
-        import traceback
-        print("❌ ERROR in api_dinas_luar_operasi_delete:")
-        traceback.print_exc()
-        return jsonify({'success': False, 'error': str(e)})
-
-
-def kepegawaian_dinas_luar_pelatihan():
-    """
-    Render halaman Kepegawaian Dinas Luar Pelatihan.
-    """
-    return render_template('pages/dashboard_1/Kepegawaian Dinas Luar Pelatihan.html')
-
-def api_dinas_luar_pelatihan_save_peserta():
-    """
-    API: Simpan Peserta Dinas Luar Pelatihan (Potensi)
-    SAMA PERSIS seperti Umum, hanya JENIS='PL', TYPE_SPRIN_ID='POT'
-    """
-    try:
-        data = request.get_json()
-        print("📥 Data Peserta Pelatihan:", data)
-        
-        guid_sprin = data.get('guid_sprin', '')
-        peserta_list = data.get('peserta', [])
-        nama_file = data.get('nama_file', '-')
-        
-        if not guid_sprin: 
-            return jsonify({'success': False, 'error': 'GUID SPRIN tidak boleh kosong'})
-        if not peserta_list: 
-            return jsonify({'success': False, 'error': 'Peserta tidak boleh kosong'})
-        
-        header = SprinHeader.query.get(guid_sprin)
-        if not header: 
-            return jsonify({'success': False, 'error': 'Header tidak ditemukan'})
-        
-        saved_count = 0
-        for peserta in peserta_list:
-            nip = peserta.get('nip', '')
-            tgl_awal = peserta.get('tgl_awal', '')
-            tgl_akhir = peserta.get('tgl_akhir', '')
-            status_um = peserta.get('status_um', '0')
-            
-            if not nip or not tgl_awal or not tgl_akhir:
-                continue
-            
-            transaksi_id = f"DLP_{nip}_{tgl_awal}_{tgl_akhir}"
-            
-            existing = DinasLuar.query.filter(
-                DinasLuar.DINAS_TRANSAKSI_ID == transaksi_id
-            ).first()
-            
-            tgl_awal_date = datetime.strptime(tgl_awal, '%Y-%m-%d')
-            tgl_akhir_date = datetime.strptime(tgl_akhir, '%Y-%m-%d')
-            
-            if existing:
-                existing.TGL_AWAL_DINAS_LUAR = tgl_awal_date
-                existing.TGL_AKHIR_DINAS_LUAR = tgl_akhir_date
-                existing.KETERANGAN_DINAS_LUAR = header.PERIHAL_SPRIN or ''
-                existing.PENEMPATAN_DINAS_LUAR = header.PENEMPATAN or ''
-                existing.STATUS_UM = int(status_um)
-                existing.NAMA_FILE = nama_file
-                existing.UPDATE_BY = 'admin'
-                existing.UPDATE_DATE = datetime.now()
-            else:
-                new_dl = DinasLuar(
-                    DINAS_TRANSAKSI_ID=transaksi_id,
-                    GUID_SPRIN=guid_sprin,
-                    NIP=nip,
-                    TGL_AWAL_DINAS_LUAR=tgl_awal_date,
-                    TGL_AKHIR_DINAS_LUAR=tgl_akhir_date,
-                    KETERANGAN_DINAS_LUAR=header.PERIHAL_SPRIN or '',
-                    PENEMPATAN_DINAS_LUAR=header.PENEMPATAN or '',
-                    TRANSAKSI='DinasLuar',
-                    PENDUKUNG='Y',
-                    NO_SURAT=header.NO_SPRIN or '',
-                    JENIS='PL',  # ✅ Pelatihan/Potensi
-                    NAMA_FILE=nama_file,
-                    TGL_AWAL_SURAT=header.TGL_AWAL_SPRIN,
-                    TGL_AKHIR_SURAT=header.TGL_SPRIN,
-                    TIPE='0',
-                    STATUS_UM=int(status_um),
-                    UPDATE_BY='admin',
-                    UPDATE_DATE=datetime.now()
-                )
-                db.session.add(new_dl)
-            saved_count += 1
-        
+        saved_count = _upsert_dinas_peserta(sprin, 'OP', peserta_list, lampiran_path=nama_file)
         db.session.commit()
         return jsonify({'success': True, 'message': f'{saved_count} peserta berhasil disimpan'})
     except Exception as e:
         db.session.rollback()
-        import traceback
-        print("❌ ERROR in api_dinas_luar_pelatihan_save_peserta:")
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)})
 
 
-def api_dinas_luar_pelatihan_get():
-    """API: Get data Dinas Luar Pelatihan by No Surat"""
+def api_dinas_luar_operasi_get():
+    """API: Get data Dinas Luar Operasi by No Surat."""
     try:
-        no_surat = request.args.get('no_surat', '')
+        no_surat = request.args.get('no_surat', '').strip()
         if not no_surat:
             return jsonify({'success': False, 'error': 'No Surat tidak boleh kosong'})
-        
-        dinas_list = db.session.query(
-            DinasLuar, Pegawai
-        ).outerjoin(
-            Pegawai, DinasLuar.NIP == Pegawai.NIP
-        ).filter(
-            DinasLuar.NO_SURAT == no_surat,
-            DinasLuar.TRANSAKSI == 'DinasLuar',
-            DinasLuar.JENIS == 'PL'
-        ).order_by(Pegawai.NAMA).all()
-        
-        if not dinas_list:
-            return jsonify({'success': False, 'error': 'Data tidak ditemukan'})
-        
-        first = dinas_list[0][0]
-        header = {
-            'guid_sprin': first.GUID_SPRIN,
-            'no_surat': first.NO_SURAT,
-            'tgl_awal_surat': first.TGL_AWAL_SURAT.strftime('%Y-%m-%d') if first.TGL_AWAL_SURAT else '',
-            'tgl_akhir_surat': first.TGL_AKHIR_SURAT.strftime('%Y-%m-%d') if first.TGL_AKHIR_SURAT else '',
-            'keterangan': first.KETERANGAN_DINAS_LUAR or '',
-            'penempatan': first.PENEMPATAN_DINAS_LUAR or '',
-            'status_um': str(first.STATUS_UM) if first.STATUS_UM is not None else '0',
-            'nama_file': first.NAMA_FILE or '-'
-        }
-        
-        peserta = []
-        for dl, peg in dinas_list:
-            status_um_name = 'Terpotong' if str(dl.STATUS_UM) == '1' else (
-                'Tdk Terpotong Penempatan' if str(dl.STATUS_UM) == '2' else 'Tdk Terpotong'
+
+        rows = (
+            db.session.query(KetidakhadiranDinas, Pegawai, Sprin)
+            .join(Pegawai, KetidakhadiranDinas.pegawai_id == Pegawai.id)
+            .outerjoin(Sprin, KetidakhadiranDinas.sprin_id == Sprin.id)
+            .filter(
+                KetidakhadiranDinas.no_surat == no_surat,
+                KetidakhadiranDinas.kategori == 'DinasLuar',
+                KetidakhadiranDinas.sub_jenis == 'OP',
             )
+            .order_by(Pegawai.nama.asc())
+            .all()
+        )
+        if not rows:
+            return jsonify({'success': False, 'error': 'Data tidak ditemukan'})
+
+        first_kd, _, first_sprin = rows[0]
+        header = {
+            'guid_sprin': str(first_kd.sprin_id or ''),
+            'no_surat': first_kd.no_surat,
+            'tgl_awal_surat': first_sprin.tgl_awal.strftime('%Y-%m-%d') if first_sprin and first_sprin.tgl_awal else (first_kd.tgl_awal.strftime('%Y-%m-%d') if first_kd.tgl_awal else ''),
+            'tgl_akhir_surat': first_sprin.tgl_akhir.strftime('%Y-%m-%d') if first_sprin and first_sprin.tgl_akhir else (first_kd.tgl_akhir.strftime('%Y-%m-%d') if first_kd.tgl_akhir else ''),
+            'keterangan': first_kd.keterangan or '',
+            'penempatan': first_kd.penempatan or '',
+            'status_um': '1' if first_kd.status_uang_makan else '0',
+            'tipe': first_sprin.klasifikasi_kode if first_sprin and first_sprin.klasifikasi_kode else '1',
+            'nama_file': first_kd.lampiran_path or '-',
+        }
+
+        peserta = []
+        for kd, peg, _ in rows:
+            st = '1' if kd.status_uang_makan else '0'
             peserta.append({
-                'transaksi_id': dl.DINAS_TRANSAKSI_ID,
-                'nip': dl.NIP,
-                'nama': peg.NAMA if peg else '-',
-                'tgl_awal': dl.TGL_AWAL_DINAS_LUAR.strftime('%Y-%m-%d') if dl.TGL_AWAL_DINAS_LUAR else '',
-                'tgl_akhir': dl.TGL_AKHIR_DINAS_LUAR.strftime('%Y-%m-%d') if dl.TGL_AKHIR_DINAS_LUAR else '',
-                'status_um': str(dl.STATUS_UM) if dl.STATUS_UM is not None else '0',
-                'status_um_name': status_um_name
+                'transaksi_id': str(kd.id),
+                'nip': peg.nip,
+                'nama': peg.nama,
+                'tgl_awal': kd.tgl_awal.strftime('%Y-%m-%d') if kd.tgl_awal else '',
+                'tgl_akhir': kd.tgl_akhir.strftime('%Y-%m-%d') if kd.tgl_akhir else '',
+                'status_um': st,
+                'status_um_name': 'Terpotong' if st == '1' else 'Tdk Terpotong',
             })
-        
+
         return jsonify({'success': True, 'data': {'header': header, 'peserta': peserta}})
     except Exception as e:
-        import traceback
-        print("❌ ERROR in api_dinas_luar_pelatihan_get:")
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)})
 
 
-def api_dinas_luar_pelatihan_delete():
-    """API: Delete Dinas Luar Pelatihan"""
+def api_dinas_luar_operasi_delete():
+    """API: Delete Dinas Luar Operasi."""
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
         guid_sprin = data.get('guid_sprin', '')
-        if not guid_sprin:
-            return jsonify({'success': False, 'error': 'GUID SPRIN tidak boleh kosong'})
-        
-        deleted = DinasLuar.query.filter(
-            DinasLuar.GUID_SPRIN == guid_sprin,
-            DinasLuar.JENIS == 'PL'
-        ).delete()
+        transaksi_id = data.get('transaksi_id', '')
+
+        if not guid_sprin and not transaksi_id:
+            return jsonify({'success': False, 'error': 'Parameter tidak lengkap'})
+
+        closing_date = _get_closing_date()
+        if transaksi_id and str(transaksi_id).isdigit():
+            kd = db.session.get(KetidakhadiranDinas, int(transaksi_id))
+            if kd:
+                if closing_date and kd.tgl_awal <= closing_date:
+                    return jsonify({'success': False, 'error': f'Data sudah di-closing pada {closing_date}'})
+                db.session.delete(kd)
+        elif guid_sprin and str(guid_sprin).isdigit():
+            sprin = db.session.get(Sprin, int(guid_sprin))
+            if sprin:
+                if closing_date and sprin.tgl_awal <= closing_date:
+                    return jsonify({'success': False, 'error': f'Data sudah di-closing pada {closing_date}'})
+                db.session.delete(sprin)
+
         db.session.commit()
-        return jsonify({'success': True, 'message': f'{deleted} data berhasil dihapus'})
+        return jsonify({'success': True, 'message': 'Data berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
 
+
+# ==============================================================================
+# DINAS LUAR PELATIHAN / POTENSI
+# ==============================================================================
+
+def kepegawaian_dinas_luar_pelatihan():
+    """Render halaman Kepegawaian Dinas Luar Pelatihan."""
+    return render_template('pages/dashboard_1/Kepegawaian Dinas Luar Pelatihan.html')
+
+
+def api_dinas_luar_pelatihan_save_peserta():
+    """API: Simpan Peserta Dinas Luar Pelatihan (Potensi)."""
+    try:
+        data = request.get_json() or {}
+        guid_sprin = data.get('guid_sprin', '')
+        peserta_list = data.get('peserta', [])
+        nama_file = data.get('nama_file', '-')
+
+        if not guid_sprin or not str(guid_sprin).isdigit():
+            return jsonify({'success': False, 'error': 'GUID SPRIN tidak valid'})
+        if not peserta_list:
+            return jsonify({'success': False, 'error': 'Peserta tidak boleh kosong'})
+
+        sprin = db.session.get(Sprin, int(guid_sprin))
+        if not sprin:
+            return jsonify({'success': False, 'error': 'Header tidak ditemukan'})
+
+        saved_count = _upsert_dinas_peserta(sprin, 'PL', peserta_list, lampiran_path=nama_file)
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'{saved_count} peserta berhasil disimpan'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)})
+
+
+def api_dinas_luar_pelatihan_get():
+    """API: Get data Dinas Luar Pelatihan by No Surat."""
+    try:
+        no_surat = request.args.get('no_surat', '').strip()
+        if not no_surat:
+            return jsonify({'success': False, 'error': 'No Surat tidak boleh kosong'})
+
+        rows = (
+            db.session.query(KetidakhadiranDinas, Pegawai, Sprin)
+            .join(Pegawai, KetidakhadiranDinas.pegawai_id == Pegawai.id)
+            .outerjoin(Sprin, KetidakhadiranDinas.sprin_id == Sprin.id)
+            .filter(
+                KetidakhadiranDinas.no_surat == no_surat,
+                KetidakhadiranDinas.kategori == 'DinasLuar',
+                KetidakhadiranDinas.sub_jenis == 'PL',
+            )
+            .order_by(Pegawai.nama.asc())
+            .all()
+        )
+        if not rows:
+            return jsonify({'success': False, 'error': 'Data tidak ditemukan'})
+
+        first_kd, _, first_sprin = rows[0]
+        header = {
+            'guid_sprin': str(first_kd.sprin_id or ''),
+            'no_surat': first_kd.no_surat,
+            'tgl_awal_surat': first_sprin.tgl_awal.strftime('%Y-%m-%d') if first_sprin and first_sprin.tgl_awal else '',
+            'tgl_akhir_surat': first_sprin.tgl_akhir.strftime('%Y-%m-%d') if first_sprin and first_sprin.tgl_akhir else '',
+            'keterangan': first_kd.keterangan or '',
+            'penempatan': first_kd.penempatan or '',
+            'status_um': '1' if first_kd.status_uang_makan else '0',
+            'nama_file': first_kd.lampiran_path or '-',
+        }
+        peserta = [
+            {
+                'transaksi_id': str(kd.id),
+                'nip': peg.nip,
+                'nama': peg.nama,
+                'tgl_awal': kd.tgl_awal.strftime('%Y-%m-%d') if kd.tgl_awal else '',
+                'tgl_akhir': kd.tgl_akhir.strftime('%Y-%m-%d') if kd.tgl_akhir else '',
+                'status_um': '1' if kd.status_uang_makan else '0',
+            }
+            for kd, peg, _ in rows
+        ]
+        return jsonify({'success': True, 'data': {'header': header, 'peserta': peserta}})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+
+def api_dinas_luar_pelatihan_delete():
+    """API: Delete Dinas Luar Pelatihan."""
+    return api_dinas_luar_operasi_delete()
+
+
+# ==============================================================================
+# DINAS LUAR UMUM
+# ==============================================================================
 
 def kepegawaian_dinas_luar_umum():
     return render_template('pages/dashboard_1/Kepegawaian Dinas Luar Umum.html')
 
 
 def api_dinas_luar_search_pegawai():
-    """API: Pencarian pegawai untuk autocomplete"""
-    try:
-        keyword = request.args.get('keyword', '').strip()
-        if len(keyword) < 2: return jsonify({'data': []})
-        pegawai_list = Pegawai.query.filter(Pegawai.NAMA.ilike(f'%{keyword}%')).order_by(Pegawai.NAMA.asc()).limit(15).all()
-        return jsonify({'data': [{'nip': p.NIP, 'nama': p.NAMA} for p in pegawai_list]})
-    except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+    """API: Search pegawai untuk Select2."""
+    q = request.args.get('q', '').strip()
+    pegawai_list = (
+        Pegawai.query.filter(
+            Pegawai.is_keluar.is_(False),
+            db.or_(Pegawai.nama.ilike(f'%{q}%'), Pegawai.nip.ilike(f'%{q}%')),
+        )
+        .order_by(Pegawai.nama.asc())
+        .limit(30)
+        .all()
+    )
+    return jsonify({'results': [{'id': p.nip, 'text': f"{p.nip} - {p.nama}"} for p in pegawai_list]})
+
 
 def api_sprin_header_save():
-    """API: Simpan Header SPRIN saja"""
+    """API: Simpan Header ke SPRIN terlebih dahulu."""
     try:
-        data = request.get_json()
-        
-        no_surat = data.get('no_surat', '').strip()
-        tgl_awal = data.get('tgl_awal_surat', '')
-        tgl_akhir = data.get('tgl_akhir_surat', '')
+        data = request.get_json() or {}
+        no_surat = (data.get('no_surat') or '').strip()
+        tgl_awal = _safe_date(data.get('tgl_awal_surat'))
+        tgl_akhir = _safe_date(data.get('tgl_akhir_surat'))
         keterangan = data.get('keterangan', '')
         penempatan = data.get('penempatan', '')
-        type_sprin_id = data.get('type_sprin_id', 'DL')  # ✅ Default 'DL', bisa 'OPR'
-        
-        if not no_surat: 
+        type_sprin_id = (data.get('type_sprin_id') or 'DL').strip()
+
+        if not no_surat:
             return jsonify({'error': 'No. Surat tidak boleh kosong'})
-        
-        # Cek existing
-        existing = SprinHeader.query.filter(
-            SprinHeader.NO_SPRIN == no_surat,
-            SprinHeader.TYPE_SPRIN_ID == type_sprin_id  # ✅ Filter by type juga
-        ).first()
-        
-        if existing:
-            return jsonify({
-                'success': True, 
-                'guid_sprin': existing.GUID_SPRIN, 
-                'message': 'Header sudah ada'
-            })
-        
-        # Generate GUID sesuai type
-        prefix = 'DLU_' if type_sprin_id == 'DL' else 'DLO_'
-        guid_sprin = f"{prefix}{datetime.now().strftime('%Y-%m')}_{str(uuid.uuid4())}"
-        
-        new_sprin = SprinHeader(
-            GUID_SPRIN=guid_sprin,
-            TYPE_SPRIN_ID=type_sprin_id,  # ✅ Bisa 'DL' atau 'OPR'
-            NO_SPRIN=no_surat,
-            TGL_SPRIN=datetime.strptime(tgl_awal, '%Y-%m-%d') if tgl_awal else None,
-            TGL_AWAL_SPRIN=datetime.strptime(tgl_awal, '%Y-%m-%d') if tgl_awal else None,
-            TGL_AKHIR_SPRIN=tgl_akhir,
-            PERIHAL_SPRIN=keterangan,
-            PENEMPATAN=penempatan,
-            UPDATE_BY='admin',
-            UPDATE_DATE=datetime.now()
+
+        sprin = _upsert_sprin(
+            no_surat=no_surat,
+            tipe_sprin=type_sprin_id if type_sprin_id in ('DL', 'OPR', 'POT') else 'DL',
+            tgl_awal=tgl_awal,
+            tgl_akhir=tgl_akhir,
+            perihal=keterangan,
+            penempatan=penempatan,
         )
-        db.session.add(new_sprin)
         db.session.commit()
-        
         return jsonify({
-            'success': True, 
-            'guid_sprin': guid_sprin, 
-            'message': 'Header berhasil disimpan'
+            'success': True,
+            'guid_sprin': str(sprin.id),
+            'message': 'Header berhasil disimpan',
         })
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)})
 
+
 def api_dinas_luar_save_peserta():
-    """API: Simpan Peserta ke DINAS_LUAR (setelah header ada)"""
+    """API: Simpan Peserta ke DINAS_LUAR (setelah header ada)."""
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
         guid_sprin = data.get('guid_sprin', '')
         peserta_list = data.get('peserta', [])
-        
-        if not guid_sprin: return jsonify({'error': 'GUID SPRIN tidak boleh kosong'})
-        if not peserta_list: return jsonify({'error': 'Peserta tidak boleh kosong'})
-        
-        # Ambil data header
-        header = SprinHeader.query.get(guid_sprin)
-        if not header: return jsonify({'error': 'Header tidak ditemukan'})
-        
-        saved_count = 0
-        for peserta in peserta_list:
-            nip = peserta.get('nip', '')
-            tgl_awal = peserta.get('tgl_awal', '')
-            tgl_akhir = peserta.get('tgl_akhir', '')
-            status_um = peserta.get('status_um', '0')
-            
-            if not nip or not tgl_awal or not tgl_akhir: continue
-            
-            transaksi_id = f"DLU_{nip}_{tgl_awal}_{tgl_akhir}"
-            existing = DinasLuar.query.filter(DinasLuar.DINAS_TRANSAKSI_ID == transaksi_id).first()
-            
-            if existing:
-                existing.TGL_AWAL_DINAS_LUAR = datetime.strptime(tgl_awal, '%Y-%m-%d')
-                existing.TGL_AKHIR_DINAS_LUAR = datetime.strptime(tgl_akhir, '%Y-%m-%d')
-                existing.STATUS_UM = int(status_um)
-                existing.UPDATE_BY = 'admin'
-                existing.UPDATE_DATE = datetime.now()
-            else:
-                new_dl = DinasLuar(
-                    DINAS_TRANSAKSI_ID=transaksi_id, GUID_SPRIN=guid_sprin, NIP=nip,
-                    TGL_AWAL_DINAS_LUAR=datetime.strptime(tgl_awal, '%Y-%m-%d'),
-                    TGL_AKHIR_DINAS_LUAR=datetime.strptime(tgl_akhir, '%Y-%m-%d'),
-                    KETERANGAN_DINAS_LUAR=header.PERIHAL_SPRIN or '',
-                    PENEMPATAN_DINAS_LUAR=header.PENEMPATAN or '',
-                    TRANSAKSI='DinasLuar', PENDUKUNG='Y',
-                    NO_SURAT=header.NO_SPRIN or '', JENIS='DL', NAMA_FILE='-',
-                    TGL_AWAL_SURAT=header.TGL_AWAL_SPRIN,
-                    TGL_AKHIR_SURAT=header.TGL_SPRIN,
-                    TIPE=0, STATUS_UM=int(status_um),
-                    UPDATE_BY='admin', UPDATE_DATE=datetime.now()
-                )
-                db.session.add(new_dl)
-            saved_count += 1
-        
+
+        if not guid_sprin or not str(guid_sprin).isdigit():
+            return jsonify({'error': 'GUID SPRIN tidak valid'})
+        if not peserta_list:
+            return jsonify({'error': 'Peserta tidak boleh kosong'})
+
+        sprin = db.session.get(Sprin, int(guid_sprin))
+        if not sprin:
+            return jsonify({'error': 'Header tidak ditemukan'})
+
+        saved_count = _upsert_dinas_peserta(sprin, 'DL', peserta_list)
         db.session.commit()
         return jsonify({'success': True, 'message': f'{saved_count} peserta berhasil disimpan'})
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': str(e)})
 
+
 def api_dinas_luar_save():
-    """API: Simpan Dinas Luar Umum"""
+    """API: Simpan Header + Peserta Dinas Luar Umum."""
     try:
-        data = request.get_json()
-        
-        no_surat = data.get('no_surat', '').strip()
-        tgl_awal_surat = data.get('tgl_awal_surat', '')
-        tgl_akhir_surat = data.get('tgl_akhir_surat', '')
+        data = request.get_json() or {}
+        no_surat = (data.get('no_surat') or '').strip()
+        tgl_awal_surat = _safe_date(data.get('tgl_awal_surat'))
+        tgl_akhir_surat = _safe_date(data.get('tgl_akhir_surat'))
         keterangan = data.get('keterangan', '')
         penempatan = data.get('penempatan', '')
-        status_um = data.get('status_um', '0')
+        status_um = str(data.get('status_um', '0'))
         peserta_list = data.get('peserta', [])
-        guid_sprin = data.get('guid_sprin', '')
-        is_update = data.get('is_update', False)
-        save_header_only = data.get('save_header_only', False)  # ✅ Flag baru
-        
-        if not no_surat: return jsonify({'error': 'No. Surat tidak boleh kosong'})
-        if not tgl_awal_surat or not tgl_akhir_surat: return jsonify({'error': 'Tanggal Surat tidak boleh kosong'})
-        
-        # STEP 1: Simpan/Cari SPRIN_HEADER dulu
-        existing_sprin = SprinHeader.query.filter(SprinHeader.NO_SPRIN == no_surat).first()
-        
-        if existing_sprin:
-            guid_sprin = existing_sprin.GUID_SPRIN
-        else:
-            guid_sprin = f"DLU_{datetime.now().strftime('%Y-%m')}_{str(uuid.uuid4())}"
-            new_sprin = SprinHeader(
-                GUID_SPRIN=guid_sprin, TYPE_SPRIN_ID='DL', NO_SPRIN=no_surat,
-                TGL_SPRIN=datetime.strptime(tgl_awal_surat, '%Y-%m-%d'),
-                TGL_AWAL_SPRIN=datetime.strptime(tgl_awal_surat, '%Y-%m-%d'),
-                TGL_AKHIR_SPRIN=tgl_akhir_surat, PERIHAL_SPRIN=keterangan,
-                PENEMPATAN=penempatan, STATUS_UM=int(status_um),
-                UPDATE_BY='admin', UPDATE_DATE=datetime.now()
-            )
-            db.session.add(new_sprin)
-            db.session.flush()
-        
-        # ✅ Jika hanya simpan header, commit dan return
-        if save_header_only:
-            db.session.commit()
-            return jsonify({'success': True, 'message': 'Header berhasil disimpan', 'guid_sprin': guid_sprin})
-        
-        # STEP 2: Simpan peserta ke DINAS_LUAR
-        if not peserta_list: return jsonify({'error': 'Peserta tidak boleh kosong'})
-        
-        saved_count = 0
-        for peserta in peserta_list:
-            nip = peserta.get('nip', '')
-            tgl_awal_dl = peserta.get('tgl_awal', '')
-            tgl_akhir_dl = peserta.get('tgl_akhir', '')
-            status_um_peserta = peserta.get('status_um', status_um)
-            
-            if not nip or not tgl_awal_dl or not tgl_akhir_dl: continue
-            
-            transaksi_id = f"DLU_{nip}_{tgl_awal_dl}_{tgl_akhir_dl}"
-            existing = DinasLuar.query.filter(DinasLuar.DINAS_TRANSAKSI_ID == transaksi_id).first()
-            
-            if existing:
-                existing.TGL_AWAL_DINAS_LUAR = datetime.strptime(tgl_awal_dl, '%Y-%m-%d')
-                existing.TGL_AKHIR_DINAS_LUAR = datetime.strptime(tgl_akhir_dl, '%Y-%m-%d')
-                existing.KETERANGAN_DINAS_LUAR = keterangan
-                existing.PENEMPATAN_DINAS_LUAR = penempatan
-                existing.STATUS_UM = int(status_um_peserta)
-                existing.UPDATE_BY = 'admin'
-                existing.UPDATE_DATE = datetime.now()
-            else:
-                new_dl = DinasLuar(
-                    DINAS_TRANSAKSI_ID=transaksi_id, GUID_SPRIN=guid_sprin, NIP=nip,
-                    TGL_AWAL_DINAS_LUAR=datetime.strptime(tgl_awal_dl, '%Y-%m-%d'),
-                    TGL_AKHIR_DINAS_LUAR=datetime.strptime(tgl_akhir_dl, '%Y-%m-%d'),
-                    KETERANGAN_DINAS_LUAR=keterangan, PENEMPATAN_DINAS_LUAR=penempatan,
-                    TRANSAKSI='DinasLuar', PENDUKUNG='Y', NO_SURAT=no_surat,
-                    JENIS='DL', NAMA_FILE='-',
-                    TGL_AWAL_SURAT=datetime.strptime(tgl_awal_surat, '%Y-%m-%d'),
-                    TGL_AKHIR_SURAT=datetime.strptime(tgl_akhir_surat, '%Y-%m-%d'),
-                    TIPE=0, STATUS_UM=int(status_um_peserta),
-                    UPDATE_BY='admin', UPDATE_DATE=datetime.now()
-                )
-                db.session.add(new_dl)
-            saved_count += 1
-        
+
+        if not no_surat:
+            return jsonify({'error': 'No. Surat tidak boleh kosong'})
+        if not peserta_list:
+            return jsonify({'error': 'Peserta tidak boleh kosong'})
+
+        sprin = _upsert_sprin(
+            no_surat=no_surat,
+            tipe_sprin='DL',
+            tgl_awal=tgl_awal_surat,
+            tgl_akhir=tgl_akhir_surat,
+            perihal=keterangan,
+            penempatan=penempatan,
+            status_um_bool=(status_um != '0'),
+        )
+        saved_count = _upsert_dinas_peserta(sprin, 'DL', peserta_list)
         db.session.commit()
-        return jsonify({'success': True, 'message': f'{saved_count} peserta berhasil disimpan', 'guid_sprin': guid_sprin})
+        return jsonify({
+            'success': True,
+            'message': f'{saved_count} peserta berhasil disimpan',
+            'guid_sprin': str(sprin.id),
+        })
     except Exception as e:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
 def api_dinas_luar_get():
-    """API: Get data Dinas Luar by No Surat"""
+    """API: Get data Dinas Luar Umum by No Surat."""
     try:
-        no_surat = request.args.get('no_surat', '')
-        if not no_surat: return jsonify({'error': 'No Surat tidak boleh kosong'})
-        
-        dinas_list = DinasLuar.query.filter(
-            DinasLuar.NO_SURAT == no_surat,
-            DinasLuar.TRANSAKSI == 'DinasLuar',
-            DinasLuar.JENIS == 'DL'
-        ).all()
-        
-        if not dinas_list: return jsonify({'error': 'Data tidak ditemukan'})
-        
-        first = dinas_list[0]
+        no_surat = request.args.get('no_surat', '').strip()
+        if not no_surat:
+            return jsonify({'error': 'No Surat tidak boleh kosong'})
+
+        rows = (
+            db.session.query(KetidakhadiranDinas, Pegawai, Sprin)
+            .join(Pegawai, KetidakhadiranDinas.pegawai_id == Pegawai.id)
+            .outerjoin(Sprin, KetidakhadiranDinas.sprin_id == Sprin.id)
+            .filter(
+                KetidakhadiranDinas.no_surat == no_surat,
+                KetidakhadiranDinas.kategori == 'DinasLuar',
+                KetidakhadiranDinas.sub_jenis == 'DL',
+            )
+            .all()
+        )
+        if not rows:
+            return jsonify({'error': 'Data tidak ditemukan'})
+
+        first_kd, _, first_sprin = rows[0]
         header = {
-            'guid_sprin': first.GUID_SPRIN, 'no_surat': first.NO_SURAT,
-            'tgl_awal_surat': first.TGL_AWAL_SURAT.strftime('%Y-%m-%d') if first.TGL_AWAL_SURAT else '',
-            'tgl_akhir_surat': first.TGL_AKHIR_SURAT.strftime('%Y-%m-%d') if first.TGL_AKHIR_SURAT else '',
-            'keterangan': first.KETERANGAN_DINAS_LUAR or '', 'penempatan': first.PENEMPATAN_DINAS_LUAR or '',
-            'status_um': str(first.STATUS_UM) if first.STATUS_UM else '0',
+            'guid_sprin': str(first_kd.sprin_id or ''),
+            'no_surat': first_kd.no_surat,
+            'tgl_awal_surat': first_sprin.tgl_awal.strftime('%Y-%m-%d') if first_sprin and first_sprin.tgl_awal else '',
+            'tgl_akhir_surat': first_sprin.tgl_akhir.strftime('%Y-%m-%d') if first_sprin and first_sprin.tgl_akhir else '',
+            'keterangan': first_kd.keterangan or '',
+            'penempatan': first_kd.penempatan or '',
+            'status_um': '1' if first_kd.status_uang_makan else '0',
         }
-        
-        peserta = []
-        for dl in dinas_list:
-            peg = Pegawai.query.get(dl.NIP)
-            peserta.append({
-                'transaksi_id': dl.DINAS_TRANSAKSI_ID, 'nip': dl.NIP,
-                'nama': peg.NAMA if peg else '-',
-                'tgl_awal': dl.TGL_AWAL_DINAS_LUAR.strftime('%Y-%m-%d') if dl.TGL_AWAL_DINAS_LUAR else '',
-                'tgl_akhir': dl.TGL_AKHIR_DINAS_LUAR.strftime('%Y-%m-%d') if dl.TGL_AKHIR_DINAS_LUAR else '',
-                'status_um': str(dl.STATUS_UM) if dl.STATUS_UM else '0',
-            })
-        
+        peserta = [
+            {
+                'transaksi_id': str(kd.id),
+                'nip': peg.nip,
+                'nama': peg.nama,
+                'tgl_awal': kd.tgl_awal.strftime('%Y-%m-%d') if kd.tgl_awal else '',
+                'tgl_akhir': kd.tgl_akhir.strftime('%Y-%m-%d') if kd.tgl_akhir else '',
+                'status_um': '1' if kd.status_uang_makan else '0',
+            }
+            for kd, peg, _ in rows
+        ]
         return jsonify({'success': True, 'data': {'header': header, 'peserta': peserta}})
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'error': str(e)})
 
 
 def api_dinas_luar_delete():
-    """API: Delete Dinas Luar"""
+    """API: Delete Dinas Luar."""
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
         guid_sprin = data.get('guid_sprin', '')
         transaksi_id = data.get('transaksi_id', '')
-        
-        if transaksi_id:
-            DinasLuar.query.filter(DinasLuar.DINAS_TRANSAKSI_ID == transaksi_id).delete()
-        elif guid_sprin:
-            DinasLuar.query.filter(DinasLuar.GUID_SPRIN == guid_sprin).delete()
+
+        if transaksi_id and str(transaksi_id).isdigit():
+            kd = db.session.get(KetidakhadiranDinas, int(transaksi_id))
+            if kd:
+                db.session.delete(kd)
+        elif guid_sprin and str(guid_sprin).isdigit():
+            sprin = db.session.get(Sprin, int(guid_sprin))
+            if sprin:
+                db.session.delete(sprin)
         else:
             return jsonify({'error': 'Parameter tidak lengkap'})
-        
+
         db.session.commit()
         return jsonify({'success': True, 'message': 'Data berhasil dihapus'})
     except Exception as e:
@@ -1317,739 +950,566 @@ def api_dinas_luar_delete():
         return jsonify({'error': str(e)})
 
 
+# ==============================================================================
+# MUTASI PENEMPATAN PEGAWAI
+# ==============================================================================
+
 def kepegawaian_mutasi_penempatan_pegawai():
-    """
-    Render halaman Kepegawaian Mutasi Penempatan Pegawai.
-    """
-    return render_template('pages/dashboard_1/Kepegawaian Mutasi Penempatan Pegawai.html')
+    """Render halaman Kepegawaian Mutasi Penempatan Pegawai."""
+    unit_kerja_list = UnitKerja.query.filter_by(is_aktif=True).order_by(UnitKerja.nama_unit.asc()).all()
+    return render_template(
+        'pages/dashboard_1/Kepegawaian Mutasi Penempatan Pegawai.html',
+        unit_kerja_list=unit_kerja_list,
+    )
+
 
 def api_mutasi_save():
-    """
-    API: Simpan Data Mutasi Penempatan Pegawai
-    """
+    """API: Simpan Data Mutasi Penempatan Pegawai."""
     try:
-        data = request.get_json()
-        print("📥 Data Mutasi:", data)
-        
-        no_sk = data.get('no_sk', '').strip()
-        tgl_mutasi = data.get('tgl_mutasi', '')
-        unit_kerja_id = data.get('unit_kerja_id', '')
+        data = request.get_json() or {}
+        no_sk = (data.get('no_sk') or '').strip()
+        tgl_mutasi = _safe_date(data.get('tgl_mutasi'))
+        unit_kerja_raw = data.get('unit_kerja_id', '')
         keterangan = data.get('keterangan', '')
         peserta_list = data.get('peserta', [])
-        is_edit = data.get('is_edit', False)
-        
+        is_edit = bool(data.get('is_edit', False))
+
         if not no_sk:
             return jsonify({'success': False, 'error': 'No. SK tidak boleh kosong'})
         if not tgl_mutasi:
             return jsonify({'success': False, 'error': 'Tanggal Mutasi tidak boleh kosong'})
-        if not unit_kerja_id:
+        if not unit_kerja_raw:
             return jsonify({'success': False, 'error': 'Unit Kerja tujuan tidak boleh kosong'})
         if not peserta_list:
             return jsonify({'success': False, 'error': 'Peserta tidak boleh kosong'})
-        
-        # Cek duplikasi No SK (hanya untuk insert baru)
+
         if not is_edit:
-            existing = PegMutasiUnit.query.filter(
-                PegMutasiUnit.NO_SK == no_sk
+            existing = RiwayatKepegawaian.query.filter_by(
+                no_sk=no_sk, jenis_riwayat='mutasi_unit'
             ).first()
             if existing:
-                return jsonify({
-                    'success': False, 
-                    'error': 'No SK sudah ter-record di database'
-                })
-        
-        # Hapus data existing by No SK
-        PegMutasiUnit.query.filter(
-            PegMutasiUnit.NO_SK == no_sk
-        ).delete()
+                return jsonify({'success': False, 'error': 'No SK sudah ter-record di database'})
+
+        unit = None
+        if str(unit_kerja_raw).isdigit():
+            unit = db.session.get(UnitKerja, int(unit_kerja_raw))
+        if not unit:
+            unit = UnitKerja.query.filter(UnitKerja.nama_unit.ilike(str(unit_kerja_raw).strip())).first()
+        if not unit:
+            return jsonify({'success': False, 'error': 'Unit Kerja tujuan tidak valid'})
+
+        RiwayatKepegawaian.query.filter_by(no_sk=no_sk, jenis_riwayat='mutasi_unit').delete()
         db.session.flush()
-        
-        tgl_mutasi_date = datetime.strptime(tgl_mutasi, '%Y-%m-%d')
-        
-        # ✅ Cari TRAKSAKSI_ID terakhir dan tambahkan 1
-        last_trx = db.session.query(
-            db.func.max(PegMutasiUnit.TRAKSAKSI_ID)
-        ).scalar() or 0
-        
+
         saved_count = 0
-        for peserta in peserta_list:
-            nip = peserta.get('nip', '')
+        for item in peserta_list:
+            nip = (item.get('nip') or '').strip()
             if not nip:
                 continue
-            
-            last_trx += 1
-            
-            new_mutasi = PegMutasiUnit(
-                TRAKSAKSI_ID=last_trx,  # ✅ Set manual karena composite key
-                NIP=nip,
-                TGL_MUTASI=tgl_mutasi_date,
-                UNIT_KERJA=str(unit_kerja_id),
-                NO_SK=no_sk,
-                KETERANGAN=keterangan,
-                UPDATE_BY='admin',
-                UPDATE_DATE=datetime.now()
+            peg = Pegawai.query.filter_by(nip=nip).first()
+            if not peg:
+                continue
+
+            peg.unit_kerja_id = unit.id
+            peg.updated_by = _actor()
+
+            mutasi = RiwayatKepegawaian(
+                pegawai_id=peg.id,
+                jenis_riwayat='mutasi_unit',
+                unit_kerja_id=unit.id,
+                tgl_berlaku=tgl_mutasi,
+                no_sk=no_sk,
+                keterangan=keterangan,
+                created_by=_actor(),
             )
-            db.session.add(new_mutasi)
+            db.session.add(mutasi)
             saved_count += 1
-        
+
         db.session.commit()
-        
         return jsonify({
             'success': True,
             'message': f'{saved_count} pegawai berhasil dimutasi',
-            'no_sk': no_sk
+            'no_sk': no_sk,
         })
-        
     except Exception as e:
         db.session.rollback()
-        import traceback
-        print("❌ ERROR in api_mutasi_save:")
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)})
 
+
 def api_mutasi_get():
-    """API: Get data Mutasi by No SK"""
+    """API: Get data Mutasi by No SK."""
     try:
-        no_sk = request.args.get('no_sk', '')
+        no_sk = request.args.get('no_sk', '').strip()
         if not no_sk:
             return jsonify({'success': False, 'error': 'No SK tidak boleh kosong'})
-        
-        mutasi_list = db.session.query(
-            PegMutasiUnit, Pegawai
-        ).join(
-            Pegawai, PegMutasiUnit.NIP == Pegawai.NIP
-        ).filter(
-            PegMutasiUnit.NO_SK == no_sk
-        ).order_by(Pegawai.NAMA).all()
-        
+
+        mutasi_list = (
+            db.session.query(RiwayatKepegawaian, Pegawai)
+            .join(Pegawai, RiwayatKepegawaian.pegawai_id == Pegawai.id)
+            .filter(
+                RiwayatKepegawaian.no_sk == no_sk,
+                RiwayatKepegawaian.jenis_riwayat == 'mutasi_unit',
+            )
+            .order_by(Pegawai.nama.asc())
+            .all()
+        )
         if not mutasi_list:
             return jsonify({'success': False, 'error': 'Data tidak ditemukan'})
-        
-        first = mutasi_list[0]
-        
+
+        first_mut, _ = mutasi_list[0]
         header = {
-            'no_sk': first[0].NO_SK,
-            'tgl_mutasi': first[0].TGL_MUTASI.strftime('%Y-%m-%d') if first[0].TGL_MUTASI else '',
-            'unit_kerja_id': first[0].UNIT_KERJA or '',
-            'keterangan': first[0].KETERANGAN or '',
+            'no_sk': first_mut.no_sk,
+            'tgl_mutasi': first_mut.tgl_berlaku.strftime('%Y-%m-%d') if first_mut.tgl_berlaku else '',
+            'unit_kerja_id': str(first_mut.unit_kerja_id or ''),
+            'keterangan': first_mut.keterangan or '',
         }
-        
-        peserta = []
-        for mutasi, peg in mutasi_list:
-            peserta.append({
-                'nip': mutasi.NIP,
-                'nama': peg.NAMA if peg else '-',
-            })
-        
-        return jsonify({
-            'success': True,
-            'data': {
-                'header': header,
-                'peserta': peserta
-            }
-        })
-        
+        peserta = [{'nip': peg.nip, 'nama': peg.nama} for _, peg in mutasi_list]
+        return jsonify({'success': True, 'data': {'header': header, 'peserta': peserta}})
     except Exception as e:
-        import traceback
-        print("❌ ERROR in api_mutasi_get:")
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)})
 
 
 def api_mutasi_delete():
-    """API: Delete data Mutasi by No SK"""
+    """API: Delete data Mutasi by No SK."""
     try:
-        data = request.get_json()
-        no_sk = data.get('no_sk', '')
-        
+        data = request.get_json() or {}
+        no_sk = (data.get('no_sk') or '').strip()
         if not no_sk:
             return jsonify({'success': False, 'error': 'No SK tidak boleh kosong'})
-        
-        deleted = PegMutasiUnit.query.filter(
-            PegMutasiUnit.NO_SK == no_sk
+
+        deleted = RiwayatKepegawaian.query.filter_by(
+            no_sk=no_sk, jenis_riwayat='mutasi_unit'
         ).delete()
-        
         db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': f'{deleted} data mutasi berhasil dihapus'
-        })
-        
+        return jsonify({'success': True, 'message': f'{deleted} data mutasi berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)})
 
 
 def api_mutasi_cari():
-    """API: Cari data Mutasi"""
+    """API: Cari data Mutasi."""
     try:
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
-        
-        query = db.session.query(
-            PegMutasiUnit, Pegawai
-        ).join(
-            Pegawai, PegMutasiUnit.NIP == Pegawai.NIP
+        f1 = request.args.get('filter_field1', '').strip()
+        v1 = request.args.get('filter_value1', '').strip()
+        f2 = request.args.get('filter_field2', '').strip()
+        v2 = request.args.get('filter_value2', '').strip()
+
+        query = (
+            db.session.query(RiwayatKepegawaian, Pegawai, UnitKerja)
+            .join(Pegawai, RiwayatKepegawaian.pegawai_id == Pegawai.id)
+            .outerjoin(UnitKerja, RiwayatKepegawaian.unit_kerja_id == UnitKerja.id)
+            .filter(RiwayatKepegawaian.jenis_riwayat == 'mutasi_unit')
         )
-        
-        if filter_field1 and filter_value1:
-            if filter_field1 == 'NIP':
-                query = query.filter(Pegawai.NIP.ilike(f'%{filter_value1}%'))
-            elif filter_field1 == 'Nama':
-                query = query.filter(Pegawai.NAMA.ilike(f'%{filter_value1}%'))
-            elif filter_field1 == 'NoSK':
-                query = query.filter(PegMutasiUnit.NO_SK.ilike(f'%{filter_value1}%'))
-        
-        if filter_field2 and filter_value2:
-            if filter_field2 == 'NIP':
-                query = query.filter(Pegawai.NIP.ilike(f'%{filter_value2}%'))
-            elif filter_field2 == 'Nama':
-                query = query.filter(Pegawai.NAMA.ilike(f'%{filter_value2}%'))
-            elif filter_field2 == 'NoSK':
-                query = query.filter(PegMutasiUnit.NO_SK.ilike(f'%{filter_value2}%'))
-        
-        results = query.order_by(
-            PegMutasiUnit.NO_SK,
-            Pegawai.NAMA
-        ).limit(500).all()
-        
-        data = []
-        for i, (mutasi, peg) in enumerate(results, 1):
-            data.append({
+
+        fmap = {'NIP': Pegawai.nip, 'Nama': Pegawai.nama, 'NoSK': RiwayatKepegawaian.no_sk}
+        for fld, val in ((f1, v1), (f2, v2)):
+            if fld and val and fld in fmap:
+                query = query.filter(fmap[fld].ilike(f'%{val}%'))
+
+        results = (
+            query.order_by(RiwayatKepegawaian.tgl_berlaku.desc(), Pegawai.nama.asc())
+            .limit(500)
+            .all()
+        )
+        data = [
+            {
                 'no': i,
-                'no_sk': mutasi.NO_SK,
-                'nip': mutasi.NIP,
-                'nama': peg.NAMA if peg else '-',
-                'tgl_sk': mutasi.TGL_MUTASI.strftime('%d-%b-%Y') if mutasi.TGL_MUTASI else '-',
-                'unit_kerja': mutasi.UNIT_KERJA or '-',
-                'keterangan': mutasi.KETERANGAN or '-',
-                'update_by': mutasi.UPDATE_BY or 'admin',
-                'update_date': mutasi.UPDATE_DATE.strftime('%d-%b-%Y') if mutasi.UPDATE_DATE else '-'
-            })
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
+                'no_sk': mut.no_sk or '-',
+                'nip': peg.nip,
+                'nama': peg.nama,
+                'tgl_sk': mut.tgl_berlaku.strftime('%d-%b-%Y') if mut.tgl_berlaku else '-',
+                'unit_kerja': unit.nama_unit if unit else '-',
+                'keterangan': mut.keterangan or '-',
+                'update_by': mut.created_by or 'admin',
+                'update_date': mut.updated_at.strftime('%d-%b-%Y') if mut.updated_at else '-',
+            }
+            for i, (mut, peg, unit) in enumerate(results, 1)
+        ]
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        import traceback
-        print("❌ ERROR in api_mutasi_cari:")
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e), 'data': []})
 
 
 def api_mutasi_get_filter_fields():
-    """API: Get list field untuk filter dropdown Mutasi"""
-    try:
-        fields = [
-            {'field_id': 'NIP', 'field_name': 'NIP'},
-            {'field_id': 'Nama', 'field_name': 'Nama Pegawai'},
-            {'field_id': 'NoSK', 'field_name': 'No. SK'},
-        ]
-        return jsonify({'success': True, 'data': fields})
-    except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+    fields = [
+        {'field_id': 'NIP', 'field_name': 'NIP'},
+        {'field_id': 'Nama', 'field_name': 'Nama Pegawai'},
+        {'field_id': 'NoSK', 'field_name': 'No. SK'},
+    ]
+    return jsonify({'success': True, 'data': fields})
 
+
+# ==============================================================================
+# PEGAWAI CUTI
+# ==============================================================================
 
 def kepegawaian_pegawai_cuti():
-    """
-    Render halaman Kepegawaian Pegawai Cuti.
-    """
+    """Render halaman Kepegawaian Pegawai Cuti."""
     return render_template('pages/dashboard_1/Kepegawaian Pegawai Cuti.html')
 
+
 def api_cuti_save():
-    """
-    API: Simpan Data Cuti Pegawai
-    Mirip dengan LBSave_Click di VB.NET
-    """
+    """API: Simpan Data Cuti Pegawai + sinkronkan baris Absensi."""
     try:
-        data = request.get_json()
-        print("📥 Data Cuti:", data)
-        
-        nip = data.get('nip', '').strip()
-        tgl_awal = data.get('tgl_awal', '')
-        tgl_akhir = data.get('tgl_akhir', '')
+        data = request.get_json() or {}
+        nip = (data.get('nip') or '').strip()
+        tgl_awal = _safe_date(data.get('tgl_awal'))
+        tgl_akhir = _safe_date(data.get('tgl_akhir'))
         keterangan = data.get('keterangan', '')
-        jenis_cuti = data.get('jenis_cuti', '')
+        jenis_cuti = (data.get('jenis_cuti') or '').strip()
         transaksi_id_existing = data.get('transaksi_id', '')
-        
+
         if not nip:
             return jsonify({'success': False, 'error': 'Pegawai tidak boleh kosong'})
         if not tgl_awal or not tgl_akhir:
             return jsonify({'success': False, 'error': 'Tanggal tidak boleh kosong'})
         if not jenis_cuti:
             return jsonify({'success': False, 'error': 'Jenis Cuti tidak boleh kosong'})
-        
-        # Generate atau gunakan TransaksiID existing
-        if transaksi_id_existing:
-            transaksi_id = transaksi_id_existing
-        else:
-            transaksi_id = f"CUTI_{nip}_{tgl_awal}_{tgl_akhir}"
-        
-        # Delete existing data dulu
-        DinasLuar.query.filter(
-            DinasLuar.DINAS_TRANSAKSI_ID == transaksi_id
-        ).delete()
-        
-        Absensi.query.filter(
-            Absensi.TRAKSAKSI_ID_FROM == transaksi_id
-        ).delete()
-        db.session.flush()
-        
-        # ✅ Cari atau buat GUID_SPRIN khusus untuk Cuti
-        guid_sprin_cuti = "CUTI_DUMMY_HEADER"
-        existing_header = SprinHeader.query.get(guid_sprin_cuti)
-        if not existing_header:
-            # Buat dummy header untuk Cuti
-            dummy_header = SprinHeader(
-                GUID_SPRIN=guid_sprin_cuti,
-                TYPE_SPRIN_ID='CUTI',  # Type khusus
-                NO_SPRIN='CUTI-HEADER',
-                TGL_SPRIN=datetime.now(),
-                TGL_AWAL_SPRIN=datetime.now(),
-                TGL_AKHIR_SPRIN='2099-12-31',
-                PERIHAL_SPRIN='Header Dummy untuk Transaksi Cuti',
-                PENEMPATAN='-',
-                UPDATE_BY='admin',
-                UPDATE_DATE=datetime.now()
-            )
-            db.session.add(dummy_header)
-            db.session.flush()
-        
+
+        peg = Pegawai.query.filter_by(nip=nip).first()
+        if not peg:
+            return jsonify({'success': False, 'error': 'Pegawai tidak ditemukan'})
+
         # Cek kalender
-        tgl_awal_date = datetime.strptime(tgl_awal, '%Y-%m-%d')
-        tgl_akhir_date = datetime.strptime(tgl_akhir, '%Y-%m-%d')
-        
-        kalender_count = MfKalender.query.filter(
-            MfKalender.TGL_KERJA >= tgl_awal_date,
-            MfKalender.TGL_KERJA <= tgl_akhir_date
-        ).count()
-        
-        expected_days = (tgl_akhir_date - tgl_awal_date).days + 1
-        if kalender_count < expected_days:
+        expected_days = (tgl_akhir - tgl_awal).days + 1
+        kalender_rows = Kalender.query.filter(
+            Kalender.tgl_kerja >= tgl_awal,
+            Kalender.tgl_kerja <= tgl_akhir,
+        ).all()
+        if len(kalender_rows) < expected_days:
             return jsonify({
-                'success': False, 
-                'error': 'Master Kalender ada yang belum tercreate sesuai range tanggal'
+                'success': False,
+                'error': 'Master Kalender ada yang belum tercreate sesuai range tanggal',
             })
-        
-        # ✅ Simpan ke DINAS_LUAR dengan GUID_SPRIN dummy
-        new_dl = DinasLuar(
-            DINAS_TRANSAKSI_ID=transaksi_id,
-            GUID_SPRIN=guid_sprin_cuti,  # ✅ Pakai GUID dummy
-            NIP=nip,
-            TGL_AWAL_DINAS_LUAR=tgl_awal_date,
-            TGL_AKHIR_DINAS_LUAR=tgl_akhir_date,
-            KETERANGAN_DINAS_LUAR=keterangan,
-            PENEMPATAN_DINAS_LUAR=jenis_cuti,
-            TRANSAKSI='Cuti',
-            PENDUKUNG='Y',
-            NO_SURAT='-',
-            JENIS='CUTI',
-            NAMA_FILE='-',
-            TGL_AWAL_SURAT=tgl_awal_date,
-            TGL_AKHIR_SURAT=tgl_akhir_date,
-            TIPE='0',
-            STATUS_UM=0,
-            UPDATE_BY='admin',
-            UPDATE_DATE=datetime.now()
-        )
-        db.session.add(new_dl)
-        
-        # Ambil data potongan
-        potongan = MfPot.query.filter(
-            MfPot.KATEGORI == 'CUTI',
-            MfPot.TINGKAT == jenis_cuti,
-            MfPot.TGL_MULAI <= tgl_akhir_date
-        ).order_by(MfPot.TGL_MULAI.desc()).first()
-        
-        persen_pot = potongan.PERSEN_POT if potongan else 0
-        
-        # Loop insert absensi per hari
-        current_date = tgl_awal_date
-        while current_date <= tgl_akhir_date:
-            kalender = MfKalender.query.filter(
-                MfKalender.TGL_KERJA == current_date
-            ).first()
-            
-            is_libur = False
-            if kalender:
-                is_libur = kalender.IS_LIBUR == 'Y'
+
+        # Hapus transaksi lama jika update
+        if transaksi_id_existing:
+            if str(transaksi_id_existing).isdigit():
+                old_kd = db.session.get(KetidakhadiranDinas, int(transaksi_id_existing))
+                if old_kd:
+                    Absensi.query.filter_by(ref_transaksi_id=f"CUTI_{old_kd.id}").delete()
+                    db.session.delete(old_kd)
             else:
-                if current_date.weekday() >= 5:
-                    is_libur = True
-            
-            if not is_libur:
-                Absensi.query.filter(
-                    Absensi.NIP == nip,
-                    Absensi.TGL_KERJA == current_date
-                ).delete()
-                
-                new_absensi = Absensi(
-                    NIP=nip,
-                    FINGER_ID=0,
-                    POTONGAN_ID=1,
-                    ABSENSI_BACKUP_ID=0,
-                    ABSENSI_TEMP_ID=0,
-                    TGL_KERJA=current_date,
-                    TGL_JAM_IN=current_date,
-                    TGL_JAM_OUT=current_date,
-                    KET_IN=keterangan[:100] if keterangan else 'Cuti',
-                    KET_OUT=keterangan[:100] if keterangan else 'Cuti',
-                    TRANSAKSI_IN='Cuti',
-                    TRANSAKSI_OUT='Cuti',
-                    UPDATE_IN_BY='admin',
-                    UPDATE_OUT_BY='admin',
-                    TINGKAT_TLM=jenis_cuti,
-                    TOTAL_TLM=0,
-                    TOTAL_PSW=0,
-                    TINGKAT_PSW=jenis_cuti,
-                    IS_INVALID='Y',
-                    IS_OUTVALID='Y',
-                    AWAL_TLM=0,
-                    PERSEN_POT_TLM=persen_pot,
-                    PERSEN_POT_PSW=0,
-                    TGL_JAM_BAKU_IN=current_date,
-                    TGL_JAM_BAKU_OUT=current_date,
-                    TRAKSAKSI_ID_FROM=transaksi_id,
-                    PENDUKUNG_IN='Y',
-                    PENDUKUNG_OUT='Y',
-                    STATUS_UM=0
-                )
-                db.session.add(new_absensi)
-            
-            current_date += timedelta(days=1)
-        
+                Absensi.query.filter_by(ref_transaksi_id=str(transaksi_id_existing)).delete()
+            db.session.flush()
+
+        new_kd = KetidakhadiranDinas(
+            pegawai_id=peg.id,
+            kategori='Cuti',
+            sub_jenis=jenis_cuti,
+            tgl_awal=tgl_awal,
+            tgl_akhir=tgl_akhir,
+            penempatan=jenis_cuti,
+            keterangan=keterangan,
+            no_surat='-',
+            pendukung_valid=True,
+            status_uang_makan=False,
+            status_approval='approved',
+            updated_by=_actor(),
+        )
+        db.session.add(new_kd)
+        db.session.flush()
+
+        ref_id = f"CUTI_{new_kd.id}"
+        potongan = AturanPotongan.query.filter_by(kategori='CUTI', tingkat=jenis_cuti).first()
+        persen_pot = float(potongan.persen_pot) if potongan else 0.0
+
+        for kal in kalender_rows:
+            if kal.is_libur:
+                continue
+            ab = Absensi.query.filter_by(pegawai_id=peg.id, tgl_kerja=kal.tgl_kerja).first()
+            if not ab:
+                ab = Absensi(pegawai_id=peg.id, tgl_kerja=kal.tgl_kerja)
+                db.session.add(ab)
+
+            ab.potongan_tlm_id = potongan.id if potongan else None
+            ab.transaksi_in = 'Cuti'
+            ab.transaksi_out = 'Cuti'
+            ab.ket_in = f"{jenis_cuti}: {keterangan}" if keterangan else jenis_cuti
+            ab.ket_out = ab.ket_in
+            ab.tingkat_tlm = jenis_cuti
+            ab.persen_pot_tlm = persen_pot
+            ab.is_in_valid = False
+            ab.is_out_valid = False
+            ab.pendukung_in = True
+            ab.pendukung_out = True
+            ab.status_uang_makan = False
+            ab.ref_transaksi_id = ref_id
+            ab.updated_in_by = _actor()
+            ab.updated_in_at = datetime.now()
+
         db.session.commit()
-        
         return jsonify({
             'success': True,
-            'message': f'Data Cuti berhasil disimpan',
-            'transaksi_id': transaksi_id
+            'message': 'Data Cuti berhasil disimpan',
+            'transaksi_id': str(new_kd.id),
         })
-        
     except Exception as e:
         db.session.rollback()
-        import traceback
-        print("❌ ERROR in api_cuti_save:")
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)})
 
 
 def api_cuti_get():
-    """API: Get data Cuti by TransaksiID"""
+    """API: Get data Cuti by TransaksiID."""
     try:
-        transaksi_id = request.args.get('transaksi_id', '')
-        if not transaksi_id:
-            return jsonify({'success': False, 'error': 'Transaksi ID tidak boleh kosong'})
-        
-        dinas = DinasLuar.query.filter(
-            DinasLuar.DINAS_TRANSAKSI_ID == transaksi_id,
-            DinasLuar.TRANSAKSI == 'Cuti'
-        ).first()
-        
-        if not dinas:
+        transaksi_id = request.args.get('transaksi_id', '').strip()
+        if not transaksi_id or not transaksi_id.isdigit():
+            return jsonify({'success': False, 'error': 'Transaksi ID tidak valid'})
+
+        kd = (
+            KetidakhadiranDinas.query.options(joinedload(KetidakhadiranDinas.pegawai))
+            .filter_by(id=int(transaksi_id), kategori='Cuti')
+            .first()
+        )
+        if not kd:
             return jsonify({'success': False, 'error': 'Data tidak ditemukan'})
-        
-        # Ambil data pegawai
-        pegawai = Pegawai.query.filter(Pegawai.NIP == dinas.NIP).first()
-        
-        # Ambil nama potongan
-        potongan = MfPot.query.filter(
-            MfPot.TINGKAT == dinas.PENEMPATAN_DINAS_LUAR,
-            MfPot.KATEGORI == 'CUTI'
-        ).first()
-        
+
+        potongan = AturanPotongan.query.filter_by(kategori='CUTI', tingkat=kd.sub_jenis).first()
         result = {
-            'transaksi_id': dinas.DINAS_TRANSAKSI_ID,
-            'nip': dinas.NIP,
-            'nama': pegawai.NAMA if pegawai else '-',
-            'tgl_awal': dinas.TGL_AWAL_DINAS_LUAR.strftime('%Y-%m-%d') if dinas.TGL_AWAL_DINAS_LUAR else '',
-            'tgl_akhir': dinas.TGL_AKHIR_DINAS_LUAR.strftime('%Y-%m-%d') if dinas.TGL_AKHIR_DINAS_LUAR else '',
-            'keterangan': dinas.KETERANGAN_DINAS_LUAR or '',
-            'jenis_cuti': dinas.PENEMPATAN_DINAS_LUAR or '',
-            'jenis_cuti_nama': potongan.NAMA_POT if potongan else dinas.PENEMPATAN_DINAS_LUAR,
-            'update_by': dinas.UPDATE_BY or '',
-            'update_date': dinas.UPDATE_DATE.strftime('%d-%b-%Y %H:%M') if dinas.UPDATE_DATE else ''
+            'transaksi_id': str(kd.id),
+            'nip': kd.pegawai.nip if kd.pegawai else '-',
+            'nama': kd.pegawai.nama if kd.pegawai else '-',
+            'tgl_awal': kd.tgl_awal.strftime('%Y-%m-%d') if kd.tgl_awal else '',
+            'tgl_akhir': kd.tgl_akhir.strftime('%Y-%m-%d') if kd.tgl_akhir else '',
+            'keterangan': kd.keterangan or '',
+            'jenis_cuti': kd.sub_jenis or '',
+            'jenis_cuti_nama': potongan.nama_potongan if potongan else (kd.sub_jenis or ''),
+            'update_by': kd.updated_by or '',
+            'update_date': kd.updated_at.strftime('%d-%b-%Y %H:%M') if kd.updated_at else '',
         }
-        
         return jsonify({'success': True, 'data': result})
-        
     except Exception as e:
-        import traceback
-        print("❌ ERROR in api_cuti_get:")
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)})
 
 
 def api_cuti_delete():
-    """API: Delete data Cuti"""
+    """API: Delete data Cuti."""
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
         transaksi_id = data.get('transaksi_id', '')
-        
-        if not transaksi_id:
-            return jsonify({'success': False, 'error': 'Transaksi ID tidak boleh kosong'})
-        
-        # Delete dari ABSENSI dulu (pakai nama kolom yang benar)
-        Absensi.query.filter(
-            Absensi.TRAKSAKSI_ID_FROM == transaksi_id  # ✅ TRAKSAKSI
-        ).delete()
-        
-        # Delete dari DINAS_LUAR
-        DinasLuar.query.filter(
-            DinasLuar.DINAS_TRANSAKSI_ID == transaksi_id,
-            DinasLuar.TRANSAKSI == 'Cuti'
-        ).delete()
-        
-        db.session.commit()
-        
+        if not transaksi_id or not str(transaksi_id).isdigit():
+            return jsonify({'success': False, 'error': 'Transaksi ID tidak valid'})
+
+        kd = KetidakhadiranDinas.query.filter_by(id=int(transaksi_id), kategori='Cuti').first()
+        if kd:
+            Absensi.query.filter_by(ref_transaksi_id=f"CUTI_{kd.id}").delete()
+            db.session.delete(kd)
+            db.session.commit()
+
         return jsonify({'success': True, 'message': 'Data Cuti berhasil dihapus'})
-        
     except Exception as e:
         db.session.rollback()
-        import traceback
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)})
 
 
 def api_cuti_cari():
-    """API: Cari data Cuti"""
+    """API: Cari data Cuti."""
     try:
-        filter_field1 = request.args.get('filter_field1', '')
-        filter_value1 = request.args.get('filter_value1', '')
-        filter_field2 = request.args.get('filter_field2', '')
-        filter_value2 = request.args.get('filter_value2', '')
-        
-        # Base query
-        query = db.session.query(
-            DinasLuar, Pegawai, MfPot
-        ).outerjoin(
-            Pegawai, DinasLuar.NIP == Pegawai.NIP
-        ).outerjoin(
-            MfPot, db.and_(
-                DinasLuar.PENEMPATAN_DINAS_LUAR == MfPot.TINGKAT,
-                MfPot.KATEGORI == 'CUTI'
+        f1 = request.args.get('filter_field1', '').strip()
+        v1 = request.args.get('filter_value1', '').strip()
+        f2 = request.args.get('filter_field2', '').strip()
+        v2 = request.args.get('filter_value2', '').strip()
+
+        query = (
+            db.session.query(KetidakhadiranDinas, Pegawai, AturanPotongan)
+            .join(Pegawai, KetidakhadiranDinas.pegawai_id == Pegawai.id)
+            .outerjoin(
+                AturanPotongan,
+                db.and_(
+                    KetidakhadiranDinas.sub_jenis == AturanPotongan.tingkat,
+                    AturanPotongan.kategori == 'CUTI',
+                ),
             )
-        ).filter(
-            DinasLuar.TRANSAKSI == 'Cuti'
+            .filter(KetidakhadiranDinas.kategori == 'Cuti')
         )
-        
-        # Filter
-        field_mapping = {
-            'NIP': Pegawai.NIP,
-            'Nama': Pegawai.NAMA,
-            'KeteranganCuti': DinasLuar.KETERANGAN_DINAS_LUAR,
-            'JenisCuti': MfPot.NAMA_POT,
+
+        fmap = {
+            'NIP': Pegawai.nip,
+            'Nama': Pegawai.nama,
+            'KeteranganCuti': KetidakhadiranDinas.keterangan,
+            'JenisCuti': AturanPotongan.nama_potongan,
         }
-        
-        if filter_field1 and filter_value1:
-            field = field_mapping.get(filter_field1)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value1}%'))
-        
-        if filter_field2 and filter_value2:
-            field = field_mapping.get(filter_field2)
-            if field is not None:
-                query = query.filter(field.ilike(f'%{filter_value2}%'))
-        
-        results = query.order_by(DinasLuar.UPDATE_DATE.desc()).limit(500).all()
-        
-        data = []
-        for i, (dl, peg, pot) in enumerate(results, 1):
-            data.append({
+        for fld, val in ((f1, v1), (f2, v2)):
+            if fld and val and fld in fmap:
+                query = query.filter(fmap[fld].ilike(f'%{val}%'))
+
+        results = query.order_by(KetidakhadiranDinas.updated_at.desc()).limit(500).all()
+        data = [
+            {
                 'no': i,
-                'transaksi_id': dl.DINAS_TRANSAKSI_ID,
-                'nip': dl.NIP,
-                'nama': peg.NAMA if peg else '-',
-                'tgl_awal': dl.TGL_AWAL_DINAS_LUAR.strftime('%d-%b-%Y') if dl.TGL_AWAL_DINAS_LUAR else '-',
-                'tgl_akhir': dl.TGL_AKHIR_DINAS_LUAR.strftime('%d-%b-%Y') if dl.TGL_AKHIR_DINAS_LUAR else '-',
-                'keterangan': dl.KETERANGAN_DINAS_LUAR or '-',
-                'jenis_cuti': pot.NAMA_POT if pot else dl.PENEMPATAN_DINAS_LUAR,
-                'update_by': f"{dl.UPDATE_BY} - {dl.UPDATE_DATE.strftime('%d-%b-%Y')}" if dl.UPDATE_DATE else '-'
-            })
-        
+                'transaksi_id': str(kd.id),
+                'nip': peg.nip,
+                'nama': peg.nama,
+                'tgl_awal': kd.tgl_awal.strftime('%d-%b-%Y') if kd.tgl_awal else '-',
+                'tgl_akhir': kd.tgl_akhir.strftime('%d-%b-%Y') if kd.tgl_akhir else '-',
+                'keterangan': kd.keterangan or '-',
+                'jenis_cuti': pot.nama_potongan if pot else (kd.sub_jenis or '-'),
+                'update_by': (
+                    f"{kd.updated_by or 'admin'} - {kd.updated_at.strftime('%d-%b-%Y')}"
+                    if kd.updated_at
+                    else '-'
+                ),
+            }
+            for i, (kd, peg, pot) in enumerate(results, 1)
+        ]
         return jsonify({'success': True, 'data': data, 'total': len(data)})
-        
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e), 'data': []})
 
 
 def api_cuti_get_jenis():
-    """API: Get list Jenis Cuti dari MfPot"""
+    """API: Get list Jenis Cuti dari AturanPotongan."""
     try:
-        potongan_list = MfPot.query.filter(
-            MfPot.KATEGORI == 'CUTI'
-        ).order_by(MfPot.TINGKAT).all()
-        
-        data = [{'tingkat': p.TINGKAT, 'nama': p.NAMA_POT, 'persen': p.PERSEN_POT} for p in potongan_list]
-        
+        potongan_list = (
+            AturanPotongan.query.filter_by(kategori='CUTI')
+            .order_by(AturanPotongan.tingkat.asc())
+            .all()
+        )
+        data = [
+            {'tingkat': p.tingkat, 'nama': p.nama_potongan, 'persen': float(p.persen_pot)}
+            for p in potongan_list
+        ]
         return jsonify({'success': True, 'data': data})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e), 'data': []})
 
 
 def api_cuti_get_filter_fields():
-    """API: Get list field untuk filter dropdown Cuti"""
-    try:
-        fields = [
-            {'field_id': 'NIP', 'field_name': 'NIP'},
-            {'field_id': 'Nama', 'field_name': 'Nama Pegawai'},
-            {'field_id': 'KeteranganCuti', 'field_name': 'Keterangan'},
-            {'field_id': 'JenisCuti', 'field_name': 'Jenis Cuti'},
-        ]
-        return jsonify({'success': True, 'data': fields})
-    except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+    fields = [
+        {'field_id': 'NIP', 'field_name': 'NIP'},
+        {'field_id': 'Nama', 'field_name': 'Nama Pegawai'},
+        {'field_id': 'KeteranganCuti', 'field_name': 'Keterangan Cuti'},
+        {'field_id': 'JenisCuti', 'field_name': 'Jenis Cuti'},
+    ]
+    return jsonify({'success': True, 'data': fields})
 
+
+# ==============================================================================
+# SAKIT & TIDAK HADIR
+# ==============================================================================
 
 def kepegawaian_pegawai_sakit():
-    """
-    Render halaman Kepegawaian Pegawai Sakit.
-    """
     return render_template('pages/dashboard_1/Kepegawaian Pegawai Sakit.html')
 
 
 def kepegawaian_pegawai_tidak_hadir():
-    """
-    Render halaman Kepegawaian Pegawai Tidak Hadir.
-    """
     return render_template('pages/dashboard_1/Kepegawaian Pegawai Tidak Hadir.html')
 
 
+# ==============================================================================
+# UPDATE PENDUKUNG
+# ==============================================================================
+
 def kepegawaian_update_pendukung():
-    """
-    Render halaman Kepegawaian Update Pendukung.
-    """
     return render_template('pages/dashboard_1/Kepegawaian Update Pendukung.html')
 
+
 def api_update_pendukung_search():
-    """
-    API: Cari data untuk Update Pendukung
-    Mirip dengan BtnRefresh_Click di VB.NET
-    """
+    """API: Cari data pelanggaran absensi (TLM, PSW, Sakit, Alpa) untuk Update Pendukung."""
     try:
-        periode = request.args.get('periode', '')  # Format: YYYY-MM
-        filter_field = request.args.get('filter_field', '')
-        filter_value = request.args.get('filter_value', '')
-        tingkatan = request.args.get('tingkatan', '')
-        
+        periode = request.args.get('periode', '').strip()
+        filter_field = request.args.get('filter_field', '').strip()
+        filter_value = request.args.get('filter_value', '').strip()
+        tingkatan = request.args.get('tingkatan', '').strip()
+
         if not periode or len(periode) < 7:
             return jsonify({'success': False, 'error': 'Periode tidak boleh kosong'})
-        
+
         tahun = int(periode[:4])
         bulan = int(periode[5:7])
-        
-        # Query 1: Absensi dengan TLM (keterlambatan) - BUKAN DinasLuar/Cuti/Sakit/Alpa
-        q1 = db.session.query(
-            Absensi.TRANSAKSI_IN.label('Transac'),
-            Absensi.TGL_KERJA.label('TglKerja'),
-            Absensi.PENDUKUNG_IN.label('pendukung'),
-            Absensi.TINGKAT_TLM.label('tingkat'),
-            Pegawai.NIP.label('FingerID'),
-            Pegawai.NAMA.label('Nama'),
-            Absensi.KET_IN.label('ket'),
-            db.literal('IN').label('Transaksi'),
-            MfGolongan.URUT_GOL.label('Urutan'),
-            Absensi.TRAKSAKSI_ID_FROM.label('TransaksiIDFrom')
-        ).join(
-            Pegawai, Absensi.NIP == Pegawai.NIP
-        ).outerjoin(
-            MfGolongan, Pegawai.GOL_ID == MfGolongan.GOL_ID
-        ).filter(
-            db.extract('year', Absensi.TGL_KERJA) == tahun,
-            db.extract('month', Absensi.TGL_KERJA) == bulan,
-            ~Absensi.TRANSAKSI_IN.in_(['DinasLuar', 'Cuti', 'sakit', 'Alpa']),
-            Absensi.TINGKAT_TLM != '',
-            Absensi.TINGKAT_TLM.isnot(None)
+        non_reguler = ['dinasluar', 'cuti', 'sakit', 'alpa']
+
+        q1 = (
+            db.session.query(
+                Absensi.transaksi_in.label('Transac'),
+                Absensi.tgl_kerja.label('TglKerja'),
+                Absensi.pendukung_in.label('pendukung'),
+                Absensi.tingkat_tlm.label('tingkat'),
+                Pegawai.nip.label('FingerID'),
+                Pegawai.nama.label('Nama'),
+                Absensi.ket_in.label('ket'),
+                db.literal('IN').label('Transaksi'),
+                MasterGolongan.urut_gol.label('Urutan'),
+                Absensi.ref_transaksi_id.label('TransaksiIDFrom'),
+            )
+            .join(Pegawai, Absensi.pegawai_id == Pegawai.id)
+            .outerjoin(MasterGolongan, Pegawai.golongan_id == MasterGolongan.id)
+            .filter(
+                db.extract('year', Absensi.tgl_kerja) == tahun,
+                db.extract('month', Absensi.tgl_kerja) == bulan,
+                ~db.func.lower(db.func.coalesce(Absensi.transaksi_in, '')).in_(non_reguler),
+                Absensi.tingkat_tlm.isnot(None),
+                Absensi.tingkat_tlm != '',
+            )
         )
-        
-        # Query 2: Absensi Alpa/Sakit
-        q2 = db.session.query(
-            Absensi.TRANSAKSI_IN.label('Transac'),
-            Absensi.TGL_KERJA.label('TglKerja'),
-            Absensi.PENDUKUNG_IN.label('pendukung'),
-            db.case(
-                (Absensi.TRANSAKSI_IN == 'Alpa', 'Ijin'),
-                else_=Absensi.TRANSAKSI_IN
-            ).label('tingkat'),
-            Pegawai.NIP.label('FingerID'),
-            Pegawai.NAMA.label('Nama'),
-            Absensi.KET_IN.label('ket'),
-            db.literal('IN').label('Transaksi'),
-            MfGolongan.URUT_GOL.label('Urutan'),
-            Absensi.TRAKSAKSI_ID_FROM.label('TransaksiIDFrom')
-        ).join(
-            Pegawai, Absensi.NIP == Pegawai.NIP
-        ).outerjoin(
-            MfGolongan, Pegawai.GOL_ID == MfGolongan.GOL_ID
-        ).filter(
-            db.extract('year', Absensi.TGL_KERJA) == tahun,
-            db.extract('month', Absensi.TGL_KERJA) == bulan,
-            Absensi.TRANSAKSI_IN.in_(['Alpa', 'sakit']),
-            Absensi.TINGKAT_TLM != '',
-            Absensi.TINGKAT_TLM.isnot(None)
+
+        q2 = (
+            db.session.query(
+                Absensi.transaksi_in.label('Transac'),
+                Absensi.tgl_kerja.label('TglKerja'),
+                Absensi.pendukung_in.label('pendukung'),
+                db.case(
+                    (db.func.lower(Absensi.transaksi_in) == 'alpa', 'Ijin'),
+                    else_=Absensi.transaksi_in,
+                ).label('tingkat'),
+                Pegawai.nip.label('FingerID'),
+                Pegawai.nama.label('Nama'),
+                Absensi.ket_in.label('ket'),
+                db.literal('IN').label('Transaksi'),
+                MasterGolongan.urut_gol.label('Urutan'),
+                Absensi.ref_transaksi_id.label('TransaksiIDFrom'),
+            )
+            .join(Pegawai, Absensi.pegawai_id == Pegawai.id)
+            .outerjoin(MasterGolongan, Pegawai.golongan_id == MasterGolongan.id)
+            .filter(
+                db.extract('year', Absensi.tgl_kerja) == tahun,
+                db.extract('month', Absensi.tgl_kerja) == bulan,
+                db.func.lower(db.func.coalesce(Absensi.transaksi_in, '')).in_(['alpa', 'sakit']),
+            )
         )
-        
-        # Query 3: Absensi dengan PSW (pulang sebelum waktunya)
-        q3 = db.session.query(
-            Absensi.TRANSAKSI_OUT.label('Transac'),
-            Absensi.TGL_KERJA.label('TglKerja'),
-            Absensi.PENDUKUNG_OUT.label('pendukung'),
-            Absensi.TINGKAT_PSW.label('tingkat'),
-            Pegawai.NIP.label('FingerID'),
-            Pegawai.NAMA.label('Nama'),
-            Absensi.KET_OUT.label('ket'),
-            db.literal('OUT').label('Transaksi'),
-            MfGolongan.URUT_GOL.label('Urutan'),
-            Absensi.TRAKSAKSI_ID_FROM.label('TransaksiIDFrom')
-        ).join(
-            Pegawai, Absensi.NIP == Pegawai.NIP
-        ).outerjoin(
-            MfGolongan, Pegawai.GOL_ID == MfGolongan.GOL_ID
-        ).filter(
-            db.extract('year', Absensi.TGL_KERJA) == tahun,
-            db.extract('month', Absensi.TGL_KERJA) == bulan,
-            ~Absensi.TRANSAKSI_IN.in_(['DinasLuar', 'Cuti', 'sakit', 'Alpa']),
-            Absensi.TINGKAT_PSW != '',
-            Absensi.TINGKAT_PSW.isnot(None)
+
+        q3 = (
+            db.session.query(
+                Absensi.transaksi_out.label('Transac'),
+                Absensi.tgl_kerja.label('TglKerja'),
+                Absensi.pendukung_out.label('pendukung'),
+                Absensi.tingkat_psw.label('tingkat'),
+                Pegawai.nip.label('FingerID'),
+                Pegawai.nama.label('Nama'),
+                Absensi.ket_out.label('ket'),
+                db.literal('OUT').label('Transaksi'),
+                MasterGolongan.urut_gol.label('Urutan'),
+                Absensi.ref_transaksi_id.label('TransaksiIDFrom'),
+            )
+            .join(Pegawai, Absensi.pegawai_id == Pegawai.id)
+            .outerjoin(MasterGolongan, Pegawai.golongan_id == MasterGolongan.id)
+            .filter(
+                db.extract('year', Absensi.tgl_kerja) == tahun,
+                db.extract('month', Absensi.tgl_kerja) == bulan,
+                ~db.func.lower(db.func.coalesce(Absensi.transaksi_in, '')).in_(non_reguler),
+                Absensi.tingkat_psw.isnot(None),
+                Absensi.tingkat_psw != '',
+            )
         )
-        
-        # Filter tambahan
+
         if filter_field and filter_value:
-            if filter_field == 'NIP':
-                q1 = q1.filter(Pegawai.NIP.ilike(f'%{filter_value}%'))
-                q2 = q2.filter(Pegawai.NIP.ilike(f'%{filter_value}%'))
-                q3 = q3.filter(Pegawai.NIP.ilike(f'%{filter_value}%'))
-            elif filter_field == 'Nama':
-                q1 = q1.filter(Pegawai.NAMA.ilike(f'%{filter_value}%'))
-                q2 = q2.filter(Pegawai.NAMA.ilike(f'%{filter_value}%'))
-                q3 = q3.filter(Pegawai.NAMA.ilike(f'%{filter_value}%'))
-        
+            col = Pegawai.nip if filter_field == 'NIP' else (Pegawai.nama if filter_field == 'Nama' else None)
+            if col is not None:
+                q1 = q1.filter(col.ilike(f'%{filter_value}%'))
+                q2 = q2.filter(col.ilike(f'%{filter_value}%'))
+                q3 = q3.filter(col.ilike(f'%{filter_value}%'))
+
         if tingkatan:
-            q1 = q1.filter(Absensi.TINGKAT_TLM == tingkatan)
-            q3 = q3.filter(Absensi.TINGKAT_PSW == tingkatan)
-        
-        # Union all queries - lalu convert ke list biasa (hindari subquery)
-        results_q1 = q1.all()
-        results_q2 = q2.all()
-        results_q3 = q3.all()
-        
-        # Gabungkan semua hasil
-        all_results = list(results_q1) + list(results_q2) + list(results_q3)
-        
-        # Format dan urutkan
+            q1 = q1.filter(Absensi.tingkat_tlm == tingkatan)
+            q3 = q3.filter(Absensi.tingkat_psw == tingkatan)
+
+        all_results = list(q1.all()) + list(q2.all()) + list(q3.all())
         formatted = []
         for row in all_results:
             formatted.append({
                 'tgl_kerja': row.TglKerja,
-                'pendukung': row.pendukung,
+                'pendukung': bool(row.pendukung),
                 'tingkat': row.tingkat,
                 'nip': row.FingerID,
                 'nama': row.Nama,
@@ -2059,17 +1519,14 @@ def api_update_pendukung_search():
                 'transaksi_id_from': row.TransaksiIDFrom,
                 'urutan': row.Urutan or 999,
             })
-        
-        # Urutkan: by TglKerja, Urutan, Nama
-        formatted.sort(key=lambda x: (x['tgl_kerja'] or '', x['urutan'], x['nama'] or ''))
-        
-        # Format final
-        data = []
-        for i, item in enumerate(formatted, 1):
-            data.append({
+
+        formatted.sort(key=lambda x: (str(x['tgl_kerja'] or ''), x['urutan'], x['nama'] or ''))
+
+        data = [
+            {
                 'no': i,
                 'tgl_kerja': item['tgl_kerja'].strftime('%d-%b-%Y') if item['tgl_kerja'] else '-',
-                'pendukung': item['pendukung'] == 'Y' if item['pendukung'] else False,
+                'pendukung': item['pendukung'],
                 'tingkat': item['tingkat'] or '',
                 'nip': item['nip'] or '',
                 'nama': item['nama'] or '',
@@ -2077,138 +1534,96 @@ def api_update_pendukung_search():
                 'transaksi': item['transaksi'] or '',
                 'transac': item['transac'] or '',
                 'transaksi_id_from': item['transaksi_id_from'] or '',
-            })
-        
-        # Batasi 1000 data
-        data = data[:1000]
-        
-        return jsonify({
-            'success': True,
-            'data': data,
-            'total': len(data)
-        })
-        
+            }
+            for i, item in enumerate(formatted[:1000], 1)
+        ]
+        return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        import traceback
-        print("❌ ERROR in api_update_pendukung_search:")
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e), 'data': []})
 
 
 def api_update_pendukung_save():
-    """
-    API: Simpan Update Pendukung
-    Mirip dengan BtnSave_Click di VB.NET
-    """
+    """API: Simpan Update Pendukung."""
     try:
-        data = request.get_json()
-        print("📥 Data Update Pendukung:", len(data.get('items', [])), 'items')
-        
+        data = request.get_json() or {}
         items = data.get('items', [])
-        
         if not items:
-            return jsonify({'success': False, 'error': 'Data tidak boleh kosong'})
-        
+            return jsonify({'success': False, 'error': 'Tidak ada data untuk disimpan'})
+
         saved_count = 0
-        
         for item in items:
-            tgl_kerja = item.get('tgl_kerja', '')
-            nip = item.get('nip', '')
-            pendukung = 'Y' if item.get('pendukung', False) else 'N'
-            keterangan = item.get('keterangan', '') or ''
-            transaksi = item.get('transaksi', '')  # 'IN' atau 'OUT'
-            transac = item.get('transac', '')  # DinasLuar, Cuti, sakit, Alpa, dll
+            tgl_kerja = _safe_date(item.get('tgl_kerja'))
+            nip = (item.get('nip') or '').strip()
+            pendukung = bool(item.get('pendukung', False))
+            keterangan = (item.get('keterangan') or '').strip()
+            transaksi = item.get('transaksi', '')
+            transac = item.get('transac', '')
             transaksi_id_from = item.get('transaksi_id_from', '')
-            
+
             if not tgl_kerja or not nip:
                 continue
-            
-            try:
-                tgl_kerja_date = datetime.strptime(tgl_kerja, '%d-%b-%Y')
-            except:
+
+            peg = Pegawai.query.filter_by(nip=nip).first()
+            if not peg:
                 continue
-            
-            # Cari absensi by NIP dan TGL_KERJA
-            absensi = Absensi.query.filter(
-                Absensi.NIP == nip,
-                db.func.date(Absensi.TGL_KERJA) == tgl_kerja_date.date()
-            ).first()
-            
+
+            absensi = Absensi.query.filter_by(pegawai_id=peg.id, tgl_kerja=tgl_kerja).first()
             if not absensi:
                 continue
-            
-            # Jika transaksi adalah DinasLuar/Cuti/Sakit/Alpa
-            if transac.upper() in ['DINASLUAR', 'CUTI', 'SAKIT', 'ALPA']:
-                # Update Absensi (IN dan OUT)
-                absensi.PENDUKUNG_IN = pendukung
-                absensi.KET_IN = keterangan[:850] if keterangan else None
-                absensi.UPDATE_IN_BY = 'admin'
-                absensi.UPDATE_IN_DATE = datetime.now()
-                absensi.PENDUKUNG_OUT = pendukung
-                absensi.KET_OUT = keterangan[:850] if keterangan else None
-                absensi.UPDATE_OUT_BY = 'admin'
-                absensi.UPDATE_OUT_DATE = datetime.now()
-                
-                # Update DinasLuar jika ada
-                if transaksi_id_from:
-                    dinas = DinasLuar.query.filter(
-                        DinasLuar.NIP == nip,
-                        DinasLuar.TRANSAKSI == transac,
-                        DinasLuar.DINAS_TRANSAKSI_ID == transaksi_id_from
-                    ).first()
-                    
-                    if dinas:
-                        dinas.KETERANGAN_DINAS_LUAR = keterangan[:450] if keterangan else None
-                        dinas.PENDUKUNG = pendukung
-                        dinas.UPDATE_BY = 'admin'
-                        dinas.UPDATE_DATE = datetime.now()
+
+            now = datetime.now()
+            actor = _actor()
+
+            if transac.upper() in ('DINASLUAR', 'CUTI', 'SAKIT', 'ALPA'):
+                absensi.pendukung_in = pendukung
+                absensi.ket_in = keterangan[:500] if keterangan else None
+                absensi.updated_in_by = actor
+                absensi.updated_in_at = now
+                absensi.pendukung_out = pendukung
+                absensi.ket_out = keterangan[:500] if keterangan else None
+                absensi.updated_out_by = actor
+                absensi.updated_out_at = now
+
+                if transaksi_id_from and str(transaksi_id_from).split('_')[-1].isdigit():
+                    kd_id = int(str(transaksi_id_from).split('_')[-1])
+                    dinas = db.session.get(KetidakhadiranDinas, kd_id)
+                    if dinas and dinas.pegawai_id == peg.id:
+                        dinas.keterangan = keterangan[:500] if keterangan else dinas.keterangan
+                        dinas.pendukung_valid = pendukung
+                        dinas.updated_by = actor
             else:
-                # Update Absensi IN atau OUT saja
                 if transaksi == 'IN':
-                    absensi.PENDUKUNG_IN = pendukung
-                    absensi.KET_IN = keterangan[:850] if keterangan else None
-                    absensi.UPDATE_IN_BY = 'admin'
-                    absensi.UPDATE_IN_DATE = datetime.now()
+                    absensi.pendukung_in = pendukung
+                    absensi.ket_in = keterangan[:500] if keterangan else None
+                    absensi.updated_in_by = actor
+                    absensi.updated_in_at = now
                 elif transaksi == 'OUT':
-                    absensi.PENDUKUNG_OUT = pendukung
-                    absensi.KET_OUT = keterangan[:850] if keterangan else None
-                    absensi.UPDATE_OUT_BY = 'admin'
-                    absensi.UPDATE_OUT_DATE = datetime.now()
-            
+                    absensi.pendukung_out = pendukung
+                    absensi.ket_out = keterangan[:500] if keterangan else None
+                    absensi.updated_out_by = actor
+                    absensi.updated_out_at = now
+
             saved_count += 1
-        
+
         db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': f'{saved_count} data berhasil diupdate'
-        })
-        
+        return jsonify({'success': True, 'message': f'{saved_count} data berhasil diupdate'})
     except Exception as e:
         db.session.rollback()
-        import traceback
-        print("❌ ERROR in api_update_pendukung_save:")
-        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)})
 
 
 def api_update_pendukung_get_tingkatan():
-    """API: Get list Tingkatan dari MfPot"""
+    """API: Get list Tingkatan dari AturanPotongan."""
     try:
-        tingkatan_list = db.session.query(MfPot.TINGKAT).distinct().order_by(MfPot.TINGKAT).all()
-        data = [t[0] for t in tingkatan_list if t[0]]
-        return jsonify({'success': True, 'data': data})
+        rows = db.session.query(AturanPotongan.tingkat).distinct().order_by(AturanPotongan.tingkat).all()
+        return jsonify({'success': True, 'data': [r[0] for r in rows if r[0]]})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e), 'data': []})
 
 
 def api_update_pendukung_get_filter_fields():
-    """API: Get list field untuk filter"""
-    try:
-        fields = [
-            {'field_id': 'NIP', 'field_name': 'NIP'},
-            {'field_id': 'Nama', 'field_name': 'Nama Pegawai'},
-        ]
-        return jsonify({'success': True, 'data': fields})
-    except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+    fields = [
+        {'field_id': 'NIP', 'field_name': 'NIP'},
+        {'field_id': 'Nama', 'field_name': 'Nama Pegawai'},
+    ]
+    return jsonify({'success': True, 'data': fields})

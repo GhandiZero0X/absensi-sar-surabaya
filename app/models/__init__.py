@@ -1,22 +1,66 @@
-# app/models/__init__.py
-from app.models.pegawaiModel import Pegawai
-from app.models.absensiModel import Absensi
-from app.models.kalenderModel import MfKalender
-from app.models.unitKerjaModel import MfUnitKerja
-from app.models.dinasLuarModel import DinasLuar
-from app.models.sprinHeaderModel import SprinHeader
-from app.models.classModel import MfClass
-from app.models.potModel import MfPot
-from app.models.jamKerjaModel import MfJamKerja
-from app.models.jabatanModel import MfJabatan
-from app.models.groupJabatanModel import MfGroupJabatan
-from app.models.subGroupJabatanModel import MfSubGroupJabatan
-from app.models.loadFingerModel import MfLoadFinger
-from app.models.logTransaksiModel import LogTransaksi
-from app.models.logTransaksiBackupModel import LogTransaksiBackup
-from app.models.joblistModel import MfJoblist
-from app.models.jabatanKegiatanModel import MfJabatanKegiatan
-from app.models.tunjanganModel import MfTunjangan
-from app.models.userAccountModel import UserAccount
-from app.models.formModel import MfForm
-from app.models.hakAksesFormModel import HakAksesForm
+from app.models.organisasi import (
+    UnitKerja,
+    Jabatan,
+    MasterGolongan,
+    MasterTunkinClass,
+    Pegawai,
+    RiwayatKepegawaian,
+)
+from app.models.auth import Role, User, UserRole, AuditLog
+from app.models.master_absensi import (
+    Kalender,
+    MesinFingerprint,
+    JamKerjaShift,
+    AturanPotongan,
+    MasterTunjangan,
+)
+from app.models.absensi import (
+    LogFingerMentah,
+    Absensi,
+    Lembur,
+    Sprin,
+    KetidakhadiranDinas,
+)
+from app.models.siaga import (
+    MasterFungsionalSiaga,
+    TimSiaga,
+    TimSiagaAnggota,
+    JadwalSiaga,
+    OtorisasiSiaga,
+)
+from app.models.kinerja import MasterButirKegiatan, SkpPegawai, BukuHarian
+from app.models.konten import MediaInformasi, KritikSaran, AppSetting
+
+__all__ = [
+    'UnitKerja',
+    'Jabatan',
+    'MasterGolongan',
+    'MasterTunkinClass',
+    'Pegawai',
+    'RiwayatKepegawaian',
+    'Role',
+    'User',
+    'UserRole',
+    'AuditLog',
+    'Kalender',
+    'MesinFingerprint',
+    'JamKerjaShift',
+    'AturanPotongan',
+    'MasterTunjangan',
+    'LogFingerMentah',
+    'Absensi',
+    'Lembur',
+    'Sprin',
+    'KetidakhadiranDinas',
+    'MasterFungsionalSiaga',
+    'TimSiaga',
+    'TimSiagaAnggota',
+    'JadwalSiaga',
+    'OtorisasiSiaga',
+    'MasterButirKegiatan',
+    'SkpPegawai',
+    'BukuHarian',
+    'MediaInformasi',
+    'KritikSaran',
+    'AppSetting',
+]

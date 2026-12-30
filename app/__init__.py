@@ -1,53 +1,68 @@
 # app/__init__.py
+import click
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
-from datetime import timedelta
+from flask_migrate import Migrate
 from config import Config
 
 db = SQLAlchemy()
+migrate = Migrate()
 
-# ============================================================
-# IMPORT SEMUA MODEL DI LEVEL MODULE — sebelum create_app()
-# Supaya SQLAlchemy bisa resolve semua relationship string
-# ============================================================
-from app.models.pegawaiModel import Pegawai
-from app.models.absensiModel import Absensi
-from app.models.kalenderModel import MfKalender
-from app.models.unitKerjaModel import MfUnitKerja
-from app.models.dinasLuarModel import DinasLuar
-from app.models.sprinHeaderModel import SprinHeader
-from app.models.classModel import MfClass
-from app.models.potModel import MfPot
-from app.models.jamKerjaModel import MfJamKerja
-from app.models.jabatanModel import MfJabatan
-from app.models.groupJabatanModel import MfGroupJabatan
-from app.models.subGroupJabatanModel import MfSubGroupJabatan
-from app.models.loadFingerModel import MfLoadFinger
-from app.models.logTransaksiModel import LogTransaksi
-from app.models.logTransaksiBackupModel import LogTransaksiBackup
-from app.models.joblistModel import MfJoblist
-from app.models.jabatanKegiatanModel import MfJabatanKegiatan
-from app.models.tunjanganModel import MfTunjangan
-from app.models.userAccountModel import UserAccount
-from app.models.formModel import MfForm
-from app.models.hakAksesFormModel import HakAksesForm
+# Import semua model di level module agar SQLAlchemy & Alembic mendeteksi seluruh tabel
+import app.models  # noqa: E402, F401
+
+
+def _register_cli_commands(app):
+    """Daftarkan perintah Flask CLI untuk seeder dan reset database lokal."""
+
+    @app.cli.command('seed')
+    def seed_command():
+        """Jalankan seluruh seeder secara idempoten."""
+        from app.seeds import seed_all
+
+        seed_all()
+        click.echo('Seeder database berhasil dijalankan.')
+
+    @app.cli.command('fresh-db')
+    @click.option('--yes', is_flag=True, help='Konfirmasi drop seluruh tabel sebelum migrasi ulang.')
+    def fresh_db_command(yes):
+        """Drop semua tabel, jalankan migrasi dari nol, lalu jalankan seeder."""
+        from flask_migrate import upgrade
+        from sqlalchemy import text
+        from app.seeds import seed_all
+
+        if not yes:
+            click.confirm(
+                'Ini akan menghapus seluruh tabel di database target dan menjalankan ulang migrasi + seeder. Lanjutkan?',
+                abort=True,
+            )
+
+        db.session.execute(text('SET FOREIGN_KEY_CHECKS = 0'))
+        rows = db.session.execute(text('SHOW TABLES')).fetchall()
+        for (tbl,) in rows:
+            db.session.execute(text(f'DROP TABLE IF EXISTS `{tbl}`'))
+        db.session.execute(text('SET FOREIGN_KEY_CHECKS = 1'))
+        db.session.commit()
+
+        upgrade()
+        seed_all()
+        click.echo('Fresh migration dan seeder selesai dijalankan.')
 
 
 def create_app():
     app = Flask(
         __name__,
         template_folder='templates',
-        static_folder='static'
+        static_folder='static',
     )
     app.config.from_object(Config)
 
-    # === KONFIGURASI SESSION ===
-    app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
-    app.config['SESSION_PERMANENT'] = True
-
     db.init_app(app)
+    migrate.init_app(app, db)
 
     from app.routes.routes import main
     app.register_blueprint(main)
+
+    _register_cli_commands(app)
 
     return app
