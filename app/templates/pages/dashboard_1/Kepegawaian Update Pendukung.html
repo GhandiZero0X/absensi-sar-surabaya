@@ -130,7 +130,6 @@ $(document).ready(function() {
         $('#tableBody').html('<tr><td colspan="7"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Memuat data...</td></tr>');
 
         $.get('/api/update-pendukung/search', params, function(r) {
-            console.log('🔍 Search response:', r);
             const $tbody = $('#tableBody').empty();
             
             if (r.success && r.data.length) {
@@ -232,8 +231,6 @@ $(document).ready(function() {
             .addClass('alert-' + type).show();
         $('#alertMessage').text(msg);
     }
-
-    console.log('✅ Update Pendukung - Halaman siap');
 });
 </script>
 {% endblock %}

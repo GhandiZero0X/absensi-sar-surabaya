@@ -350,8 +350,6 @@
 {% block script %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    console.log("[Kepegawaian] Script mulai...");
-
     const form = document.getElementById("formDataPegawai");
     const alertBox = document.getElementById("formAlert");
     const nipField = document.getElementById("fieldNip");
@@ -360,10 +358,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Guard: hanya cek elemen penting yang ADA di HTML
     if (!form || !alertBox || !nipField || !isKeluarField) {
-        console.error("[Kepegawaian] Elemen penting tidak ditemukan!");
         return;
     }
-    console.log("[Kepegawaian] Elemen OK, pasang handler...");
 
     // Helper alert
     function showAlert(message, type) {
@@ -427,7 +423,6 @@ document.addEventListener("DOMContentLoaded", function () {
                         // Tidak ada → record baru, form tetap bisa diisi
                         nipField.readOnly = false;
                         if (btnDelete) btnDelete.classList.add("d-none");
-                        console.log("Record baru untuk NIP:", nip);
                     }
                 })
                 .catch(() => showAlert("Gagal menghubungi server.", "danger"));
@@ -437,10 +432,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // ✅ SIMPAN (Insert/Update)
     form.addEventListener("submit", function (e) {
         e.preventDefault();
-        console.log("[Kepegawaian] Submit ditekan!");
 
         const payload = collectFormData();
-        console.log("📤 Data dikirim:", payload);
 
         if (!payload.nip) {
             showAlert("NIP tidak boleh kosong.", "warning");
@@ -495,8 +488,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 .catch(() => showAlert("Gagal menghubungi server.", "danger"));
         });
     }
-
-    console.log("[Kepegawaian] Handler terpasang. Siap input/edit!");
 });
 </script>
 {% endblock %}

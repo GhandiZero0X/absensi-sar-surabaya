@@ -60,6 +60,16 @@ Thumbs.db
 # Development assets, raw frontend templates, SQL dumps & docs
 development/
 PROJECT_MAP.md
+AUDIT_REPORT.md
+DB_REDESIGN_PLAN.md
+
+# Runtime uploaded files (keep folders clean from temporary/test uploads)
+app/static/dokumen_file/*
+!app/static/dokumen_file/.gitkeep
+app/static/static_home/img/slides/*
+!app/static/static_home/img/slides/.gitkeep
+app/static/paraf/*
+!app/static/paraf/.gitkeep
 
 # Logs
 *.log

@@ -281,7 +281,6 @@ $(document).ready(function() {
             tgl: tgl,
             shift: shift
         }, function(r) {
-            console.log('🔍 Jadwal response:', r);
             if (r.success) {
                 guidLog = r.guid_log;
                 jadwalData = r.jadwal || [];
@@ -480,7 +479,6 @@ $(document).ready(function() {
         $('#searchPegawai').val(nama + ' (' + nip + ')');
         $('#selectedNIP').val(nip);
         $('#pegawaiDropdown').hide();
-        console.log('✅ Selected:', nip, nama);
     });
 
     $(document).on('click', function(e) {
@@ -594,8 +592,6 @@ $(document).ready(function() {
         $('#alertMessage').text(msg);
         setTimeout(function() { a.addClass('d-none').hide(); }, 5000);
     }
-
-    console.log('✅ Jadwal Ulang Piket Siaga - Halaman siap');
 });
 </script>
 {% endblock %}

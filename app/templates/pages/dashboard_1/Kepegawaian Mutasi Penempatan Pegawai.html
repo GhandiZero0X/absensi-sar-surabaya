@@ -223,7 +223,6 @@ $(document).ready(function() {
         $('#searchPegawai').val(nama + ' (' + nip + ')');
         $('#selectedNIP').val(nip);
         $('#pegawaiDropdown').hide();
-        console.log('✅ Selected:', nip, nama);
     });
 
     $(document).on('click', function(e) {
@@ -243,7 +242,6 @@ $(document).ready(function() {
         if (pesertaList.find(p => p.nip === nip)) { showAlert('warning', 'Pegawai sudah ada di daftar!'); return; }
 
         pesertaList.push({ nip: nip, nama: nama });
-        console.log('✅ Peserta ditambahkan:', nip);
         renderTable();
         $('#searchPegawai, #selectedNIP').val('');
     });
@@ -296,8 +294,6 @@ $(document).ready(function() {
             is_edit: isEdit
         };
 
-        console.log('📤 Sending:', data);
-
         const $btn = $(this).prop('disabled', true).html('<i class="bi bi-hourglass-split me-1"></i>Menyimpan...');
 
         $.ajax({
@@ -306,7 +302,6 @@ $(document).ready(function() {
             contentType: 'application/json',
             data: JSON.stringify(data),
             success: function(r) {
-                console.log('✅ Response:', r);
                 if (r.success) {
                     isEdit = true;
                     $('#isEdit').val('true');
@@ -336,7 +331,6 @@ $(document).ready(function() {
         const $btn = $(this).prop('disabled', true).html('<i class="bi bi-hourglass-split me-1"></i>');
 
         $.get('/api/mutasi/get', { no_sk: noSK }, function(r) {
-            console.log('🔍 Load response:', r);
             if (r.success) {
                 const d = r.data;
                 $('#tglMutasi').val(d.header.tgl_mutasi);
@@ -379,7 +373,6 @@ $(document).ready(function() {
             contentType: 'application/json',
             data: JSON.stringify({ no_sk: noSK }),
             success: function(r) {
-                console.log('🗑️ Delete response:', r);
                 if (r.success) {
                     resetForm();
                     showAlert('success', r.message);
@@ -419,7 +412,6 @@ $(document).ready(function() {
         renderTable();
         hideAlert();
         $('#searchPegawai, #selectedNIP').val('');
-        console.log('🔄 Form direset');
     }
 
     // ============================================
@@ -433,8 +425,6 @@ $(document).ready(function() {
     function hideAlert() {
         $('#alertContainer').addClass('d-none').hide();
     }
-
-    console.log('✅ Mutasi Penempatan - Halaman siap');
 });
 </script>
 {% endblock %}

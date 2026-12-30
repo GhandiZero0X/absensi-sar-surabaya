@@ -230,8 +230,6 @@
         clearTimeout(searchTimeout);
         const kw = this.value.trim();
         
-        console.log('🔍 Mencari pegawai:', kw);
-        
         if (kw.length < 2) { 
             searchResults.style.display = 'none'; 
             return; 
@@ -241,8 +239,6 @@
             fetch(`/api/tim-siaga/search-pegawai?keyword=${encodeURIComponent(kw)}`)
                 .then(res => res.json())
                 .then(result => {
-                    console.log('📋 Hasil search:', result);
-                    
                     if (result.data && result.data.length > 0) {
                         searchResults.innerHTML = '';
                         result.data.forEach(p => {
@@ -284,8 +280,6 @@
     });
     
     function addAnggota(nip, nama) {
-        console.log('✅ Menambahkan anggota:', nip, nama);
-        
         if (anggotaTable.find(a => a.nip === nip)) {
             alert('Pegawai sudah ada di tabel!');
             return;
@@ -297,8 +291,6 @@
         searchResults.style.display = 'none';
         searchInput.value = '';
         searchInput.focus();
-        
-        console.log('📋 Anggota table sekarang:', anggotaTable);
     }
     
     function renderAnggota() {
@@ -406,8 +398,6 @@
             is_new: isNew
         };
         
-        console.log('💾 Data yang akan disimpan:', data);
-        
         const btn = this;
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Menyimpan...';
@@ -419,7 +409,6 @@
         })
         .then(res => res.json())
         .then(result => {
-            console.log('📋 Hasil save:', result);
             if (result.error) {
                 alert('❌ ' + result.error);
             } else {
@@ -482,7 +471,6 @@
         document.getElementById('lblUpdate').textContent = '';
         anggotaTable = [];
         renderAnggota();
-        console.log('🆕 Form dikosongkan');
     }
     
     // Auto-load jika URL membawa ?guid=...
