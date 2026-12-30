@@ -2595,6 +2595,1138 @@ INSERT INTO MF_ESELON (ESELON, URUT_ESELON) VALUES
 ('-', 4),
 ('', 5);
 
+SET FOREIGN_KEY_CHECKS = 0;
+SET FOREIGN_KEY_CHECKS = 1;
+SELECT * FROM MF_TIM_SIAGA WHERE BULAN_PERIODE='04' AND TAHUN_PERIODE='2019' AND SHIFT='1' AND IS_AKTIF='Y';
+
+SELECT TOTAL_TLM, TOTAL_PSW FROM ABSENSI WHERE TOTAL_TLM > 0 LIMIT 5;
+
+SELECT DISTINCT TINGKAT FROM MF_POT;
+
+SELECT TINGKAT, TINDAKAN, PERSEN_POT, DURASI_POT, SATUAN_DURASI FROM MF_POT;
+
+SHOW CREATE TABLE MF_JAM_KERJA;
+
+DELETE FROM MF_JAM_KERJA WHERE JAM_KERJA_ID = 0;
+
+ALTER TABLE MF_JAM_KERJA MODIFY JAM_KERJA_ID INT NOT NULL AUTO_INCREMENT;
+
+SHOW TRIGGERS WHERE `Table` = 'log_transaksi';
+
+DESCRIBE log_transaksi_backup;
+
+-- Lihat semua kolom di tabel ABSENSI
+DESCRIBE ABSENSI;
+
+-- MySQL/MariaDB pakai LIMIT
+SELECT * FROM ABSENSI LIMIT 5;
+
+-- Bandingkan FINGER_ID di ABSENSI dengan NIP di PEGAWAI
+-- Coba join via FINGER_ID
+SELECT 
+    a.FINGER_ID,
+    a.NIP AS absensi_nip,
+    p.NIP AS pegawai_nip,
+    p.NAMA,
+    a.TGL_KERJA
+FROM ABSENSI a
+LEFT JOIN PEGAWAI p ON a.FINGER_ID = p.NIP
+LIMIT 10;
+
+-- Coba join via NIP
+SELECT 
+    a.NIP AS absensi_nip,
+    p.NIP AS pegawai_nip,
+    p.NAMA,
+    a.TGL_KERJA
+FROM ABSENSI a
+LEFT JOIN PEGAWAI p ON a.NIP = p.NIP
+LIMIT 10;
+
+-- Lihat nilai UNIT_KERJA_ID yang ada di PEGAWAI
+SELECT DISTINCT UNIT_KERJA_ID FROM PEGAWAI;
+
+-- Lihat mapping UNIT_KERJA_ID ke NAMA_UNIT_KERJA
+SELECT UNIT_KERJA_ID, NAMA_UNIT_KERJA
+FROM MF_UNIT_KERJA
+ORDER BY URUT_REPORT;
+
+-- Cek jumlah data kalender
+SELECT COUNT(*) AS total, MIN(TGL_KERJA) AS tgl_awal, MAX(TGL_KERJA) AS tgl_akhir
+FROM KALENDER;
+
+-- Lihat kalender hari kerja untuk awal 2023 - 2024
+SELECT TGL_KERJA, IS_LIBUR, KET
+FROM KALENDER
+WHERE IS_LIBUR = 'N'
+  AND TGL_KERJA BETWEEN '2023-01-01' AND '2024-11-26';
+  
+-- Test query join (coba pakai FINGER_ID dulu, kalau null semua coba ganti ke NIP)
+SELECT 
+    a.*,
+    p.NIP,
+    p.NAMA,
+    p.UNIT_KERJA_ID
+FROM ABSENSI a
+JOIN PEGAWAI p ON a.ABSENSI_ID = p.ABSENSI_ID
+JOIN KALENDER k ON a.TGL_KERJA = k.TGL_KERJA
+WHERE a.TGL_KERJA BETWEEN '2015-01-01' AND '2015-12-31'
+  AND k.IS_LIBUR = 'N'
+LIMIT 10;
+
+-- Lihat struktur ABSENSI yang sebenarnya
+DESCRIBE ABSENSI;
+
+-- Cek apakah ada kolom NIP di ABSENSI
+SELECT * FROM ABSENSI LIMIT 5;
+
+-- Cek struktur TIME_RECORDER (mungkin jembatan ke PEGAWAI)
+DESCRIBE TIME_RECORDER;
+
+-- Cek isi TIME_RECORDER
+SELECT * FROM TIME_RECORDER LIMIT 5;
+
+SELECT MIN(TGL_KERJA), MAX(TGL_KERJA) FROM KALENDER;
+
+-- 1. Lihat semua kolom ABSENSI
+DESCRIBE ABSENSI;
+
+-- 2. Lihat sample data ABSENSI
+SELECT * FROM ABSENSI LIMIT 5;
+
+-- 3. Cek apakah ABSENSI punya kolom yang langsung merujuk ke PEGAWAI
+SELECT COLUMN_NAME 
+FROM INFORMATION_SCHEMA.COLUMNS 
+WHERE TABLE_NAME = 'ABSENSI' 
+  AND COLUMN_NAME LIKE '%NIP%' 
+   OR COLUMN_NAME LIKE '%PEGAWAI%'
+   OR COLUMN_NAME LIKE '%FINGER%';
+
+-- 4. Lihat struktur TIME_RECORDER
+DESCRIBE TIME_RECORDER;
+
+-- 5. Cek isi TIME_RECORDER
+SELECT * FROM TIME_RECORDER LIMIT 5;
+
+-- 6. Cek apakah PEGAWAI punya kolom FINGER_ID
+DESCRIBE PEGAWAI;
+
+-- 7. Cek sample PEGAWAI
+SELECT NIP, NAMA, UNIT_KERJA_ID, FINGER_ID FROM PEGAWAI LIMIT 5;
+
+-- 8. Cek data ABSENSI di periode yang kalendernya ada
+SELECT COUNT(*) 
+FROM ABSENSI a
+JOIN KALENDER k ON a.TGL_KERJA = k.TGL_KERJA
+WHERE a.TGL_KERJA BETWEEN '2023-01-01' AND '2024-11-26'
+  AND k.IS_LIBUR = 'N';
+
+-- Cek apakah FINGER_ID di ABSENSI nilainya sama dengan NIP di PEGAWAI
+SELECT DISTINCT a.FINGER_ID, p.NIP, p.NAMA
+FROM ABSENSI a
+JOIN PEGAWAI p ON CAST(a.FINGER_ID AS CHAR) = p.NIP
+LIMIT 10;
+
+-- Cek nilai FINGER_ID yang ada di ABSENSI
+SELECT DISTINCT FINGER_ID FROM ABSENSI;
+
+-- Cek semua tabel yang punya kolom FINGER_ID
+SELECT TABLE_NAME, COLUMN_NAME 
+FROM INFORMATION_SCHEMA.COLUMNS 
+WHERE COLUMN_NAME = 'FINGER_ID';
+
+-- Cek siapa pegawai dengan NIP 198501232009122002
+SELECT NIP, NAMA FROM PEGAWAI WHERE NIP = '198501232009122002';
+
+-- Lihat 20 data ABSENSI untuk lihat pola FINGER_ID
+SELECT FINGER_ID, UPDATE_IN_BY, TRANSAKSI_IN, TGL_KERJA 
+FROM ABSENSI 
+LIMIT 20;
+
+-- Test query join yang benar
+SELECT 
+    a.*,
+    p.NAMA,
+    p.UNIT_KERJA_ID
+FROM ABSENSI a
+JOIN PEGAWAI p ON a.NIP = p.NIP
+JOIN KALENDER k ON DATE(a.TGL_KERJA) = DATE(k.TGL_KERJA)
+WHERE DATE(a.TGL_KERJA)
+  AND k.IS_LIBUR = 'N'
+  AND p.UNIT_KERJA_ID IN (1);
+  
+-- Cek UNIT_KERJA_ID pegawai
+SELECT NIP, NAMA, UNIT_KERJA_ID, PANGKAT FROM PEGAWAI WHERE NIP = '198501232009122002';
+
+-- Cek data setelah update
+SELECT COUNT(*), MIN(TGL_KERJA), MAX(TGL_KERJA) FROM ABSENSI WHERE NIP = '198501232009122002';
+
+-- Test join: TIME_RECORDER -> ABSENSI -> PEGAWAI
+SELECT 
+    t.ID,
+    t.FINGER_ID,
+    t.WAKTU,
+    t.STATUS,
+    t.MESIN,
+    a.NIP AS absensi_nip,
+    p.NAMA,
+    p.UNIT_KERJA_ID
+FROM TIME_RECORDER t
+JOIN ABSENSI a ON t.FINGER_ID = a.FINGER_ID
+JOIN PEGAWAI p ON a.NIP = p.NIP
+WHERE t.WAKTU BETWEEN '2023-01-01' AND '2024-12-31'
+LIMIT 10;
+
+-- Cek jumlah data di DINAS_LUAR
+SELECT COUNT(*) FROM DINAS_LUAR;
+
+-- Cek data dengan NIP yang ada
+SELECT * FROM DINAS_LUAR LIMIT 5;
+
+-- Cek apakah NIP di DINAS_LUAR match dengan PEGAWAI
+SELECT dl.NIP, p.NAMA
+FROM DINAS_LUAR dl
+JOIN PEGAWAI p ON dl.NIP = p.NIP
+LIMIT 5;
+
+INSERT INTO DINAS_LUAR (DINAS_TRANSAKSI_ID, GUID_SPRIN, NIP, TGL_AWAL_DINAS_LUAR, TGL_AKHIR_DINAS_LUAR, KETERANGAN_DINAS_LUAR, PENEMPATAN_DINAS_LUAR, TRANSAKSI) VALUES
+('DL001', 'SPRIN001', '198501232009122002', '2023-01-05 00:00:00', '2023-01-10 00:00:00', 'Dinas ke Jakarta', 'Jakarta', 'DinasLuar'),
+('DL002', 'SPRIN002', '198501232009122002', '2023-02-01 00:00:00', '2023-02-03 00:00:00', 'Sakit Demam', '-', 'Sakit'),
+('DL003', 'SPRIN003', '198501232009122002', '2023-03-10 00:00:00', '2023-03-15 00:00:00', 'Cuti Tahunan', '-', 'Cuti');
+
+-- 1. Lihat dulu NIP yang ada di DINAS_LUAR vs PEGAWAI
+SELECT DISTINCT dl.NIP AS dl_nip, p.NIP AS peg_nip
+FROM DINAS_LUAR dl
+LEFT JOIN PEGAWAI p ON dl.NIP = p.NIP
+LIMIT 20;
+
+-- 2. Cek apakah NIP di DINAS_LUAR adalah FINGER_ID?
+-- Coba join via ABSENSI_ID atau cek manual
+SELECT DISTINCT dl.NIP FROM DINAS_LUAR dl;
+
+-- 3. Update NIP untuk data testing yang ada
+-- (asumsi FINGER_ID=2 adalah pegawai dengan NIP 198501232009122002)
+UPDATE DINAS_LUAR 
+SET NIP = '198501232009122002' 
+WHERE NIP IN ('201320001', '201320002') 
+LIMIT 5;
+
+-- 1. Cek apakah NIP di DINAS_LUAR cocok dengan FINGER_ID di ABSENSI
+SELECT dl.NIP AS dl_nip, a.FINGER_ID, a.NIP AS absensi_nip, p.NAMA
+FROM DINAS_LUAR dl
+JOIN ABSENSI a ON dl.NIP = a.FINGER_ID
+JOIN PEGAWAI p ON a.NIP = p.NIP
+LIMIT 10;
+
+-- 2. Update NIP di DINAS_LUAR berdasarkan FINGER_ID di ABSENSI
+UPDATE DINAS_LUAR dl
+JOIN ABSENSI a ON dl.NIP = a.FINGER_ID
+SET dl.NIP = a.NIP
+WHERE a.NIP IS NOT NULL;
+
+-- Coba join via ABSENSI_ID
+SELECT dl.NIP AS dl_nip, p.ABSENSI_ID, p.NIP AS peg_nip, p.NAMA
+FROM DINAS_LUAR dl
+JOIN PEGAWAI p ON dl.NIP = p.ABSENSI_ID
+LIMIT 10;
+
+-- Update untuk testing (gunakan NIP pegawai yang kamu tahu)
+-- Cek dulu NIP pegawai yang ada
+SELECT NIP, NAMA, ABSENSI_ID FROM PEGAWAI LIMIT 20;
+
+-- Update dengan NIP yang valid (ganti sesuai hasil query di atas)
+UPDATE DINAS_LUAR SET NIP = '198501232009122002' WHERE NIP IN (
+    '201320001', '201320002', '201330001', '201330002'
+);
+
+SELECT NIP, NAMA, UNIT_KERJA_ID FROM PEGAWAI WHERE NIP = '198501232009122002';
+
+-- Test join setelah update
+SELECT dl.NIP, dl.TRANSAKSI, dl.TGL_AWAL_DINAS_LUAR, p.NAMA, uk.NAMA_UNIT_KERJA
+FROM DINAS_LUAR dl
+JOIN PEGAWAI p ON dl.NIP = p.NIP
+JOIN MF_UNIT_KERJA uk ON p.UNIT_KERJA_ID = uk.UNIT_KERJA_ID
+WHERE dl.TGL_AWAL_DINAS_LUAR <= '2019-12-31'
+  AND dl.TGL_AKHIR_DINAS_LUAR >= '2015-01-01'
+LIMIT 20;
+
+SELECT KATEGORI, PERSEN_POT FROM MF_POT WHERE KATEGORI IN ('TA', 'DINASLUAR');
+
+UPDATE ABSENSI a
+  JOIN PEGAWAI m ON a.FINGER_ID = m.FINGER_ID
+  SET a.NIP = m.NIP
+  WHERE a.NIP IS NULL;
+  
+DESCRIBE ABSENSI;
+
+SELECT *
+FROM ABSENSI
+LIMIT 10;
+
+SELECT FINGER_ID, NIP, UPDATE_IN_BY, LENGTH(UPDATE_IN_BY)
+FROM ABSENSI 
+WHERE NIP IS NULL 
+LIMIT 10;
+
+SELECT COUNT(DISTINCT NIP) FROM ABSENSI;
+SELECT COUNT(*) FROM PEGAWAI WHERE UNIT_KERJA_ID = 1;
+
+SELECT MAX(ABSENSI_ID) FROM ABSENSI;
+
+-- Generate data absensi dummy untuk semua pegawai SURABAYA
+-- Insert dengan ABSENSI_ID dihitung manual
+INSERT INTO ABSENSI (ABSENSI_ID, POTONGAN_ID, TGL_KERJA, ABSENSI_BACKUP_ID, ABSENSI_TEMP_ID, FINGER_ID, NIP, 
+    TGL_JAM_IN, TGL_JAM_OUT, TRANSAKSI_IN, TRANSAKSI_OUT, 
+    TINGKAT_TLM, TOTAL_TLM, TOTAL_PSW, TINGKAT_PSW,
+    PERSEN_POT_TLM, PERSEN_POT_PSW, 
+    IS_INVALID, IS_OUTVALID, PENDUKUNG_IN, PENDUKUNG_OUT, STATUS_UM)
+SELECT 
+    (@row_number := @row_number + 1) + (SELECT COALESCE(MAX(ABSENSI_ID), 0) FROM ABSENSI) AS ABSENSI_ID,
+    1, k.TGL_KERJA, 1, 1, 2, p.NIP,
+    DATE_ADD(DATE(k.TGL_KERJA), INTERVAL 7 HOUR) + INTERVAL 30 MINUTE,
+    DATE_ADD(DATE(k.TGL_KERJA), INTERVAL 16 HOUR) + INTERVAL 30 MINUTE,
+    'LogFP', 'LogFP',
+    '-', 0, 0, '-',
+    0, 0,
+    'Y', 'Y', 'Y', 'Y', 1
+FROM PEGAWAI p
+CROSS JOIN KALENDER k
+CROSS JOIN (SELECT @row_number := 0) r
+WHERE p.UNIT_KERJA_ID = 1
+  AND k.IS_LIBUR = 'N'
+  AND k.TGL_KERJA BETWEEN '2024-01-01' AND '2024-01-05'
+  AND p.NIP != '198501232009122002'
+LIMIT 50;
+
+-- Insert untuk 5 pegawai spesifik
+INSERT INTO ABSENSI (ABSENSI_ID, POTONGAN_ID, TGL_KERJA, ABSENSI_BACKUP_ID, ABSENSI_TEMP_ID, FINGER_ID, NIP, 
+    TGL_JAM_IN, TGL_JAM_OUT, TRANSAKSI_IN, TRANSAKSI_OUT, 
+    TINGKAT_TLM, TOTAL_TLM, TOTAL_PSW, TINGKAT_PSW,
+    PERSEN_POT_TLM, PERSEN_POT_PSW, 
+    IS_INVALID, IS_OUTVALID, PENDUKUNG_IN, PENDUKUNG_OUT, STATUS_UM)
+SELECT 
+    (@row_number := @row_number + 1) + (SELECT COALESCE(MAX(ABSENSI_ID), 0) FROM ABSENSI) AS ABSENSI_ID,
+    1, k.TGL_KERJA, 1, 1, 2, p.NIP,
+    DATE_ADD(DATE(k.TGL_KERJA), INTERVAL 7 HOUR) + INTERVAL 30 MINUTE,
+    DATE_ADD(DATE(k.TGL_KERJA), INTERVAL 16 HOUR) + INTERVAL 30 MINUTE,
+    'LogFP', 'LogFP',
+    '-', 0, 0, '-',
+    0, 0,
+    'Y', 'Y', 'Y', 'Y', 1
+FROM PEGAWAI p
+CROSS JOIN KALENDER k
+CROSS JOIN (SELECT @row_number := 0) r
+WHERE p.UNIT_KERJA_ID = 1
+  AND k.IS_LIBUR = 'N'
+  AND k.TGL_KERJA BETWEEN '2024-02-01' AND '2024-12-31'
+  AND p.NIP IN (
+      '198509102010121002',  
+      '198704132010121001',  
+      '199308072015032001',  
+      '198209022009121004',  
+      '198907232009121001',
+      '199009082010121001',
+      '198609072007121001',
+      '198801052007121001',
+      '198503272009121002',
+      '198301062009122003',
+      '198702112009121004'
+  );
+  
+INSERT INTO ABSENSI (ABSENSI_ID, POTONGAN_ID, TGL_KERJA, ABSENSI_BACKUP_ID, ABSENSI_TEMP_ID, FINGER_ID, NIP, 
+    TGL_JAM_IN, TGL_JAM_OUT, TRANSAKSI_IN, TRANSAKSI_OUT, 
+    TINGKAT_TLM, TOTAL_TLM, TOTAL_PSW, TINGKAT_PSW,
+    PERSEN_POT_TLM, PERSEN_POT_PSW, 
+    IS_INVALID, IS_OUTVALID, PENDUKUNG_IN, PENDUKUNG_OUT, STATUS_UM)
+SELECT 
+    (@row_number := @row_number + 1) + (SELECT COALESCE(MAX(ABSENSI_ID), 0) FROM ABSENSI) AS ABSENSI_ID,
+    1, k.TGL_KERJA, 1, 1, 2, p.NIP,
+    DATE_ADD(DATE(k.TGL_KERJA), INTERVAL 7 HOUR) + INTERVAL 30 MINUTE,
+    DATE_ADD(DATE(k.TGL_KERJA), INTERVAL 16 HOUR) + INTERVAL 30 MINUTE,
+    'LogFP', 'LogFP',
+    '-', 0, 0, '-',
+    0, 0,
+    'Y', 'Y', 'Y', 'Y', 1
+FROM PEGAWAI p
+CROSS JOIN KALENDER k
+CROSS JOIN (SELECT @row_number := 0) r
+WHERE p.UNIT_KERJA_ID = 1
+  AND k.IS_LIBUR = 'N'
+  AND k.TGL_KERJA BETWEEN '2024-01-01' AND '2024-12-31'
+  AND NOT EXISTS (
+      SELECT 1 FROM ABSENSI a 
+      WHERE a.NIP = p.NIP AND a.TGL_KERJA = k.TGL_KERJA
+  );
+  
+-- Lihat NIP pegawai yang belum punya data absensi
+SELECT p.NIP, p.NAMA 
+FROM PEGAWAI p 
+WHERE p.UNIT_KERJA_ID = 1 
+  AND p.NIP NOT IN (SELECT DISTINCT NIP FROM ABSENSI WHERE NIP IS NOT NULL)
+ORDER BY p.NAMA
+LIMIT 100;
+
+SELECT COUNT(*) 
+FROM ABSENSI 
+WHERE NIP = '198509102010121002' 
+  AND TGL_KERJA BETWEEN '2024-01-01' AND '2024-12-31';
+  
+-- Cek jumlah hari kerja di KALENDER untuk 2024
+SELECT COUNT(*) FROM KALENDER WHERE IS_LIBUR = 'N' AND TGL_KERJA BETWEEN '2024-01-01' AND '2024-12-31';
+
+SELECT PERSEN_POT_TLM, PERSEN_POT_PSW, TRANSAKSI_IN 
+FROM ABSENSI 
+WHERE NIP = '198509102010121002' 
+  AND TGL_KERJA BETWEEN '2024-01-01' AND '2024-12-31'
+LIMIT 5;
+
+SELECT * FROM LEMBUR LIMIT 50;
+
+SHOW TABLES LIKE 'LEMBUR';
+DESCRIBE LEMBUR;
+
+ALTER TABLE LEMBUR ADD COLUMN id INT AUTO_INCREMENT PRIMARY KEY FIRST;
+
+-- Cek apakah NIP di LEMBUR ada di PEGAWAI dengan UNIT_KERJA_ID=1
+SELECT DISTINCT l.NIP, p.NAMA, p.UNIT_KERJA_ID
+FROM LEMBUR l
+LEFT JOIN PEGAWAI p ON l.NIP = p.NIP
+WHERE l.TGL_KERJA BETWEEN '2021-04-01' AND '2021-04-30';
+
+-- 1. Cek data lembur April 2021
+SELECT COUNT(*) FROM LEMBUR 
+WHERE TGL_KERJA BETWEEN '2021-04-01' AND '2021-04-30';
+
+-- 2. Cek JOIN dengan PEGAWAI
+SELECT COUNT(*) 
+FROM LEMBUR l
+INNER JOIN PEGAWAI p ON l.NIP = p.NIP
+WHERE l.TGL_KERJA BETWEEN '2021-04-01' AND '2021-04-30';
+
+-- 3. Cek dengan filter unit kerja
+SELECT COUNT(*) 
+FROM LEMBUR l
+INNER JOIN PEGAWAI p ON l.NIP = p.NIP
+WHERE l.TGL_KERJA BETWEEN '2021-04-01' AND '2021-04-30'
+AND p.UNIT_KERJA_ID = 1;
+
+-- 4. Lihat NIP mana yang ada di LEMBUR tapi tidak ada di PEGAWAI
+SELECT DISTINCT l.NIP 
+FROM LEMBUR l
+LEFT JOIN PEGAWAI p ON l.NIP = p.NIP
+WHERE l.TGL_KERJA BETWEEN '2021-04-01' AND '2021-04-30'
+AND p.NIP IS NULL;
+
+SELECT * FROM MF_JAM_KERJA LIMIT 5;
+
+-- Shift 1: Masuk 07:30, Pulang 16:00
+UPDATE MF_JAM_KERJA SET STD_JAM_IN = '2013-01-01 07:30:00', STD_JAM_OUT = '2013-01-01 16:00:00' WHERE JAM_KERJA_ID = 1;
+UPDATE MF_JAM_KERJA SET STD_JAM_IN = '2015-07-17 07:30:00', STD_JAM_OUT = '2015-07-17 16:00:00' WHERE JAM_KERJA_ID = 3;
+UPDATE MF_JAM_KERJA SET STD_JAM_IN = '2015-06-17 07:30:00', STD_JAM_OUT = '2015-06-17 16:00:00' WHERE JAM_KERJA_ID = 5;
+
+-- Shift 2: Masuk 07:30, Pulang 16:00 (atau sesuaikan)
+UPDATE MF_JAM_KERJA SET STD_JAM_IN = '2013-01-01 07:30:00', STD_JAM_OUT = '2013-01-01 16:00:00' WHERE JAM_KERJA_ID = 2;
+UPDATE MF_JAM_KERJA SET STD_JAM_IN = '2015-07-17 07:30:00', STD_JAM_OUT = '2015-07-17 16:00:00' WHERE JAM_KERJA_ID = 4;
+
+SELECT JAM_KERJA_ID, STD_JAM_IN, STD_JAM_OUT, TGL_MULAI_BERLAKU, SHIFT, SHIFT_KERJA 
+FROM MF_JAM_KERJA;
+
+-- =====================================================
+-- UPDATE SEMUA STD_JAM_IN DAN STD_JAM_OUT
+-- Gunakan jam 07:30 - 16:00 untuk SHIFT_KERJA = 1
+-- Gunakan jam 17:00 - 22:00 untuk SHIFT_KERJA = 2 (malam)
+-- =====================================================
+
+-- SHIFT_KERJA = 1 (Normal): 07:30 - 16:00
+UPDATE MF_JAM_KERJA 
+SET STD_JAM_IN = CONCAT(DATE(TGL_MULAI_BERLAKU), ' 07:30:00'),
+    STD_JAM_OUT = CONCAT(DATE(TGL_MULAI_BERLAKU), ' 16:00:00')
+WHERE SHIFT_KERJA = '1'
+  AND (STD_JAM_IN = '0000-00-00 00:00:00' OR STD_JAM_IN IS NULL);
+
+-- SHIFT_KERJA = 2 (Malam): 17:00 - 22:00
+UPDATE MF_JAM_KERJA 
+SET STD_JAM_IN = CONCAT(DATE(TGL_MULAI_BERLAKU), ' 17:00:00'),
+    STD_JAM_OUT = CONCAT(DATE(TGL_MULAI_BERLAKU), ' 22:00:00')
+WHERE SHIFT_KERJA = '2'
+  AND (STD_JAM_IN = '0000-00-00 00:00:00' OR STD_JAM_IN IS NULL);
+  
+SELECT finger_id, waktu, STATUS, mesin, ket, transaksi, ket_inject, ref_inject
+FROM TIME_RECORDER 
+WHERE mesin = '999' 
+ORDER BY update_date DESC 
+LIMIT 20;
+
+SELECT tr.finger_id, tr.waktu, tr.status, p.NIP, p.NAMA
+FROM TIME_RECORDER tr
+LEFT JOIN PEGAWAI p ON tr.FINGER_ID = p.NIP
+WHERE tr.mesin = '999'
+LIMIT 20;
+
+-- Hapus data inject dengan FINGER_ID salah
+DELETE FROM TIME_RECORDER WHERE MESIN = '999' AND FINGER_ID = 2147483647;
+
+-- Lihat semua data KGR
+SELECT 
+    a.GUID_TIM,
+    a.NIP,
+    p.NAMA,
+    a.FUNGSIONAL,
+    a.NO_URUT,
+    a.BULAN_PERIODE,
+    a.TAHUN_PERIODE,
+    a.SHIFT,
+    a.ID_UNIT_KERJA,
+    u.NAMA_UNIT_KERJA,
+    a.IS_AKTIF,
+    a.UPDATE_DATE
+FROM MF_TIM_SIAGA_ANGGOTA a
+JOIN PEGAWAI p ON a.NIP = p.NIP
+JOIN MF_UNIT_KERJA u ON a.ID_UNIT_KERJA = u.UNIT_KERJA_ID
+WHERE a.FUNGSIONAL IN ('KGR', 'PW')
+ORDER BY a.TAHUN_PERIODE DESC, a.BULAN_PERIODE DESC, a.SHIFT, a.NO_URUT;
+
+-- Cek semua data LogActivity untuk Piket Siaga
+SELECT 
+    GUID_LOG, NIP, ACTIVITY_DATE, SHIFT, STATUS_ID, 
+    FUNGSIONAL, UNIT_KERJA_ID
+FROM LOG_ACTIVITIY 
+WHERE ACTIVITY = 'Piket Siaga'
+ORDER BY ACTIVITY_DATE DESC
+LIMIT 20;
+
+-- Cek data KGR yang sudah diinput
+SELECT 
+    a.NIP, p.NAMA, a.FUNGSIONAL, a.SHIFT, 
+    a.BULAN_PERIODE, a.TAHUN_PERIODE, a.ID_UNIT_KERJA, u.NAMA_UNIT_KERJA
+FROM MF_TIM_SIAGA_ANGGOTA a
+JOIN PEGAWAI p ON a.NIP = p.NIP
+JOIN MF_UNIT_KERJA u ON a.ID_UNIT_KERJA = u.UNIT_KERJA_ID
+WHERE a.FUNGSIONAL IN ('KGR', 'PW')
+ORDER BY a.TAHUN_PERIODE DESC, a.BULAN_PERIODE DESC;
+
+-- Cek struktur tabel LogActivity
+DESCRIBE LOG_ACTIVITIY;
+
+-- Cek Unit Kerja
+SELECT UNIT_KERJA_ID, NAMA_UNIT_KERJA FROM MF_UNIT_KERJA;
+
+-- Cek Pegawai (ambil beberapa untuk testing)
+SELECT NIP, NAMA FROM PEGAWAI LIMIT 10;
+
+-- Cek Shift
+SELECT SHIFT_ID, NAMA_SHIFT FROM MF_SHIFT;
+
+-- ============================================
+-- INSERT HEADER MF_TIM_SIAGA
+-- ============================================
+INSERT INTO MF_TIM_SIAGA (GUID_TIM, NO_URUT_TIM, NAMA_TIM, ID_UNIT_KERJA, IS_AKTIF, BULAN_PERIODE, TAHUN_PERIODE, FUNGSIONAL_TIM, SHIFT, UPDATE_BY, UPDATE_DATE) VALUES
+('dummy-tim-001', 1, 'KGR-KGR-1', '1', 'Y', '01', '2024', 'KGR', '1', 'admin', NOW()),
+('dummy-tim-002', 2, 'KGR-KGR-2', '1', 'Y', '01', '2024', 'KGR', '1', 'admin', NOW()),
+('dummy-tim-003', 3, 'KGR-KGR-3', '1', 'Y', '01', '2024', 'KGR', '1', 'admin', NOW()),
+('dummy-tim-004', 1, 'KGR-KGR-1', '1', 'Y', '01', '2024', 'KGR', '2', 'admin', NOW()),
+('dummy-tim-005', 2, 'KGR-KGR-2', '1', 'Y', '01', '2024', 'KGR', '2', 'admin', NOW()),
+('dummy-tim-006', 1, 'KGR-KGR-1', '1', 'Y', '08', '2026', 'KGR', '1', 'admin', NOW());
+
+-- ============================================
+-- INSERT ANGGOTA KGR (Januari 2024)
+-- ============================================
+INSERT INTO MF_TIM_SIAGA_ANGGOTA (GUID_TIM, NIP, FUNGSIONAL, IS_AKTIF, ID_UNIT_KERJA, NO_URUT, BULAN_PERIODE, TAHUN_PERIODE, SHIFT, UPDATE_BY, UPDATE_DATE) VALUES
+-- Shift 1 (Jan 2024)
+('dummy-tim-001', '198301062009122003', 'KGR', 'Y', '1', 1, '01', '2024', '1', 'admin', NOW()),
+('dummy-tim-002', '198002012009122001', 'KGR', 'Y', '1', 2, '01', '2024', '1', 'admin', NOW()),
+('dummy-tim-003', '198510312010121001', 'KGR', 'Y', '1', 3, '01', '2024', '1', 'admin', NOW()),
+-- Shift 2 (Jan 2024)
+('dummy-tim-004', '198705162007121002', 'KGR', 'Y', '1', 1, '01', '2024', '2', 'admin', NOW()),
+('dummy-tim-005', '197211251998031001', 'KGR', 'Y', '1', 2, '01', '2024', '2', 'admin', NOW());
+
+-- ============================================
+-- Cek apakah tabel LOG_ACTIVITIY_BACKUP ada
+-- ============================================
+SELECT * FROM LOG_ACTIVITIY_BACKUP LIMIT 5;
+
+SET FOREIGN_KEY_CHECKS = 0;
+-- ============================================
+-- STEP 1: INSERT LOG_ACTIVITIY DULU
+-- ============================================
+INSERT INTO LOG_ACTIVITIY (
+    GUID_LOG, TRAKSAKSI_ID, UNIT_KERJA_ID, GUID_LOG_BACKUP, 
+    GUID_TIM, STATUS_ID, NIP, TRX, ACTIVITY, ACTIVITY_DATE, 
+    SHIFT, FUNGSIONAL, SHIFT_1, SHIFT_2, PENGGANTI
+) VALUES 
+
+-- 2024-01-01 SHIFT 1
+('log-2024-001', 1, 1, 'backup-001', 'dummy-tim-001', 0, '198301062009122003', 'Jadwal Piket', 'Piket Siaga', '2024-01-01', '1', 'KGR', 0, 0, 0),
+('log-2024-002', 1, 1, 'backup-001', 'dummy-tim-002', 0, '198002012009122001', 'Jadwal Piket', 'Piket Siaga', '2024-01-01', '1', 'KGR', 0, 0, 0),
+('log-2024-003', 1, 1, 'backup-001', 'dummy-tim-003', 0, '198510312010121001', 'Jadwal Piket', 'Piket Siaga', '2024-01-01', '1', 'KGR', 0, 0, 0),
+-- 2024-01-01 SHIFT 2
+('log-2024-004', 1, 1, 'backup-001', 'dummy-tim-004', 0, '198705162007121002', 'Jadwal Piket', 'Piket Siaga', '2024-01-01', '2', 'KGR', 0, 0, 0),
+('log-2024-005', 1, 1, 'backup-001', 'dummy-tim-005', 0, '197211251998031001', 'Jadwal Piket', 'Piket Siaga', '2024-01-01', '2', 'KGR', 0, 0, 0),
+
+-- 2024-01-02 SHIFT 1
+('log-2024-006', 1, 1, 'backup-002', 'dummy-tim-001', 3, '198301062009122003', 'Jadwal Piket', 'Piket Siaga', '2024-01-02', '1', 'KGR', 1, 0, 0),
+('log-2024-007', 1, 1, 'backup-002', 'dummy-tim-002', 0, '198002012009122001', 'Jadwal Piket', 'Piket Siaga', '2024-01-02', '1', 'KGR', 0, 0, 0),
+('log-2024-008', 1, 1, 'backup-002', 'dummy-tim-003', -1, '198510312010121001', 'Jadwal Piket', 'Piket Siaga', '2024-01-02', '1', 'KGR', 0, 0, 0),
+-- 2024-01-02 SHIFT 2
+('log-2024-009', 1, 1, 'backup-002', 'dummy-tim-004', 3, '198705162007121002', 'Jadwal Piket', 'Piket Siaga', '2024-01-02', '2', 'KGR', 0, 1, 0),
+('log-2024-010', 1, 1, 'backup-002', 'dummy-tim-005', 0, '197211251998031001', 'Jadwal Piket', 'Piket Siaga', '2024-01-02', '2', 'KGR', 0, 0, 0),
+
+-- 2024-01-03 SHIFT 1
+('log-2024-011', 1, 1, 'backup-003', 'dummy-tim-001', 3, '198301062009122003', 'Jadwal Piket', 'Piket Siaga', '2024-01-03', '1', 'KGR', 1, 0, 0),
+('log-2024-012', 1, 1, 'backup-003', 'dummy-tim-002', 3, '198002012009122001', 'Jadwal Piket', 'Piket Siaga', '2024-01-03', '1', 'KGR', 1, 0, 0),
+('log-2024-013', 1, 1, 'backup-003', 'dummy-tim-003', 3, '198510312010121001', 'Jadwal Piket', 'Piket Siaga', '2024-01-03', '1', 'KGR', 1, 0, 0);
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ============================================
+-- INSERT LOG_ACTIVITIY_BACKUP
+-- ============================================
+INSERT INTO LOG_ACTIVITIY_BACKUP (GUID_LOG_BACKUP, GUID_LOG, TRX, ACTIVITY, ACTIVITY_DATE, TEMPAT, PERIHAL)
+VALUES 
+('backup-001', UUID(), 'Jadwal Piket', 'Piket Siaga', '2024-01-01', 'SURABAYA', 'Data Dummy Jan 2024'),
+('backup-002', UUID(), 'Jadwal Piket', 'Piket Siaga', '2024-01-02', 'SURABAYA', 'Data Dummy Jan 2024'),
+('backup-003', UUID(), 'Jadwal Piket', 'Piket Siaga', '2024-01-03', 'SURABAYA', 'Data Dummy Jan 2024');
+
+-- ============================================
+-- INSERT OTORISASI untuk data dummy
+-- ============================================
+INSERT INTO OTORISASI (GUID_OTO, NIP, TRX, LEVEL_OTO, ACT, UPDATE_BY, UPDATE_DATE, PERIHAL, BULAN, TAHUN)
+SELECT 
+    UUID(), 
+    '198301062009122003',           -- NIP Kasi Ops (approver)
+    'Otorisasi Jadwal Piket',       -- TRX
+    1,                              -- LEVEL_OTO = 1 (Kasi Ops)
+    3,                              -- ACT = 3 (Approved)
+    'admin', 
+    NOW(),
+    'Otorisasi Jadwal Piket Siaga Jan 2024',
+    1,                              -- BULAN
+    2024                            -- TAHUN
+;
+
+-- Cek OTORISASI
+SELECT * FROM OTORISASI WHERE TAHUN = 2024 AND BULAN = 1;
+
+-- Cek LOG_ACTIVITIY
+SELECT ACTIVITY_DATE, SHIFT, NIP, STATUS_ID 
+FROM LOG_ACTIVITIY 
+WHERE GUID_LOG_BACKUP IN ('backup-001', 'backup-002', 'backup-003')
+ORDER BY ACTIVITY_DATE, SHIFT, NIP;
+
+-- 1. Cek LOG_ACTIVITIY
+SELECT ACTIVITY_DATE, SHIFT, NIP, STATUS_ID,
+    CASE 
+        WHEN STATUS_ID = 3 THEN '✅ Hadir'
+        WHEN STATUS_ID = -1 THEN '❌ Tidak Hadir'
+        ELSE '⬜ Belum'
+    END AS STATUS
+FROM LOG_ACTIVITIY 
+WHERE GUID_LOG_BACKUP IN ('backup-001', 'backup-002', 'backup-003')
+ORDER BY ACTIVITY_DATE, SHIFT, NIP;
+
+-- 2. Cek LOG_ACTIVITIY_BACKUP
+SELECT * FROM LOG_ACTIVITIY_BACKUP 
+WHERE GUID_LOG_BACKUP IN ('backup-001', 'backup-002', 'backup-003');
+
+-- 3. Cek OTORISASI
+SELECT * FROM OTORISASI WHERE BULAN = 1 AND TAHUN = 2024;
+
+-- 4. Cek MF_TIM_SIAGA
+SELECT * FROM MF_TIM_SIAGA WHERE GUID_TIM LIKE 'dummy-tim-%';
+
+-- 5. Cek MF_TIM_SIAGA_ANGGOTA
+SELECT * FROM MF_TIM_SIAGA_ANGGOTA WHERE GUID_TIM LIKE 'dummy-tim-%';
+
+SHOW CREATE TABLE LOG_ACTIVITIY;
+
+-- Insert data dummy ke SPRIN_HEADER
+INSERT INTO SPRIN_HEADER (GUID_SPRIN, TYPE_SPRIN_ID, NO_SPRIN, TGL_SPRIN, PERIHAL_SPRIN, PENEMPATAN, STATUS_UM) 
+VALUES ('DLU_2026-08_test', 'DL', 'SPRIN/001/2024', '2024-01-01', 'Dinas Pelatihan SAR', 'JAKARTA', 1);
+
+DESCRIBE SPRIN_HEADER;
+
+SELECT * FROM sprin_header WHERE NO_SPRIN = 'SPRIN/001/2024';
+
+SELECT * FROM sprin_header WHERE NO_SPRIN = 'SPRIN/005/OP/I/2024';
+
+SELECT * FROM sprin_header WHERE NO_SPRIN = 'SPRIN/020/POT/III/2024';
+
+SELECT * FROM dinas_luar WHERE NO_SURAT = 'SPRIN/001/2024';
+
+SELECT * FROM dinas_luar WHERE NO_SURAT = 'SPRIN/005/OP/I/2024';
+
+SELECT * FROM dinas_luar WHERE NO_SURAT = 'SPRIN/020/POT/III/2024';
+
+SELECT * 
+FROM PEG_MUTASI_UNIT 
+WHERE NO_SK = 'SK/001/MUTASI/I/2024';
+
+-- Cek data SPRIN_HEADER
+SELECT NO_SPRIN, TGL_AWAL_SPRIN, TGL_SPRIN, PERIHAL_SPRIN 
+FROM sprin_header 
+WHERE TYPE_SPRIN_ID = 'DL'
+ORDER BY TGL_AWAL_SPRIN DESC
+LIMIT 10;
+
+-- Cek data SprinHeader type DL
+SELECT 
+    GUID_SPRIN,
+    NO_SPRIN,
+    TYPE_SPRIN_ID,
+    TGL_AWAL_SPRIN,
+    TGL_SPRIN,
+    TGL_AKHIR_SPRIN,
+    PERIHAL_SPRIN,
+    PENEMPATAN,
+    UPDATE_BY,
+    UPDATE_DATE
+FROM SPRIN_HEADER
+WHERE TYPE_SPRIN_ID = 'DL'
+  AND (
+    (MONTH(TGL_AWAL_SPRIN) = 1 AND YEAR(TGL_AWAL_SPRIN) = 2024)
+    OR
+    (MONTH(TGL_SPRIN) = 1 AND YEAR(TGL_SPRIN) = 2024)
+  )
+ORDER BY TGL_AWAL_SPRIN DESC;
+
+-- Cek semua data SprinHeader type DL (tanpa filter)
+SELECT * FROM SPRIN_HEADER WHERE TYPE_SPRIN_ID = 'DL';
+
+-- Cek data DinasLuar
+SELECT 
+    DINAS_TRANSAKSI_ID,
+    GUID_SPRIN,
+    NIP,
+    TGL_AWAL_DINAS_LUAR,
+    TGL_AKHIR_DINAS_LUAR,
+    NO_SURAT,
+    JENIS,
+    TRANSAKSI
+FROM DINAS_LUAR
+WHERE JENIS = 'DL' 
+  AND TRANSAKSI = 'DinasLuar'
+  AND (
+    MONTH(TGL_AWAL_DINAS_LUAR) = 1 
+    AND YEAR(TGL_AWAL_DINAS_LUAR) = 2024
+  );
+  
+  -- =====================================================
+-- INSERT DATA LEMBUR RANDOM UNTUK PEGAWAI UNIT KERJA 1
+-- Periode: Januari - Desember 2024
+-- =====================================================
+
+-- 1. Buat temporary table untuk daftar pegawai Unit Kerja 1
+CREATE TEMPORARY TABLE temp_pegawai_unit1 AS
+SELECT NIP, NAMA, GOL_ID
+FROM PEGAWAI
+WHERE UNIT_KERJA_ID = 1
+  AND IS_KELUAR = 0
+  AND TGL_MASUK <= '2024-01-01';
+
+-- 2. Lihat dulu daftar pegawainya
+SELECT COUNT(*) AS JUMLAH_PEGAWAI FROM temp_pegawai_unit1;
+SELECT * FROM temp_pegawai_unit1 LIMIT 10;
+
+-- 3. Buat temporary table untuk semua weekend di tahun 2024
+CREATE TEMPORARY TABLE temp_weekend_2024 AS
+SELECT 
+    DATE_ADD('2024-01-01', INTERVAL n DAY) AS TGL_KERJA,
+    DAYNAME(DATE_ADD('2024-01-01', INTERVAL n DAY)) AS HARI
+FROM (
+    SELECT a.N + b.N * 10 + c.N * 100 AS n
+    FROM 
+        (SELECT 0 AS N UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 
+         UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) a,
+        (SELECT 0 AS N UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 
+         UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) b,
+        (SELECT 0 AS N UNION ALL SELECT 1) c
+) numbers
+WHERE DATE_ADD('2024-01-01', INTERVAL n DAY) BETWEEN '2024-01-01' AND '2024-12-31'
+  AND DAYOFWEEK(DATE_ADD('2024-01-01', INTERVAL n DAY)) IN (1, 7); -- 1=Minggu, 7=Sabtu
+
+-- 4. Cek weekend yang tersedia
+SELECT MIN(TGL_KERJA), MAX(TGL_KERJA), COUNT(*) FROM temp_weekend_2024;
+
+-- =====================================================
+-- INSERT BULAN JANUARI 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/I/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-01-01' AND '2024-01-31'
+  AND RAND() > 0.5; -- 50% chance per weekend per pegawai
+
+-- =====================================================
+-- INSERT BULAN FEBRUARI 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/II/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-02-01' AND '2024-02-29'
+  AND RAND() > 0.5;
+
+-- =====================================================
+-- INSERT BULAN MARET 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/III/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-03-01' AND '2024-03-31'
+  AND RAND() > 0.5;
+
+-- =====================================================
+-- INSERT BULAN APRIL 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/IV/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-04-01' AND '2024-04-30'
+  AND RAND() > 0.5;
+
+-- =====================================================
+-- INSERT BULAN MEI 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/V/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-05-01' AND '2024-05-31'
+  AND RAND() > 0.5;
+
+-- =====================================================
+-- INSERT BULAN JUNI 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/VI/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-06-01' AND '2024-06-30'
+  AND RAND() > 0.5;
+
+-- =====================================================
+-- INSERT BULAN JULI 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/VII/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-07-01' AND '2024-07-31'
+  AND RAND() > 0.5;
+
+-- =====================================================
+-- INSERT BULAN AGUSTUS 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/VIII/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-08-01' AND '2024-08-31'
+  AND RAND() > 0.5;
+
+-- =====================================================
+-- INSERT BULAN SEPTEMBER 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/IX/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-09-01' AND '2024-09-30'
+  AND RAND() > 0.5;
+
+-- =====================================================
+-- INSERT BULAN OKTOBER 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/X/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-10-01' AND '2024-10-31'
+  AND RAND() > 0.5;
+
+-- =====================================================
+-- INSERT BULAN NOVEMBER 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/XI/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-11-01' AND '2024-11-30'
+  AND RAND() > 0.5;
+
+-- =====================================================
+-- INSERT BULAN DESEMBER 2024
+-- =====================================================
+INSERT INTO LEMBUR (NIP, TGL_KERJA, JAM_IN, JAM_OUT, JAM_BAKU_IN, JAM_BAKU_OUT, KETERANGAN, NO_SURAT, UPDATE_BY, UPDATE_DATE)
+SELECT 
+    p.NIP,
+    w.TGL_KERJA,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(4 + FLOOR(RAND() * 2), FLOOR(RAND() * 60), 0)) AS JAM_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10 + FLOOR(RAND() * 3), FLOOR(RAND() * 60), 0)) AS JAM_OUT,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(5, 9, 0)) AS JAM_BAKU_IN,
+    TIMESTAMP(w.TGL_KERJA, MAKETIME(10, 30, 0)) AS JAM_BAKU_OUT,
+    CONCAT('Lembur ', ELT(FLOOR(1 + RAND() * 5), 
+        'Persiapan dokumen', 
+        'Piket siaga', 
+        'Monitoring', 
+        'Pendampingan', 
+        'Rapat koordinasi'
+    )) AS KETERANGAN,
+    CONCAT('SPRIN-', LPAD(FLOOR(100 + RAND() * 900), 3, '0'), '/PS.02.01/XII/SAR SBY-2024') AS NO_SURAT,
+    'Sysadmin_B' AS UPDATE_BY,
+    NOW() AS UPDATE_DATE
+FROM temp_pegawai_unit1 p
+CROSS JOIN temp_weekend_2024 w
+WHERE w.TGL_KERJA BETWEEN '2024-12-01' AND '2024-12-31'
+  AND RAND() > 0.5;
+
+-- =====================================================
+-- CLEANUP & VERIFIKASI
+-- =====================================================
+
+-- Hapus duplikat (NIP + TGL_KERJA yang sama)
+DELETE t1 FROM LEMBUR t1
+INNER JOIN LEMBUR t2 
+WHERE t1.id > t2.id 
+  AND t1.NIP = t2.NIP 
+  AND t1.TGL_KERJA = t2.TGL_KERJA;
+
+-- Cek hasil per bulan
+SELECT 
+    DATE_FORMAT(TGL_KERJA, '%Y-%m') AS BULAN,
+    COUNT(DISTINCT NIP) AS JUMLAH_PEGAWAI,
+    COUNT(*) AS TOTAL_RECORD
+FROM LEMBUR
+WHERE TGL_KERJA BETWEEN '2024-01-01' AND '2024-12-31'
+GROUP BY DATE_FORMAT(TGL_KERJA, '%Y-%m')
+ORDER BY BULAN;
+
+-- Cek total
+SELECT 
+    COUNT(DISTINCT NIP) AS TOTAL_PEGAWAI,
+    COUNT(*) AS TOTAL_RECORD,
+    MIN(TGL_KERJA) AS TGL_AWAL,
+    MAX(TGL_KERJA) AS TGL_AKHIR
+FROM LEMBUR
+WHERE TGL_KERJA BETWEEN '2024-01-01' AND '2024-12-31';
+
+-- Verifikasi JOIN dengan PEGAWAI
+SELECT COUNT(*) AS JOIN_OK
+FROM LEMBUR l
+INNER JOIN PEGAWAI p ON l.NIP = p.NIP
+WHERE l.TGL_KERJA BETWEEN '2024-01-01' AND '2024-12-31'
+  AND p.UNIT_KERJA_ID = 1;
+
+-- Cleanup temporary tables
+DROP TEMPORARY TABLE IF EXISTS temp_pegawai_unit1;
+DROP TEMPORARY TABLE IF EXISTS temp_weekend_2024;
+
+-- Cek apakah ada pegawai dengan IS_VIP='N' dan STATUS_PEG='1'
+SELECT COUNT(*) AS total_pegawai 
+FROM PEGAWAI 
+WHERE IS_VIP = 'N' AND STATUS_PEG = '1' AND GOL_ID != '-';
+
+-- Cek apakah ada absensi yang join dengan NIP
+SELECT COUNT(*) AS total_absensi
+FROM ABSENSI a
+INNER JOIN PEGAWAI p ON a.NIP = p.NIP
+INNER JOIN KALENDER k ON a.TGL_KERJA = k.TGL_KERJA
+WHERE k.IS_LIBUR = 'N'
+  AND p.IS_VIP = 'N'
+  AND p.STATUS_PEG = '1';
+
+-- Cek apakah ada data pelanggaran yang > 4 hari
+SELECT 
+    p.NIP,
+    p.NAMA,
+    COUNT(DISTINCT a.TGL_KERJA) AS hari_tidak_hadir
+FROM PEGAWAI p
+LEFT JOIN ABSENSI a ON p.NIP = a.NIP
+WHERE p.IS_VIP = 'N' 
+  AND p.STATUS_PEG = '1'
+  AND p.GOL_ID != '-'
+GROUP BY p.NIP, p.NAMA
+HAVING COUNT(DISTINCT a.TGL_KERJA) < 10;
+
 
 INSERT INTO MF_GOL (GOL_ID, NAMA_GOL, PANGKAT_GOL, URUT_GOL, TRANSAC_ID, GROUP_GOL) VALUES
 (1, 'I/a', 'Juru Muda', 16, 1, '1'),
