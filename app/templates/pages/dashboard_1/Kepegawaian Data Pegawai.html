@@ -452,6 +452,13 @@ document.addEventListener("DOMContentLoaded", function () {
     isKeluarField.addEventListener("change", toggleFieldKeluar);
     toggleFieldKeluar();
 
+    // Auto-load jika URL membawa ?nip=...
+    const urlNipParam = new URLSearchParams(window.location.search).get("nip");
+    if (urlNipParam) {
+        nipField.value = urlNipParam.trim();
+        setTimeout(() => nipField.dispatchEvent(new Event("blur")), 50);
+    }
+
     // ✅ FITUR: Ketik NIP lalu Enter/Tab → auto-load jika sudah ada
     nipField.addEventListener("blur", function () {
         const nip = nipField.value.trim();

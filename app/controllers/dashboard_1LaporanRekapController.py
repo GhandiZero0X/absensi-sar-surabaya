@@ -397,19 +397,52 @@ def export_rekap_absensi_all():
         grouped[p.nip].append(a)
         peg_map[p.nip] = p
 
+    total_hari_kerja = Kalender.query.filter(
+        Kalender.tgl_kerja.between(tgl_awal, tgl_akhir),
+        Kalender.is_libur.is_(False),
+    ).count()
+
     hasil = []
     for nip, abs_list in grouped.items():
         p = peg_map[nip]
+        hadir = sum(
+            1 for a in abs_list
+            if (a.transaksi_in or '').strip().upper() in ('LOGFP', 'MANUAL', 'IN NONFP', 'INJECT')
+        )
+        dl_cnt = sum(1 for a in abs_list if (a.transaksi_in or '').strip().upper() == 'DINASLUAR')
+        sakit_dr = sum(1 for a in abs_list if (a.transaksi_in or '').strip().upper() == 'SAKIT' and bool(a.pendukung_in))
+        sakit_no = sum(1 for a in abs_list if (a.transaksi_in or '').strip().upper() == 'SAKIT' and not a.pendukung_in)
+        ijin_cnt = sum(1 for a in abs_list if (a.transaksi_in or '').strip().upper() == 'IJIN')
+        alpa_cnt = sum(1 for a in abs_list if (a.transaksi_in or '').strip().upper() == 'ALPA')
+        cuti_cnt = sum(1 for a in abs_list if (a.transaksi_in or '').strip().upper() == 'CUTI')
+        pot_tlm = round(sum(float(a.persen_pot_tlm or 0) for a in abs_list), 2)
+        pot_psw = round(sum(float(a.persen_pot_psw or 0) for a in abs_list), 2)
+        pot_lain = round((sakit_no * 5.0) + (ijin_cnt * 5.0) + (alpa_cnt * 3.0), 2)
+        pot_tot = round(pot_tlm + pot_psw + pot_lain, 2)
         hasil.append({
             'nip': nip,
             'nama': p.nama,
+            'gol': p.golongan_ref.kode_gol if p.golongan_ref else '-',
             'tlm1': sum(1 for a in abs_list if a.tingkat_tlm == 'TLM-1'),
             'tlm2': sum(1 for a in abs_list if a.tingkat_tlm == 'TLM-2'),
             'tlm3': sum(1 for a in abs_list if a.tingkat_tlm == 'TLM-3'),
             'tlm4': sum(1 for a in abs_list if a.tingkat_tlm == 'TLM-4'),
-            'cuti': sum(1 for a in abs_list if (a.transaksi_in or '').lower() == 'cuti'),
-            'sakit': sum(1 for a in abs_list if (a.transaksi_in or '').lower() == 'sakit'),
-            'alpa': sum(1 for a in abs_list if (a.transaksi_in or '').lower() == 'alpa'),
+            'psw1': sum(1 for a in abs_list if a.tingkat_psw == 'PSW-1'),
+            'psw2': sum(1 for a in abs_list if a.tingkat_psw == 'PSW-2'),
+            'psw3': sum(1 for a in abs_list if a.tingkat_psw == 'PSW-3'),
+            'psw4': sum(1 for a in abs_list if a.tingkat_psw == 'PSW-4'),
+            'cuti': cuti_cnt,
+            'dl': dl_cnt,
+            'sakit_dr': sakit_dr,
+            'sakit_no': sakit_no,
+            'ijin': ijin_cnt,
+            'alpa': alpa_cnt,
+            'hadir': hadir,
+            'hari_kerja': total_hari_kerja,
+            'pot_tlm': pot_tlm,
+            'pot_psw': pot_psw,
+            'pot_lain': pot_lain,
+            'pot_tot': pot_tot,
         })
 
     wb = Workbook()
@@ -418,52 +451,68 @@ def export_rekap_absensi_all():
     ws.sheet_properties.tabColor = "FF7B00"
     _try_add_logo(ws)
 
-    ws.merge_cells('D2:AL2')
-    ws['D2'] = 'Laporan Rekap Daftar Hadir Pegawai'
-    ws['D2'].font = Font(bold=True)
-    ws['D2'].alignment = Alignment(horizontal='center')
+    headers = [
+        'No', 'Nama / NIP', 'Gol',
+        'TLM 1', 'TLM 2', 'TLM 3', 'TLM 4',
+        'PSW 1', 'PSW 2', 'PSW 3', 'PSW 4',
+        'Cuti', 'DL', 'Sakit\n(dr)', 'Sakit\n(tnp dr)', 'Izin', 'Alpa',
+        'Hadir', 'Hari\nKerja',
+        'Pot TLM\n(%)', 'Pot PSW\n(%)', 'Pot Lain\n(%)', 'Total Pot\n(%)',
+    ]
+    last_col = 1 + len(headers)  # B..X (2..24) => 23 kolom
+    ws.merge_cells(start_row=2, start_column=2, end_row=2, end_column=last_col)
+    ws.cell(row=2, column=2, value='Laporan Rekap Daftar Hadir Pegawai').font = Font(bold=True, size=13)
+    ws.cell(row=2, column=2).alignment = Alignment(horizontal='center')
 
-    ws.merge_cells('D3:AL3')
-    ws['D3'] = f"Periode {tgl_awal:%d.%m.%Y} s/d {tgl_akhir:%d.%m.%Y}"
-    ws['D3'].alignment = Alignment(horizontal='center')
+    ws.merge_cells(start_row=3, start_column=2, end_row=3, end_column=last_col)
+    ws.cell(row=3, column=2, value=f"Periode {tgl_awal:%d.%m.%Y} s/d {tgl_akhir:%d.%m.%Y}").alignment = Alignment(horizontal='center')
 
-    ws.merge_cells('D4:AL4')
-    ws['D4'] = f"Unit : {_unit_names_str(unit_ids)}"
-    ws['D4'].alignment = Alignment(horizontal='center')
+    ws.merge_cells(start_row=4, start_column=2, end_row=4, end_column=last_col)
+    ws.cell(row=4, column=2, value=f"Unit : {_unit_names_str(unit_ids)}").alignment = Alignment(horizontal='center')
 
     thin = Side(style='thin')
     border = Border(top=thin, left=thin, right=thin, bottom=thin)
 
     header_row = 5
-    headers = ['No', 'Nama', 'TLM1', 'TLM2', 'TLM3', 'TLM4', 'Cuti', 'Sakit', 'Alpa']
     for col, h in enumerate(headers, start=2):
         c = ws.cell(row=header_row, column=col, value=h)
         c.border = border
-        c.alignment = Alignment(horizontal='center', vertical='center')
+        c.font = Font(bold=True, size=9)
+        c.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+
+    ws.column_dimensions['B'].width = 5
+    ws.column_dimensions['C'].width = 28
+    ws.column_dimensions['D'].width = 8
+    for col in range(5, last_col + 1):
+        ws.column_dimensions[get_column_letter(col)].width = 9
 
     row = header_row + 1
     for i, r in enumerate(sorted(hasil, key=lambda x: x['nama']), start=1):
-        ws.cell(row=row, column=2, value=i).border = border
-        ws.cell(row=row, column=3, value=f"{r['nip']}\n{r['nama']}").border = border
-        ws.cell(row=row, column=4, value=r['tlm1'] or None).border = border
-        ws.cell(row=row, column=5, value=r['tlm2'] or None).border = border
-        ws.cell(row=row, column=6, value=r['tlm3'] or None).border = border
-        ws.cell(row=row, column=7, value=r['tlm4'] or None).border = border
-        ws.cell(row=row, column=8, value=r['cuti'] or None).border = border
-        ws.cell(row=row, column=9, value=r['sakit'] or None).border = border
-        ws.cell(row=row, column=10, value=r['alpa'] or None).border = border
+        vals = [
+            i, f"{r['nama']}\n{r['nip']}", r['gol'],
+            r['tlm1'] or 0, r['tlm2'] or 0, r['tlm3'] or 0, r['tlm4'] or 0,
+            r['psw1'] or 0, r['psw2'] or 0, r['psw3'] or 0, r['psw4'] or 0,
+            r['cuti'] or 0, r['dl'] or 0, r['sakit_dr'] or 0, r['sakit_no'] or 0, r['ijin'] or 0, r['alpa'] or 0,
+            r['hadir'], r['hari_kerja'],
+            r['pot_tlm'], r['pot_psw'], r['pot_lain'], r['pot_tot'],
+        ]
+        for col, v in enumerate(vals, start=2):
+            c = ws.cell(row=row, column=col, value=v)
+            c.border = border
+            c.alignment = Alignment(horizontal='left' if col == 3 else 'center', vertical='center', wrap_text=(col == 3))
         row += 1
 
     row += 2
-    ws.cell(row=row, column=4, value='Mengetahui,')
-    ws.cell(row=row + 1, column=4, value='Pejabat Eselon III')
-    ws.cell(row=row + 4, column=4, value=nama_eselon3).font = Font(underline='single')
-    ws.cell(row=row + 5, column=4, value=pangkat_eselon3)
+    ws.cell(row=row, column=3, value='Mengetahui,')
+    ws.cell(row=row + 1, column=3, value='Pejabat Eselon III')
+    ws.cell(row=row + 4, column=3, value=nama_eselon3).font = Font(underline='single')
+    ws.cell(row=row + 5, column=3, value=pangkat_eselon3)
 
-    ws.cell(row=row, column=32, value=f"Surabaya, {tgl_akhir:%d %B %Y}")
-    ws.cell(row=row + 1, column=32, value='Petugas Pengelola Daftar Hadir')
-    ws.cell(row=row + 3, column=32, value=f"1. {petugas1}")
-    ws.cell(row=row + 5, column=32, value=f"2. {petugas2}")
+    sign_col = last_col - 5
+    ws.cell(row=row, column=sign_col, value=f"Surabaya, {tgl_akhir:%d %B %Y}")
+    ws.cell(row=row + 1, column=sign_col, value='Petugas Pengelola Daftar Hadir')
+    ws.cell(row=row + 3, column=sign_col, value=f"1. {petugas1}")
+    ws.cell(row=row + 5, column=sign_col, value=f"2. {petugas2}")
 
     buf = BytesIO()
     _sanitize_workbook(wb)

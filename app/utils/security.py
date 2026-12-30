@@ -89,6 +89,28 @@ def validate_image_upload(file_storage, allowed_extensions=None):
     return True, detected_ext, None
 
 
+def validate_document_upload(file_storage):
+    """
+    Validasi file lampiran dinas luar (PDF, JPG, JPEG, PNG, WEBP) via ekstensi & magic bytes.
+    Mengembalikan tuple (is_valid, ext, error_message).
+    """
+    raw_name = (getattr(file_storage, 'filename', '') or '').strip()
+    if not raw_name:
+        return False, '', 'File belum dipilih.'
+
+    ext = _extract_extension(raw_name)
+    if ext == 'pdf':
+        stream = file_storage.stream
+        pos = stream.tell()
+        header = stream.read(8)
+        stream.seek(pos)
+        if not header.startswith(b'%PDF-'):
+            return False, '', 'Isi file bukan dokumen PDF yang valid.'
+        return True, 'pdf', None
+
+    return validate_image_upload(file_storage, {'jpg', 'jpeg', 'png', 'webp'})
+
+
 class _LoginRateLimiter:
     """Pembatasan percobaan login sederhana berbasis IP & NIP (thread-safe)."""
 

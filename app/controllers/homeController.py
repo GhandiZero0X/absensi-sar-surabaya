@@ -1,11 +1,14 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from flask import render_template, request, jsonify, session
 from sqlalchemy import func, or_
 from app import db
 from app.models.organisasi import Pegawai, UnitKerja
 from app.models.siaga import TimSiaga, TimSiagaAnggota
-from app.models.absensi import Absensi
+from app.models.absensi import Absensi, KetidakhadiranDinas, Sprin
 from app.models.master_absensi import AturanPotongan
+from app.models.auth import User
+from app.models.kinerja import SkpPegawai
+from app.models.konten import AppSetting, KritikSaran
 from app.utils.security import safe_error_response
 
 
@@ -17,7 +20,44 @@ def home():
 
     running_text = get_latest_running_text() or 'Selamat Datang di Portal Internal Basarnas Surabaya'
     hero_images = get_hero_images()
-    return render_template('index.html', running_text=running_text, hero_images=hero_images)
+
+    # Dynamic stats for Portal Home widgets
+    cutoff_24h = datetime.now() - timedelta(hours=24)
+    online_count = User.query.filter(
+        User.is_active.is_(True),
+        User.last_login_at.isnot(None),
+        User.last_login_at >= cutoff_24h,
+    ).count()
+
+    closing_row = db.session.get(AppSetting, 'closing_absensi_date')
+    closing_date_str = '-'
+    if closing_row and closing_row.setting_value:
+        try:
+            dt = datetime.strptime(closing_row.setting_value.strip(), '%Y-%m-%d')
+            closing_date_str = dt.strftime('%d-%b-%Y')
+        except ValueError:
+            closing_date_str = closing_row.setting_value.strip()
+
+    saran_stats = db.session.query(
+        func.min(KritikSaran.created_at),
+        func.max(KritikSaran.created_at),
+        func.count(KritikSaran.id),
+    ).first()
+    saran_min, saran_max, saran_count = saran_stats if saran_stats else (None, None, 0)
+    if saran_min and saran_max:
+        saran_periode_str = f"Periode {saran_min.strftime('%Y.%m.%d')} s.d {saran_max.strftime('%Y.%m.%d')} ({saran_count} masukan)"
+    else:
+        today = datetime.now()
+        saran_periode_str = f"Periode {today.strftime('%Y.%m.01')} s.d {today.strftime('%Y.%m.%d')} ({saran_count} masukan)"
+
+    return render_template(
+        'index.html',
+        running_text=running_text,
+        hero_images=hero_images,
+        online_count=online_count,
+        closing_date_str=closing_date_str,
+        saran_periode_str=saran_periode_str,
+    )
 
 
 def search_buku_telp():
@@ -160,3 +200,141 @@ def get_pelanggaran_disiplin():
         return jsonify({'success': True, 'data': data})
     except Exception as e:
         return safe_error_response('Gagal memuat data pelanggaran disiplin.', 500, exc=e, key='message')
+
+
+def get_info_absensi_kantor():
+    """Ringkasan kehadiran pegawai terbaru per unit kerja untuk modal INFORMASI."""
+    try:
+        latest_date = db.session.query(func.max(Absensi.tgl_kerja)).scalar()
+        if not latest_date:
+            return jsonify({'success': True, 'tanggal': '-', 'data': []})
+
+        rows = (
+            db.session.query(
+                UnitKerja.nama_unit,
+                func.count(Absensi.id).label('total'),
+                func.sum(db.case((Absensi.total_tlm_menit > 0, 1), else_=0)).label('tlm'),
+                func.sum(db.case((Absensi.total_psw_menit < 0, 1), else_=0)).label('psw'),
+                func.sum(db.case((func.upper(Absensi.transaksi_in) == 'SAKIT', 1), else_=0)).label('sakit'),
+                func.sum(db.case((func.upper(Absensi.transaksi_in) == 'CUTI', 1), else_=0)).label('cuti'),
+                func.sum(db.case((func.upper(Absensi.transaksi_in) == 'DINASLUAR', 1), else_=0)).label('dl'),
+                func.sum(db.case((func.upper(Absensi.transaksi_in) == 'ALPA', 1), else_=0)).label('alpa'),
+            )
+            .select_from(Absensi)
+            .join(Pegawai, Absensi.pegawai_id == Pegawai.id)
+            .join(UnitKerja, Pegawai.unit_kerja_id == UnitKerja.id)
+            .filter(Absensi.tgl_kerja == latest_date)
+            .group_by(UnitKerja.id, UnitKerja.nama_unit)
+            .order_by(UnitKerja.nama_unit.asc())
+            .all()
+        )
+        data = [
+            {
+                'unit_kerja': r.nama_unit,
+                'total': int(r.total or 0),
+                'tlm': int(r.tlm or 0),
+                'psw': int(r.psw or 0),
+                'sakit': int(r.sakit or 0),
+                'cuti': int(r.cuti or 0),
+                'dl': int(r.dl or 0),
+                'alpa': int(r.alpa or 0),
+            }
+            for r in rows
+        ]
+        return jsonify({'success': True, 'tanggal': latest_date.isoformat(), 'data': data})
+    except Exception as e:
+        return safe_error_response('Gagal memuat rekap absensi kantor.', 500, exc=e, key='message')
+
+
+def _get_rekap_dl(sub_jenis):
+    rows = (
+        db.session.query(KetidakhadiranDinas, Pegawai, Sprin)
+        .join(Pegawai, KetidakhadiranDinas.pegawai_id == Pegawai.id)
+        .outerjoin(Sprin, KetidakhadiranDinas.sprin_id == Sprin.id)
+        .filter(
+            KetidakhadiranDinas.kategori == 'DinasLuar',
+            KetidakhadiranDinas.sub_jenis == sub_jenis,
+        )
+        .order_by(KetidakhadiranDinas.tgl_awal.desc())
+        .limit(100)
+        .all()
+    )
+    return [
+        {
+            'no': i,
+            'no_surat': kd.no_surat or (sp.no_sprin if sp else '-'),
+            'nama': peg.nama,
+            'nip': peg.nip,
+            'tgl_awal': kd.tgl_awal.isoformat() if kd.tgl_awal else '-',
+            'tgl_akhir': kd.tgl_akhir.isoformat() if kd.tgl_akhir else '-',
+            'penempatan': kd.penempatan or '-',
+            'keterangan': kd.keterangan or '-',
+        }
+        for i, (kd, peg, sp) in enumerate(rows, 1)
+    ]
+
+
+def get_info_rekap_dl_operasi():
+    try:
+        return jsonify({'success': True, 'data': _get_rekap_dl('OP')})
+    except Exception as e:
+        return safe_error_response('Gagal memuat rekap dinas luar operasi.', 500, exc=e, key='message')
+
+
+def get_info_rekap_dl_pelatihan():
+    try:
+        return jsonify({'success': True, 'data': _get_rekap_dl('PL')})
+    except Exception as e:
+        return safe_error_response('Gagal memuat rekap dinas luar pelatihan.', 500, exc=e, key='message')
+
+
+def get_info_resume_skp():
+    try:
+        rows = (
+            db.session.query(SkpPegawai, Pegawai)
+            .join(Pegawai, SkpPegawai.pegawai_id == Pegawai.id)
+            .order_by(SkpPegawai.tahun.desc(), Pegawai.nama.asc())
+            .limit(100)
+            .all()
+        )
+        data = [
+            {
+                'no': i,
+                'nip': peg.nip,
+                'nama': peg.nama,
+                'tahun': skp.tahun,
+                'status': skp.status,
+                'nilai_akhir': float(skp.target_mutu) if skp.target_mutu is not None else 0.0,
+                'target_ak': float(skp.target_ak) if skp.target_ak is not None else 0.0,
+            }
+            for i, (skp, peg) in enumerate(rows, 1)
+        ]
+        return jsonify({'success': True, 'data': data})
+    except Exception as e:
+        return safe_error_response('Gagal memuat resume SKP.', 500, exc=e, key='message')
+
+
+def get_info_pegawai_login():
+    try:
+        rows = (
+            db.session.query(User, Pegawai, UnitKerja)
+            .outerjoin(Pegawai, User.pegawai_id == Pegawai.id)
+            .outerjoin(UnitKerja, Pegawai.unit_kerja_id == UnitKerja.id)
+            .filter(User.is_active.is_(True))
+            .order_by(User.last_login_at.is_(None).asc(), User.last_login_at.desc())
+            .limit(100)
+            .all()
+        )
+        data = [
+            {
+                'no': i,
+                'username': u.username,
+                'nama': p.nama if p else 'Administrator Sistem',
+                'unit_kerja': unit.nama_unit if unit else '-',
+                'last_login': u.last_login_at.strftime('%Y-%m-%d %H:%M:%S') if u.last_login_at else 'Belum pernah login',
+            }
+            for i, (u, p, unit) in enumerate(rows, 1)
+        ]
+        return jsonify({'success': True, 'data': data})
+    except Exception as e:
+        return safe_error_response('Gagal memuat daftar pegawai login.', 500, exc=e, key='message')

@@ -2,7 +2,17 @@
 
 from flask import Blueprint, jsonify
 from app.utils.decorators import login_required, role_required
-from app.controllers.homeController import get_pelanggaran_disiplin, get_piket_siaga, home, search_buku_telp
+from app.controllers.homeController import (
+    get_info_absensi_kantor,
+    get_info_pegawai_login,
+    get_info_rekap_dl_operasi,
+    get_info_rekap_dl_pelatihan,
+    get_info_resume_skp,
+    get_pelanggaran_disiplin,
+    get_piket_siaga,
+    home,
+    search_buku_telp,
+)
 from app.controllers.loginController import login, logout
 from app.controllers.dashboard_1HomeController import (
     dashboard_kgb, dashboard_pangkat, dashboard_pelanggaran, dashboard_pensiun, dashboard_trt)
@@ -202,6 +212,31 @@ def api_piket_siaga():
 def api_pelanggaran_disiplin():
     return get_pelanggaran_disiplin()
 
+@main.route('/api/info/absensi-kantor')
+@login_required
+def api_info_absensi_kantor():
+    return get_info_absensi_kantor()
+
+@main.route('/api/info/rekap-dl-operasi')
+@login_required
+def api_info_rekap_dl_operasi():
+    return get_info_rekap_dl_operasi()
+
+@main.route('/api/info/rekap-dl-pelatihan')
+@login_required
+def api_info_rekap_dl_pelatihan():
+    return get_info_rekap_dl_pelatihan()
+
+@main.route('/api/info/resume-skp')
+@login_required
+def api_info_resume_skp():
+    return get_info_resume_skp()
+
+@main.route('/api/info/pegawai-login')
+@login_required
+def api_info_pegawai_login():
+    return get_info_pegawai_login()
+
 @main.route('/api/login', methods=['POST'])
 def api_login():
     return login()
@@ -247,6 +282,12 @@ def view_dashboard_kgb():
 @role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
 def view_dashboard_trt():
     return dashboard_trt()
+
+@main.route('/api/dashboard/trt')
+@role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
+def api_dashboard_trt():
+    from app.controllers.dashboard_1HomeController import api_dashboard_trt
+    return api_dashboard_trt()
 
 # Kepegawaian :
 @main.route('/kepegawaian/data-pegawai')
@@ -437,10 +478,64 @@ def api_cuti_get_filter_fields():
 def view_kepegawaian_pegawai_sakit():
     return kepegawaian_pegawai_sakit()
 
+@main.route('/api/sakit/list')
+@role_required('superadmin', 'admin_kepegawaian')
+def api_sakit_list():
+    from app.controllers.dashboard_1KepegawaianController import api_sakit_list
+    return api_sakit_list()
+
+@main.route('/api/sakit/save', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian')
+def api_sakit_save():
+    from app.controllers.dashboard_1KepegawaianController import api_sakit_save
+    return api_sakit_save()
+
+@main.route('/api/sakit/delete', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian')
+def api_sakit_delete():
+    from app.controllers.dashboard_1KepegawaianController import api_sakit_delete
+    return api_sakit_delete()
+
 @main.route('/kepegawaian/pegawai-tidak-hadir')
 @role_required('superadmin', 'admin_kepegawaian')
 def view_kepegawaian_pegawai_tidak_hadir():
     return kepegawaian_pegawai_tidak_hadir()
+
+@main.route('/api/tidak-hadir/list')
+@role_required('superadmin', 'admin_kepegawaian')
+def api_tidak_hadir_list():
+    from app.controllers.dashboard_1KepegawaianController import api_tidak_hadir_list
+    return api_tidak_hadir_list()
+
+@main.route('/api/tidak-hadir/save', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian')
+def api_tidak_hadir_save():
+    from app.controllers.dashboard_1KepegawaianController import api_tidak_hadir_save
+    return api_tidak_hadir_save()
+
+@main.route('/api/tidak-hadir/delete', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian')
+def api_tidak_hadir_delete():
+    from app.controllers.dashboard_1KepegawaianController import api_tidak_hadir_delete
+    return api_tidak_hadir_delete()
+
+@main.route('/kepegawaian/cari/cuti')
+@role_required('superadmin', 'admin_kepegawaian')
+def view_kepegawaian_cari_cuti():
+    from app.controllers.dashboard_1KepegawaianController import kepegawaian_cari_cuti
+    return kepegawaian_cari_cuti()
+
+@main.route('/kepegawaian/cari/mutasi')
+@role_required('superadmin', 'admin_kepegawaian')
+def view_kepegawaian_cari_mutasi():
+    from app.controllers.dashboard_1KepegawaianController import kepegawaian_cari_mutasi
+    return kepegawaian_cari_mutasi()
+
+@main.route('/api/upload/dokumen-dinas', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian')
+def api_upload_dokumen_dinas():
+    from app.controllers.dashboard_1KepegawaianController import api_upload_dokumen_dinas
+    return api_upload_dokumen_dinas()
 
 @main.route('/kepegawaian/mutasi-penempatan')
 @role_required('superadmin', 'admin_kepegawaian')
@@ -637,6 +732,12 @@ def api_user_account_detail():
 def api_user_account_save():
     return save_user_account()
 
+@main.route('/api/user-account/upload-foto', methods=['POST'])
+@role_required('superadmin', 'admin_kepegawaian')
+def api_user_account_upload_foto():
+    from app.controllers.dashboard_1MasterFileController import api_user_account_upload_foto
+    return api_user_account_upload_foto()
+
 @main.route('/master/uang-makan')
 @role_required('superadmin', 'admin_kepegawaian')
 def view_master_uang_makan():
@@ -662,6 +763,12 @@ def view_cari_master_jabatan():
 @role_required('superadmin', 'admin_kepegawaian', 'kasi_operasi', 'kakansar')
 def api_jabatan_list():
     return get_jabatan_list()
+
+@main.route('/api/jabatan/export', methods=['GET'])
+@role_required('superadmin', 'admin_kepegawaian')
+def api_jabatan_export():
+    from app.controllers.dashboard_1MasterFileController import export_jabatan_excel
+    return export_jabatan_excel()
 
 @main.route('/master/cari/jam-finger')
 @role_required('superadmin', 'admin_kepegawaian')

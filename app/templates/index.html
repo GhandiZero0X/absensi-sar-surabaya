@@ -34,7 +34,7 @@
     <!-- Navbar Start -->
     <div class="container-fluid sticky-top bg-primary shadow-sm px-5">
         <nav class="navbar navbar-expand-lg navbar-dark py-3">
-            <a href="index.html" class="navbar-brand d-flex align-items-center">
+            <a href="{{ url_for('main.index') }}" class="navbar-brand d-flex align-items-center">
                 <img src="{{ url_for('static', filename='static_home/img/logo.png') }}" alt="logo" width="60" class="me-3">
                 <div class="">
                     <h4 class="m-0 text-white">Basarnas</h4>
@@ -95,7 +95,7 @@
                         </a>
                         <div class="dropdown-menu">
                             <a href="{{ url_for('main.index') }}" class="dropdown-item">Pemeliharaan</a>
-                            <a href="" class="dropdown-item">Gudang</a>
+                            <a href="{{ url_for('main.index') }}" class="dropdown-item">Gudang</a>
                         </div>
                     </div>
                     <a href="{{ url_for('main.view_dashboard_kinerja') }}"
@@ -113,7 +113,7 @@
                         </a>
                         <div class="dropdown-menu dropdown-menu-end" data-bs-display="static">
                             {% if session.get('logged_in') %}
-                                <a class="dropdown-item" href="/profile"><i class="bi bi-person"></i> Profil</a>
+                                <a class="dropdown-item" href="/kinerja/profile"><i class="bi bi-person"></i> Profil</a>
                                 <a class="dropdown-item" href="#" id="logoutBtn"><i class="bi bi-box-arrow-right"></i> Logout</a>
                             {% else %}
                                 <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#loginModal">
@@ -274,11 +274,11 @@
         <div class="status-online">
             <i class="bi bi-bar-chart"></i>
             <span>online</span>
-            <span class="jumlah">50</span>
+            <span class="jumlah">{{ online_count }}</span>
         </div>
 
         <p class="closing-absensi">
-            Tanggal closing absensi 30-Nov-2025
+            Tanggal closing absensi {{ closing_date_str }}
         </p>
     </div>
     <!-- Konten Pengumuman End -->
@@ -370,7 +370,7 @@
                     pencarian dan pertolongan. Profile
                 </p>
                 <h5 class="mt-5">SARAN MASUK KE KANTOR PENCARIAN DAN PERTOLONGAN SURABAYA</h5>
-                <p>Periode 2026.01.01 s.d 2026.02.10</p>
+                <p>{{ saran_periode_str }}</p>
             </div>
         </div>
     </div>
@@ -723,20 +723,77 @@
 
             } else if (info === 'pelanggaran-disiplin') {
                 document.getElementById('infoModalLabel').textContent = 'Pelanggaran Disiplin';
-                document.getElementById('infoModalBody').innerHTML = `
-                    <div id="pelanggaranContainer">
-                        <p class="text-muted">Memuat data...</p>
-                    </div>
-                `;
+                document.getElementById('infoModalBody').innerHTML = `<div id="pelanggaranContainer"><p class="text-muted">Memuat data...</p></div>`;
                 const infoModal = new bootstrap.Modal(document.getElementById('infoModal'));
                 infoModal.show();
                 loadPelanggaranDisiplin();
+            } else if (info === 'absensi-kantor') {
+                loadGenericInfoModal('Absensi Kantor', '/api/info/absensi-kantor', (res) => {
+                    if (!res.data || !res.data.length) return `<p class="text-muted mb-0">Belum ada data absensi.</p>`;
+                    let html = `<p class="small text-muted mb-2">Tanggal Data Terakhir: <strong>${escapeHtml(res.tanggal)}</strong></p>`;
+                    html += `<div class="table-responsive"><table class="table table-bordered table-sm table-striped"><thead class="table-light"><tr><th>Unit Kerja</th><th>Total</th><th>TLM</th><th>PSW</th><th>Sakit</th><th>Cuti</th><th>DL</th><th>Alpa</th></tr></thead><tbody>`;
+                    res.data.forEach(r => {
+                        html += `<tr><td>${escapeHtml(r.unit_kerja)}</td><td>${r.total}</td><td>${r.tlm}</td><td>${r.psw}</td><td>${r.sakit}</td><td>${r.cuti}</td><td>${r.dl}</td><td>${r.alpa}</td></tr>`;
+                    });
+                    return html + `</tbody></table></div>`;
+                });
+            } else if (info === 'rekapitulasi-dinas-luar-operasi') {
+                loadGenericInfoModal('Rekapitulasi Dinas Luar Operasi', '/api/info/rekap-dl-operasi', renderRekapDlTable);
+            } else if (info === 'rekapitulasi-dinas-luar-pelatihan') {
+                loadGenericInfoModal('Rekapitulasi Dinas Luar Pelatihan', '/api/info/rekap-dl-pelatihan', renderRekapDlTable);
+            } else if (info === 'resume-pembuatan-skp') {
+                loadGenericInfoModal('Resume Pembuatan SKP', '/api/info/resume-skp', (res) => {
+                    if (!res.data || !res.data.length) return `<p class="text-muted mb-0">Belum ada data SKP.</p>`;
+                    let html = `<div class="table-responsive"><table class="table table-bordered table-sm table-striped"><thead class="table-light"><tr><th>#</th><th>NIP</th><th>Nama</th><th>Tahun</th><th>Status</th><th>Target Mutu</th></tr></thead><tbody>`;
+                    res.data.forEach(r => {
+                        html += `<tr><td>${r.no}</td><td>${escapeHtml(r.nip)}</td><td>${escapeHtml(r.nama)}</td><td>${escapeHtml(r.tahun)}</td><td>${escapeHtml(r.status)}</td><td>${escapeHtml(r.nilai_akhir)}</td></tr>`;
+                    });
+                    return html + `</tbody></table></div>`;
+                });
+            } else if (info === 'pegawai-login-portal') {
+                loadGenericInfoModal('Pegawai Login Portal', '/api/info/pegawai-login', (res) => {
+                    if (!res.data || !res.data.length) return `<p class="text-muted mb-0">Belum ada riwayat login.</p>`;
+                    let html = `<div class="table-responsive"><table class="table table-bordered table-sm table-striped"><thead class="table-light"><tr><th>#</th><th>Username/NIP</th><th>Nama</th><th>Unit Kerja</th><th>Login Terakhir</th></tr></thead><tbody>`;
+                    res.data.forEach(r => {
+                        html += `<tr><td>${r.no}</td><td>${escapeHtml(r.username)}</td><td>${escapeHtml(r.nama)}</td><td>${escapeHtml(r.unit_kerja)}</td><td>${escapeHtml(r.last_login)}</td></tr>`;
+                    });
+                    return html + `</tbody></table></div>`;
+                });
             } else {
                 const data = infoContent[info] || { title: 'Informasi', body: '<p>Belum tersedia.</p>' };
                 document.getElementById('infoModalLabel').textContent = data.title;
                 document.getElementById('infoModalBody').innerHTML = data.body;
                 const infoModal = new bootstrap.Modal(document.getElementById('infoModal'));
                 infoModal.show();
+            }
+        }
+
+        function renderRekapDlTable(res) {
+            if (!res.data || !res.data.length) return `<p class="text-muted mb-0">Belum ada data dinas luar.</p>`;
+            let html = `<div class="table-responsive"><table class="table table-bordered table-sm table-striped"><thead class="table-light"><tr><th>#</th><th>No Surat</th><th>Nama</th><th>Periode</th><th>Penempatan</th><th>Keterangan</th></tr></thead><tbody>`;
+            res.data.forEach(r => {
+                html += `<tr><td>${r.no}</td><td>${escapeHtml(r.no_surat)}</td><td>${escapeHtml(r.nama)}</td><td>${escapeHtml(r.tgl_awal)} s/d ${escapeHtml(r.tgl_akhir)}</td><td>${escapeHtml(r.penempatan)}</td><td>${escapeHtml(r.keterangan)}</td></tr>`;
+            });
+            return html + `</tbody></table></div>`;
+        }
+
+        async function loadGenericInfoModal(title, url, renderer) {
+            const bodyEl = document.getElementById('infoModalBody');
+            document.getElementById('infoModalLabel').textContent = title;
+            bodyEl.innerHTML = `<p class="text-muted">Memuat data...</p>`;
+            const infoModal = new bootstrap.Modal(document.getElementById('infoModal'));
+            infoModal.show();
+            try {
+                const response = await fetch(url);
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    bodyEl.innerHTML = `<div class="alert alert-warning">${escapeHtml(result.message || 'Gagal memuat data.')}</div>`;
+                    return;
+                }
+                bodyEl.innerHTML = renderer(result);
+            } catch (err) {
+                console.error(err);
+                bodyEl.innerHTML = `<div class="alert alert-danger">Gagal memuat data.</div>`;
             }
         }
 

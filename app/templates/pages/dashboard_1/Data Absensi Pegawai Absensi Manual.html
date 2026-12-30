@@ -411,6 +411,29 @@
         }
     });
     
+    const btnInsertPegawai = document.getElementById('btnInsertPegawai');
+    if (btnInsertPegawai) {
+        btnInsertPegawai.addEventListener('click', function () {
+            const kw = document.getElementById('searchPegawai').value.trim();
+            if (kw.length < 2) {
+                alert('Ketik minimal 2 huruf nama/NIP pegawai lalu pilih dari dropdown.');
+                return;
+            }
+            fetch(`/api/search_pegawai?q=${encodeURIComponent(kw)}`)
+                .then(res => res.json())
+                .then(result => {
+                    const list = Array.isArray(result) ? result : (result.data || []);
+                    if (list.length > 0) {
+                        const first = list[0];
+                        addPegawai(first.nip || kw, first.nama || kw);
+                    } else {
+                        alert('Pegawai tidak ditemukan.');
+                    }
+                })
+                .catch(() => alert('Gagal mencari pegawai.'));
+        });
+    }
+
     function addPegawai(nip, nama) {
         if (!pegawaiTable.find(p => p.nip === nip)) {
             pegawaiTable.push({nip, nama, gol:'', jam_in:'', jam_out:'', ket_in:'', ket_out:'', jam_baku_in:'', jam_baku_out:''});
