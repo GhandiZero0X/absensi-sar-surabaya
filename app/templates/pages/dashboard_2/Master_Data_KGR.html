@@ -287,7 +287,7 @@ $(document).ready(function() {
                 const $shift = $('#shift');
                 $shift.find('option:not(:first)').remove();
                 response.data.forEach(function(s) {
-                    $shift.append(`<option value="${s.shift_id}">${s.nama_shift}</option>`);
+                    $shift.append(`<option value="${escapeHtml(s.shift_id)}">${escapeHtml(s.nama_shift)}</option>`);
                 });
             }
         });
@@ -302,8 +302,8 @@ $(document).ready(function() {
                 response.data.forEach(function(peg) {
                     $dropdown.append(`
                         <a class="dropdown-item pegawai-item" href="#"
-                           data-nip="${peg.nip}" data-nama="${peg.nama}">
-                            ${peg.nama} <small class="text-muted">(${peg.nip})</small>
+                           data-nip="${escapeHtml(peg.nip)}" data-nama="${escapeHtml(peg.nama)}">
+                            ${escapeHtml(peg.nama)} <small class="text-muted">(${peg.nip})</small>
                         </a>
                     `);
                 });

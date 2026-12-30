@@ -1,11 +1,12 @@
 from datetime import datetime
-from flask import render_template, request, jsonify
+from flask import render_template, request, jsonify, session
 from sqlalchemy import func, or_
 from app import db
 from app.models.organisasi import Pegawai, UnitKerja
 from app.models.siaga import TimSiaga, TimSiagaAnggota
 from app.models.absensi import Absensi
 from app.models.master_absensi import AturanPotongan
+from app.utils.security import safe_error_response
 
 
 def home():
@@ -24,15 +25,21 @@ def search_buku_telp():
     if not q:
         return jsonify([])
 
+    is_logged_in = bool(session.get('logged_in'))
     keyword = f'%{q.lower()}%'
+    filters = [
+        func.lower(Pegawai.nama).like(keyword),
+    ]
+    if is_logged_in:
+        filters.extend([
+            func.lower(Pegawai.no_telp).like(keyword),
+            func.lower(Pegawai.alamat).like(keyword),
+        ])
+
     results = (
         Pegawai.query.filter(
             Pegawai.is_keluar.is_(False),
-            or_(
-                func.lower(Pegawai.nama).like(keyword),
-                func.lower(Pegawai.no_telp).like(keyword),
-                func.lower(Pegawai.alamat).like(keyword),
-            ),
+            or_(*filters),
         )
         .limit(100)
         .all()
@@ -42,8 +49,8 @@ def search_buku_telp():
         {
             'nama': p.nama or '',
             'instansi': f'Basarnas Surabaya ({p.unit_kerja.nama_unit})' if p.unit_kerja else 'Basarnas Surabaya',
-            'no_telp': p.no_telp or '',
-            'alamat': p.alamat or '',
+            'no_telp': (p.no_telp or '') if is_logged_in else '(Login untuk melihat)',
+            'alamat': (p.alamat or '') if is_logged_in else '(Login untuk melihat)',
         }
         for p in results
     ]
@@ -62,6 +69,7 @@ def get_piket_siaga():
     except ValueError:
         return jsonify({'success': False, 'message': 'Format tanggal tidak valid.'}), 400
 
+    is_logged_in = bool(session.get('logged_in'))
     rows = (
         db.session.query(TimSiagaAnggota, TimSiaga, UnitKerja, Pegawai)
         .join(TimSiaga, TimSiagaAnggota.tim_siaga_id == TimSiaga.id)
@@ -85,7 +93,7 @@ def get_piket_siaga():
         wilayah = unit.nama_unit or 'Tidak Diketahui'
         wilayah_map.setdefault(wilayah, []).append({
             'nama': pegawai.nama,
-            'no_telp': pegawai.no_telp or '-',
+            'no_telp': (pegawai.no_telp or '-') if is_logged_in else '-',
             'fungsional': ag.fungsional or '',
         })
 
@@ -150,7 +158,5 @@ def get_pelanggaran_disiplin():
             })
 
         return jsonify({'success': True, 'data': data})
-    except Exception:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'success': False, 'message': 'Gagal memuat data pelanggaran disiplin.'}), 500
+    except Exception as e:
+        return safe_error_response('Gagal memuat data pelanggaran disiplin.', 500, exc=e, key='message')

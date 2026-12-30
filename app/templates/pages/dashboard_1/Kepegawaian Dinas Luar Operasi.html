@@ -394,11 +394,11 @@ $(document).ready(function() {
             $tbody.append(
                 '<tr>' +
                 '<td>' + (i+1) + '</td>' +
-                '<td>' + nipDisplay + '</td>' +
-                '<td class="text-start">' + p.nama + '</td>' +
-                '<td>' + p.status_um_text + '</td>' +
-                '<td>' + p.tgl_awal + '</td>' +
-                '<td>' + p.tgl_akhir + '</td>' +
+                '<td>' + escapeHtml(nipDisplay) + '</td>' +
+                '<td class="text-start">' + escapeHtml(p.nama) + '</td>' +
+                '<td>' + escapeHtml(p.status_um_text) + '</td>' +
+                '<td>' + escapeHtml(p.tgl_awal) + '</td>' +
+                '<td>' + escapeHtml(p.tgl_akhir) + '</td>' +
                 '<td><button class="btn btn-sm btn-outline-danger btn-del" data-idx="' + i + '" type="button"><i class="bi bi-x-circle"></i></button></td>' +
                 '</tr>'
             );

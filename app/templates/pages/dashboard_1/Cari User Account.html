@@ -156,11 +156,11 @@ document.addEventListener('DOMContentLoaded', function () {
             tbody.innerHTML += `
                 <tr>
                     <td>${row.no}</td>
-                    <td>${row.user_id}</td>
-                    <td>${row.nama}</td>
-                    <td>${row.jabatan}</td>
-                    <td>${row.level}</td>
-                    <td>${row.update_by}</td>
+                    <td>${escapeHtml(row.user_id)}</td>
+                    <td>${escapeHtml(row.nama)}</td>
+                    <td>${escapeHtml(row.jabatan)}</td>
+                    <td>${escapeHtml(row.level)}</td>
+                    <td>${escapeHtml(row.update_by)}</td>
                 </tr>
             `;
         });

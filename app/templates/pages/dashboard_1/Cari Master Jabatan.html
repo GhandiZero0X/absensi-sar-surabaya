@@ -129,7 +129,7 @@ function loadJabatanList() {
             tbody.innerHTML = '';
 
             if (data.status !== 'success') {
-                tbody.innerHTML = `<tr><td colspan="8" style="padding:20px;">${data.message || 'Terjadi kesalahan'}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" style="padding:20px;">${escapeHtml(data.message || 'Terjadi kesalahan')}</td></tr>`;
                 return;
             }
 
@@ -143,12 +143,12 @@ function loadJabatanList() {
                     <tr>
                         <td><input type="checkbox"></td>
                         <td>${row.no}</td>
-                        <td>${row.jabatan_id}</td>
-                        <td>${row.nama_jabatan}</td>
-                        <td>${row.butir_kegiatan}</td>
-                        <td>${row.urut_jabatan}</td>
-                        <td>${row.is_aktif}</td>
-                        <td>${row.updated}</td>
+                        <td>${escapeHtml(row.jabatan_id)}</td>
+                        <td>${escapeHtml(row.nama_jabatan)}</td>
+                        <td>${escapeHtml(row.butir_kegiatan)}</td>
+                        <td>${escapeHtml(row.urut_jabatan)}</td>
+                        <td>${escapeHtml(row.is_aktif)}</td>
+                        <td>${escapeHtml(row.updated)}</td>
                     </tr>
                 `);
             });

@@ -188,7 +188,7 @@ document.getElementById('btnRefreshJoblist').addEventListener('click', async () 
     tbody.innerHTML = '';
     if (json.status === 'success' && json.data.length > 0) {
         json.data.forEach(row => {
-            tbody.innerHTML += `<tr><td>${row.item_id}</td><td>${row.deskripsi}</td></tr>`;
+            tbody.innerHTML += `<tr><td>${escapeHtml(row.item_id)}</td><td>${escapeHtml(row.deskripsi)}</td></tr>`;
         });
     } else {
         tbody.innerHTML = '<tr><td colspan="2" style="padding:20px;">No records to display.</td></tr>';

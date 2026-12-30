@@ -258,7 +258,7 @@ $(document).ready(function() {
     $.get('/api/rejadwal-siaga/shift', function(r) {
         if (r.success && r.data) {
             r.data.forEach(function(s) {
-                $('#shift').append(`<option value="${s.id}">${s.nama}</option>`);
+                $('#shift').append(`<option value="${escapeHtml(s.id)}">${escapeHtml(s.nama)}</option>`);
             });
         }
     });
@@ -326,12 +326,12 @@ $(document).ready(function() {
                                (row.status_id === 2 ? 'bg-warning' : 'bg-secondary'));
             
             $tbody.append(`
-                <tr data-nip="${row.nip}" data-act="${row.act_date}" data-shift="${row.shift}">
+                <tr data-nip="${escapeHtml(row.nip)}" data-act="${escapeHtml(row.act_date)}" data-shift="${escapeHtml(row.shift)}">
                     <td>${row.no}</td>
-                    <td>${row.nip}</td>
-                    <td class="text-start">${row.nama}</td>
-                    <td>${row.fungsional}</td>
-                    <td><span class="badge ${statusBadge}">${row.status || '-'}</span></td>
+                    <td>${escapeHtml(row.nip)}</td>
+                    <td class="text-start">${escapeHtml(row.nama)}</td>
+                    <td>${escapeHtml(row.fungsional)}</td>
+                    <td><span class="badge ${statusBadge}">${escapeHtml(row.status || '-')}</span></td>
                     <td>
                         <button class="btn btn-sm btn-outline-danger btn-action btn-delete-jadwal" title="Hapus dari jadwal">
                             <i class="bi bi-trash"></i>
@@ -356,11 +356,11 @@ $(document).ready(function() {
         }
         rollbackData.forEach(function(row) {
             $tbody.append(`
-                <tr data-nip="${row.nip}" data-id="${row.id_backup}" data-act="${row.act_date}" data-shift="${row.shift}">
+                <tr data-nip="${escapeHtml(row.nip)}" data-id="${row.id_backup}" data-act="${escapeHtml(row.act_date)}" data-shift="${escapeHtml(row.shift)}">
                     <td>${row.no}</td>
-                    <td>${row.nip}</td>
-                    <td class="text-start">${row.nama}</td>
-                    <td>${row.fungsional}</td>
+                    <td>${escapeHtml(row.nip)}</td>
+                    <td class="text-start">${escapeHtml(row.nama)}</td>
+                    <td>${escapeHtml(row.fungsional)}</td>
                     <td>
                         <button class="btn btn-sm btn-outline-success btn-action btn-rollback" title="Rollback personil">
                             <i class="bi bi-arrow-counterclockwise"></i> Rollback
@@ -470,8 +470,8 @@ $(document).ready(function() {
                 const $dd = $('#pegawaiDropdown').empty();
                 if (r.data && r.data.length) {
                     r.data.forEach(function(p) {
-                        $dd.append(`<a class="dropdown-item pegawai-item" href="#" data-nip="${p.nip}" data-nama="${p.nama}">
-                            <strong>${p.nama}</strong> <small class="text-muted">(${p.nip})</small></a>`);
+                        $dd.append(`<a class="dropdown-item pegawai-item" href="#" data-nip="${escapeHtml(p.nip)}" data-nama="${escapeHtml(p.nama)}">
+                            <strong>${escapeHtml(p.nama)}</strong> <small class="text-muted">(${p.nip})</small></a>`);
                     });
                     $dd.show();
                 } else {

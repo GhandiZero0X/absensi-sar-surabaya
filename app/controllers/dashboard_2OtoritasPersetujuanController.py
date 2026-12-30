@@ -9,6 +9,16 @@ from flask import render_template, request, jsonify, send_file, session
 from app import db
 from app.models.organisasi import Pegawai
 from app.models.siaga import OtorisasiSiaga, JadwalSiaga
+from app.utils.security import get_current_actor, sanitize_excel_cell, safe_error_response
+
+
+def _check_otorisasi_export_role(tipe):
+    roles = {str(r).strip().lower() for r in (session.get('roles') or [])}
+    if 'superadmin' in roles:
+        return True
+    if tipe == 'kasiops':
+        return 'kasi_operasi' in roles
+    return 'kakansar' in roles
 
 
 def _query_otorisasi(level_oto, is_sudah=False, field1='', value1='', field2='', value2=''):
@@ -95,6 +105,8 @@ def get_otorisasi_kakansar_sudah_data():
 def export_otorisasi_excel():
     try:
         tipe = request.args.get('tipe', 'kasiops')
+        if not _check_otorisasi_export_role(tipe):
+            return jsonify({'success': False, 'error': 'Anda tidak memiliki hak akses untuk export ini.'}), 403
         status = request.args.get('status', 'belum')
         if tipe == 'kasiops':
             results = get_otorisasi_kasiops_belum_data() if status == 'belum' else get_otorisasi_kasiops_sudah_data()
@@ -123,10 +135,10 @@ def export_otorisasi_excel():
             act = item.get('act', -1)
             status_text = 'Release' if act == 3 else ('Reject' if act == 0 else 'Pending')
             worksheet.write(row, 0, item.get('no', row), center_fmt)
-            worksheet.write(row, 1, item.get('perihal', '-'), cell_fmt)
-            worksheet.write(row, 2, item.get('personil', '-'), cell_fmt)
-            worksheet.write(row, 3, item.get('jabatan', '-'), cell_fmt)
-            worksheet.write(row, 4, item.get('keterangan', '-'), cell_fmt)
+            worksheet.write(row, 1, sanitize_excel_cell(item.get('perihal', '-')), cell_fmt)
+            worksheet.write(row, 2, sanitize_excel_cell(item.get('personil', '-')), cell_fmt)
+            worksheet.write(row, 3, sanitize_excel_cell(item.get('jabatan', '-')), cell_fmt)
+            worksheet.write(row, 4, sanitize_excel_cell(item.get('keterangan', '-')), cell_fmt)
             worksheet.write(row, 5, status_text, center_fmt)
 
         workbook.close()
@@ -137,13 +149,15 @@ def export_otorisasi_excel():
             as_attachment=True,
             download_name=f'Otorisasi_{tipe}_{status}_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx',
         )
-    except Exception:
-        return jsonify({'success': False, 'error': 'Gagal export Excel'})
+    except Exception as e:
+        return safe_error_response('Gagal export Excel.', 500, exc=e)
 
 
 def export_otorisasi_pdf():
     try:
         tipe = request.args.get('tipe', 'kasiops')
+        if not _check_otorisasi_export_role(tipe):
+            return jsonify({'success': False, 'error': 'Anda tidak memiliki hak akses untuk export ini.'}), 403
         status = request.args.get('status', 'belum')
         if tipe == 'kasiops':
             results = get_otorisasi_kasiops_belum_data() if status == 'belum' else get_otorisasi_kasiops_sudah_data()
@@ -188,8 +202,8 @@ def export_otorisasi_pdf():
             as_attachment=True,
             download_name=f'Otorisasi_{tipe}_{status}_{datetime.now().strftime("%Y%m%d_%H%M%S")}.pdf',
         )
-    except Exception:
-        return jsonify({'success': False, 'error': 'Gagal export PDF'})
+    except Exception as e:
+        return safe_error_response('Gagal export PDF.', 500, exc=e)
 
 
 def otorisasi_persetujuan_kepala_kantor():
@@ -235,7 +249,7 @@ def api_otorisasi_kakansar_approve():
 
         oto.status_act = int(act)
         oto.keterangan = keterangan
-        oto.approver_nip = session.get('nip', oto.approver_nip)
+        oto.approver_nip = get_current_actor()
         oto.tgl_keputusan = datetime.now()
 
         if act == '0' and oto.unit_kerja_id:
@@ -255,7 +269,7 @@ def api_otorisasi_kakansar_approve():
                         tahun=oto.tahun,
                         level_oto=3,
                         status_act=-1,
-                        approver_nip=session.get('nip', 'admin'),
+                        approver_nip=get_current_actor(),
                         jabatan_approver='Admin',
                         perihal=oto.perihal,
                         keterangan='-',
@@ -373,7 +387,7 @@ def api_otorisasi_kasiops_approve():
 
         oto.status_act = int(act)
         oto.keterangan = keterangan
-        oto.approver_nip = session.get('nip', oto.approver_nip)
+        oto.approver_nip = get_current_actor()
         oto.tgl_keputusan = datetime.now()
 
         if act == '3':

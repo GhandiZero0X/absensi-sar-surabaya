@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const json = await res.json();
 
             if (json.status !== 'success') {
-                tbody.innerHTML = `<tr><td colspan="10" style="padding:20px;">${json.message || 'Gagal memuat data.'}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" style="padding:20px;">${escapeHtml(json.message || 'Gagal memuat data.')}</td></tr>`;
                 return;
             }
 
@@ -152,13 +152,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     <td><input type="checkbox"></td>
                     <td></td>
                     <td>${row.no}</td>
-                    <td>${row.tgl_mulai}</td>
-                    <td>${row.shift}</td>
-                    <td>${row.start_finger}</td>
-                    <td>${row.end_finger}</td>
-                    <td>${row.start_finger_out}</td>
-                    <td>${row.end_finger_out}</td>
-                    <td>${row.updated}</td>
+                    <td>${escapeHtml(row.tgl_mulai)}</td>
+                    <td>${escapeHtml(row.shift)}</td>
+                    <td>${escapeHtml(row.start_finger)}</td>
+                    <td>${escapeHtml(row.end_finger)}</td>
+                    <td>${escapeHtml(row.start_finger_out)}</td>
+                    <td>${escapeHtml(row.end_finger_out)}</td>
+                    <td>${escapeHtml(row.updated)}</td>
                 </tr>
             `).join('');
 

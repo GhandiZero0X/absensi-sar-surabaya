@@ -1,5 +1,7 @@
 from datetime import date, datetime, time, timedelta
 from io import BytesIO
+import os
+import secrets
 import requests
 from werkzeug.security import generate_password_hash
 from flask import render_template, request, jsonify, session, current_app, send_file
@@ -11,6 +13,7 @@ from app.models.organisasi import UnitKerja, Jabatan, MasterTunkinClass, Pegawai
 from app.models.auth import Role, User, UserRole
 from app.models.master_absensi import Kalender, JamKerjaShift, AturanPotongan, MasterTunjangan
 from app.models.kinerja import MasterButirKegiatan
+from app.utils.security import get_current_actor, sanitize_excel_cell, safe_error_response
 
 JENIS_TUNJANGAN_OPTIONS = ['U.Makan', 'U.Transport', 'U.Lembur', 'U.Siaga']
 GOOGLE_ID_HOLIDAY_CALENDAR_ID = 'id.indonesian#holiday@group.v.calendar.google.com'
@@ -199,14 +202,14 @@ def save_jam_finger():
         tgl_mulai_berlaku=tgl_mulai,
         agenda='Window Jam Finger',
         is_aktif=True,
-        updated_by=session.get('nip', 'system'),
+        updated_by=get_current_actor(),
     )
     try:
         db.session.add(row)
         db.session.commit()
-    except Exception:
+    except Exception as e:
         db.session.rollback()
-        return jsonify({'status': 'error', 'message': 'Gagal menyimpan jam finger'}), 500
+        return safe_error_response('Gagal menyimpan jam finger.', 500, exc=e, key='message')
 
     return jsonify({'status': 'success', 'message': 'Data jam finger berhasil disimpan', 'data': row.to_dict()})
 
@@ -250,14 +253,14 @@ def save_jam_kerja():
         tgl_mulai_berlaku=tgl_mulai,
         agenda=agenda,
         is_aktif=True,
-        updated_by=session.get('nip', 'system'),
+        updated_by=get_current_actor(),
     )
     try:
         db.session.add(jam_kerja)
         db.session.commit()
-    except Exception:
+    except Exception as e:
         db.session.rollback()
-        return jsonify({'status': 'error', 'message': 'Gagal menyimpan jam kerja'}), 500
+        return safe_error_response('Gagal menyimpan jam kerja.', 500, exc=e, key='message')
 
     return jsonify({'status': 'success', 'message': 'Data jam kerja berhasil disimpan', 'data': jam_kerja.to_dict()})
 
@@ -302,7 +305,7 @@ def create_kalender_tahun():
 
     holidays = _get_indonesian_holidays(tahun)
     hari_nama = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
-    current_nip = session.get('nip', 'system')
+    current_nip = get_current_actor()
 
     d = date(tahun, 1, 1)
     akhir_tahun = date(tahun, 12, 31)
@@ -426,7 +429,7 @@ def toggle_pegawai_vip():
         return jsonify({'status': 'error', 'message': 'Pegawai tidak ditemukan'}), 404
 
     pegawai.is_vip = bool(is_vip)
-    pegawai.updated_by = session.get('nip', 'system')
+    pegawai.updated_by = get_current_actor()
     db.session.commit()
     return jsonify({'status': 'success', 'nip': pegawai.nip, 'is_vip': bool(pegawai.is_vip)})
 
@@ -470,7 +473,7 @@ def save_potongan():
         tgl_mulai=tgl_mulai,
         range_awal=range_awal,
         range_akhir=range_akhir,
-        updated_by=session.get('nip', 'system'),
+        updated_by=get_current_actor(),
     )
     db.session.add(potongan)
     db.session.commit()
@@ -582,7 +585,7 @@ def save_tunkin_class():
 
     existing.nominal_tunjangan = tunjangan
     existing.dok_referensi = dokreff
-    existing.updated_by = session.get('nip', 'system')
+    existing.updated_by = get_current_actor()
     db.session.commit()
     return jsonify({'status': 'success', 'message': f'Data Tunkin/Class {class_level} berhasil diperbarui', 'data': existing.to_dict()})
 
@@ -653,6 +656,13 @@ def get_user_account_detail():
 
 
 def save_user_account():
+    # Double-check RBAC di level controller untuk mencegah self-privilege escalation
+    actor_roles = {str(r).strip().lower() for r in (session.get('roles') or [])}
+    actor_nip = session.get('nip')
+    is_superadmin = 'superadmin' in actor_roles
+    if not (is_superadmin or 'admin_kepegawaian' in actor_roles):
+        return jsonify({'status': 'error', 'message': 'Hanya Admin yang dapat mengubah level/hak akses.'}), 403
+
     payload = request.get_json(silent=True) or {}
     nip = (payload.get('nip') or '').strip()
     level_raw = (payload.get('level') or '').strip().lower()
@@ -660,21 +670,33 @@ def save_user_account():
     if not nip or level_raw not in LEVEL_VALUE:
         return jsonify({'status': 'error', 'message': 'NIP dan Level ("operator"/"admin") wajib valid'}), 400
 
+    # Cegah pengguna mengubah level/hak akses dirinya sendiri
+    if actor_nip and nip == actor_nip:
+        return jsonify({'status': 'error', 'message': 'Anda tidak diperbolehkan mengubah level atau hak akses akun sendiri.'}), 403
+
     pegawai = Pegawai.query.filter_by(nip=nip).first()
     if pegawai is None:
         return jsonify({'status': 'error', 'message': f'Pegawai dengan NIP {nip} tidak ditemukan'}), 404
+
+    user = User.query.filter_by(pegawai_id=pegawai.id).first()
+    if user and not is_superadmin:
+        target_roles = {ur.role.kode_role for ur in user.user_roles if ur.role}
+        if 'superadmin' in target_roles:
+            return jsonify({'status': 'error', 'message': 'Anda tidak memiliki hak mengubah akun Superadmin.'}), 403
 
     target_role_code = 'admin_kepegawaian' if level_raw == 'admin' else 'pegawai'
     role = Role.query.filter_by(kode_role=target_role_code).first()
     if role is None:
         return jsonify({'status': 'error', 'message': 'Role master tidak ditemukan'}), 500
 
-    user = User.query.filter_by(pegawai_id=pegawai.id).first()
+    created_new = False
     if user is None:
+        created_new = True
+        default_pw = os.getenv('DEFAULT_USER_PASSWORD') or secrets.token_urlsafe(12)
         user = User(
             pegawai_id=pegawai.id,
             username=pegawai.nip,
-            password_hash=generate_password_hash('SarSby2026!'),
+            password_hash=generate_password_hash(default_pw),
             is_active=True,
         )
         db.session.add(user)
@@ -682,11 +704,12 @@ def save_user_account():
 
     UserRole.query.filter_by(user_id=user.id, modul='HRIS').delete()
     db.session.add(UserRole(user_id=user.id, role_id=role.id, modul='HRIS'))
+    pegawai.updated_by = actor_nip
     db.session.commit()
 
     return jsonify({
         'status': 'success',
-        'message': f'Data akun {pegawai.nama} berhasil disimpan',
+        'message': f'Data akun {pegawai.nama} berhasil disimpan' + (' (akun baru dibuat).' if created_new else '.'),
         'data': user.to_dict(),
     })
 
@@ -849,14 +872,16 @@ def export_jam_finger_excel():
 
     for idx, row in enumerate(rows, 1):
         ws.append([
-            idx,
-            row.tgl_mulai_berlaku.strftime('%d-%m-%Y') if row.tgl_mulai_berlaku else '-',
-            row.kode_shift or '-',
-            row.scan_in_start.strftime('%H:%M') if row.scan_in_start else '-',
-            row.scan_in_end.strftime('%H:%M') if row.scan_in_end else '-',
-            row.scan_out_start.strftime('%H:%M') if row.scan_out_start else '-',
-            row.scan_out_end.strftime('%H:%M') if row.scan_out_end else '-',
-            row.updated_at.strftime('%d-%m-%Y %H:%M') if row.updated_at else '-',
+            sanitize_excel_cell(v) for v in [
+                idx,
+                row.tgl_mulai_berlaku.strftime('%d-%m-%Y') if row.tgl_mulai_berlaku else '-',
+                row.kode_shift or '-',
+                row.scan_in_start.strftime('%H:%M') if row.scan_in_start else '-',
+                row.scan_in_end.strftime('%H:%M') if row.scan_in_end else '-',
+                row.scan_out_start.strftime('%H:%M') if row.scan_out_start else '-',
+                row.scan_out_end.strftime('%H:%M') if row.scan_out_end else '-',
+                row.updated_at.strftime('%d-%m-%Y %H:%M') if row.updated_at else '-',
+            ]
         ])
 
     for col_cells in ws.columns:
@@ -1052,16 +1077,18 @@ def export_tunjangan_excel():
 
     for idx, row in enumerate(rows, 1):
         ws.append([
-            idx,
-            row.jenis_tunjangan or '-',
-            row.activity or '-',
-            float(row.nominal or 0),
-            row.tgl_mulai.strftime('%d-%m-%Y') if row.tgl_mulai else '-',
-            {0: 'Hari Libur', 1: 'Hari Kerja'}.get(row.hari_kerja, '-'),
-            row.kode_shift or '-',
-            row.fungsional or '-',
-            row.dok_referensi or '-',
-            row.updated_at.strftime('%d-%m-%Y %H:%M') if row.updated_at else '-',
+            sanitize_excel_cell(v) for v in [
+                idx,
+                row.jenis_tunjangan or '-',
+                row.activity or '-',
+                float(row.nominal or 0),
+                row.tgl_mulai.strftime('%d-%m-%Y') if row.tgl_mulai else '-',
+                {0: 'Hari Libur', 1: 'Hari Kerja'}.get(row.hari_kerja, '-'),
+                row.kode_shift or '-',
+                row.fungsional or '-',
+                row.dok_referensi or '-',
+                row.updated_at.strftime('%d-%m-%Y %H:%M') if row.updated_at else '-',
+            ]
         ])
 
     for col_cells in ws.columns:

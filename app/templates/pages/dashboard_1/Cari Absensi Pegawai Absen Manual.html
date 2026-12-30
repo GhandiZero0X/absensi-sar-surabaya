@@ -264,20 +264,26 @@
                                 <small class="text-muted">${escapeHtml(row.nip)}</small><br>
                                 <small class="text-muted">${escapeHtml(row.unit_kerja)}</small>
                             </td>
-                            <td>${row.tanggal}</td>
-                            <td>${row.jam}</td>
+                            <td>${escapeHtml(row.tanggal)}</td>
+                            <td>${escapeHtml(row.jam)}</td>
                             <td>
-                                <span class="badge ${row.status === 'IN' ? 'bg-success' : 'bg-warning'}">${row.status}</span>
+                                <span class="badge ${row.status === 'IN' ? 'bg-success' : 'bg-warning'}">${escapeHtml(row.status)}</span>
                             </td>
                             <td class="text-start">
                                 <small>${escapeHtml(row.update_by)}</small><br>
-                                <small class="text-muted">${row.update_date}</small>
+                                <small class="text-muted">${escapeHtml(row.update_date)}</small>
                             </td>
                             <td>
-                                <button class="btn btn-sm btn-outline-primary me-1" onclick="editData('${row.finger_id}','${row.waktu_raw}','${row.status}','${row.jam}')" title="Edit">
+                                <button class="btn btn-sm btn-outline-primary me-1 btn-edit-absen"
+                                    data-finger-id="${escapeHtml(row.finger_id)}"
+                                    data-waktu="${escapeHtml(row.waktu_raw)}"
+                                    data-status="${escapeHtml(row.status)}"
+                                    data-jam="${escapeHtml(row.jam)}" title="Edit">
                                     <i class="bi bi-pencil"></i>
                                 </button>
-                                <button class="btn btn-sm btn-outline-danger" onclick="deleteData('${row.finger_id}','${row.waktu_raw}')" title="Delete">
+                                <button class="btn btn-sm btn-outline-danger btn-delete-absen"
+                                    data-finger-id="${escapeHtml(row.finger_id)}"
+                                    data-waktu="${escapeHtml(row.waktu_raw)}" title="Delete">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </td>
@@ -286,6 +292,16 @@
                 });
                 
                 tableBody.innerHTML = html;
+                tableBody.querySelectorAll('.btn-edit-absen').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        editData(this.dataset.fingerId, this.dataset.waktu, this.dataset.status, this.dataset.jam);
+                    });
+                });
+                tableBody.querySelectorAll('.btn-delete-absen').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        deleteData(this.dataset.fingerId, this.dataset.waktu);
+                    });
+                });
             })
             .catch(err => {
                 loadingIndicator.style.display = 'none';

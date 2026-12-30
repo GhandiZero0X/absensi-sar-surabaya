@@ -236,9 +236,9 @@
                             </td>
                             <td>${item.no}</td>
                             <td class="text-start">${escapeHtml(item.deskripsi)}</td>
-                            <td>${item.tgl_mulai || '-'}</td>
-                            <td>${item.tgl_akhir || '-'}</td>
-                            <td>${item.upload}</td>
+                            <td>${escapeHtml(item.tgl_mulai || '-')}</td>
+                            <td>${escapeHtml(item.tgl_akhir || '-')}</td>
+                            <td>${escapeHtml(item.upload)}</td>
                             <td>
                                 <button type="button" class="btn btn-sm btn-outline-danger btn-nonaktif-transaksi"
                                     data-id="${item.med_infor_id}" ${!isAktif ? 'disabled' : ''}>

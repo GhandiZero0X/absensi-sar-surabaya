@@ -106,10 +106,10 @@ document.addEventListener('DOMContentLoaded', function () {
             tbody.innerHTML = json.data.map(row => `
                 <tr>
                     <td>${row.no}</td>
-                    <td>${row.tanggal}</td>
-                    <td>${row.is_libur}</td>
-                    <td>${row.ket}</td>
-                    <td>${row.updated}</td>
+                    <td>${escapeHtml(row.tanggal)}</td>
+                    <td>${escapeHtml(row.is_libur)}</td>
+                    <td>${escapeHtml(row.ket)}</td>
+                    <td>${escapeHtml(row.updated)}</td>
                 </tr>
             `).join('');
 

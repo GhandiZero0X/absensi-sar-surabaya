@@ -143,7 +143,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const json = await res.json();
 
             if (json.status !== 'success') {
-                tbody.innerHTML = `<tr><td colspan="8" style="padding:20px;">${json.message || 'Gagal memuat data.'}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" style="padding:20px;">${escapeHtml(json.message || 'Gagal memuat data.')}</td></tr>`;
                 return;
             }
 
@@ -155,13 +155,13 @@ document.addEventListener('DOMContentLoaded', function () {
             tbody.innerHTML = json.data.map(row => `
                 <tr>
                     <td>${row.no}</td>
-                    <td>${row.kategori}</td>
-                    <td>${row.tingkat}</td>
-                    <td>${row.deskripsi}</td>
-                    <td>${row.persen_pot}</td>
-                    <td>${row.range}</td>
-                    <td>${row.tgl_mulai}</td>
-                    <td>${row.updated}</td>
+                    <td>${escapeHtml(row.kategori)}</td>
+                    <td>${escapeHtml(row.tingkat)}</td>
+                    <td>${escapeHtml(row.deskripsi)}</td>
+                    <td>${escapeHtml(row.persen_pot)}</td>
+                    <td>${escapeHtml(row.range)}</td>
+                    <td>${escapeHtml(row.tgl_mulai)}</td>
+                    <td>${escapeHtml(row.updated)}</td>
                 </tr>
             `).join('');
 

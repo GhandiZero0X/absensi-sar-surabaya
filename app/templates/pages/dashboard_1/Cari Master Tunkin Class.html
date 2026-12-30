@@ -128,7 +128,7 @@ function loadTunkinClassList() {
             tbody.innerHTML = '';
 
             if (data.status !== 'success') {
-                tbody.innerHTML = `<tr><td colspan="6" style="padding:20px;">${data.message || 'Terjadi kesalahan'}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" style="padding:20px;">${escapeHtml(data.message || 'Terjadi kesalahan')}</td></tr>`;
                 return;
             }
 
@@ -141,11 +141,11 @@ function loadTunkinClassList() {
                 tbody.insertAdjacentHTML('beforeend', `
                     <tr>
                         <td>${row.no}</td>
-                        <td>${row.class_id}</td>
-                        <td>${row.tunjangan}</td>
-                        <td>${row.tgl_mulai}</td>
-                        <td>${row.dokreff}</td>
-                        <td>${row.updated}</td>
+                        <td>${escapeHtml(row.class_id)}</td>
+                        <td>${escapeHtml(row.tunjangan)}</td>
+                        <td>${escapeHtml(row.tgl_mulai)}</td>
+                        <td>${escapeHtml(row.dokreff)}</td>
+                        <td>${escapeHtml(row.updated)}</td>
                     </tr>
                 `);
             });

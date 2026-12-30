@@ -8,12 +8,13 @@ from app.models.absensi import Absensi, KetidakhadiranDinas, Lembur, LogFingerMe
 from app.models.konten import AppSetting
 from app.models.master_absensi import AturanPotongan, JamKerjaShift, Kalender
 from app.models.organisasi import Jabatan, MasterGolongan, MasterTunkinClass, Pegawai, UnitKerja
+from app.utils.security import get_current_actor, safe_error_response
 
 _NORMALISASI_CACHE = {}
 
 
 def _actor():
-    return session.get('user_nip') or session.get('username') or 'admin'
+    return get_current_actor()
 
 
 def _safe_date(value):
@@ -191,7 +192,7 @@ def api_absensi_non_finger_search():
             },
         })
     except Exception as e:
-        return jsonify({'error': str(e), 'data': None})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': None})
 
 
 def api_absensi_non_finger_koreksi():
@@ -250,7 +251,7 @@ def api_absensi_non_finger_koreksi():
             },
         })
     except Exception as e:
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_absensi_non_finger_save():
@@ -313,7 +314,7 @@ def api_absensi_non_finger_save():
         return jsonify({'success': True, 'message': 'Data berhasil disimpan'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_absensi_non_finger_delete():
@@ -339,7 +340,7 @@ def api_absensi_non_finger_delete():
         return jsonify({'success': True, 'message': f'{result} data berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 # ==============================================================================
@@ -410,7 +411,7 @@ def api_normalisasi_import_finger():
             return jsonify({'success': True, 'data': [], 'message': 'Data Log Finger Print Kosong'})
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_normalisasi_process():
@@ -529,7 +530,7 @@ def api_normalisasi_process():
         _NORMALISASI_CACHE['normal'] = result
         return jsonify({'success': True, 'data': result, 'total': len(result)})
     except Exception as e:
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_normalisasi_export():
@@ -582,7 +583,7 @@ def api_normalisasi_export():
         return jsonify({'success': True, 'message': f'{saved} data absensi berhasil di-export'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_normalisasi_absensi_view():
@@ -628,7 +629,7 @@ def api_normalisasi_absensi_view():
         ]
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_closing_get():
@@ -645,17 +646,17 @@ def api_closing_get():
             }
         return jsonify({'success': True, 'data': data})
     except Exception as e:
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_closing_save():
     """TAB 4 - simpan / update tanggal closing absensi."""
     try:
-        data = request.get_json() or {}
+        data = request.get_json(silent=True) or {}
         tgl_str = (data.get('tgl_closing') or '').strip()
-        updated_by = data.get('updated_by') or _actor()
+        updated_by = _actor()
         if not tgl_str:
-            return jsonify({'error': 'Tanggal Closing Kosong'})
+            return jsonify({'success': False, 'error': 'Tanggal Closing Kosong'}), 400
 
         _ = datetime.strptime(tgl_str, '%Y-%m-%d').date()
         row = db.session.get(AppSetting, 'closing_absensi_date')
@@ -670,9 +671,12 @@ def api_closing_save():
 
         db.session.commit()
         return jsonify({'success': True, 'message': msg})
+    except ValueError:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': 'Format tanggal closing tidak valid (YYYY-MM-DD).'}), 400
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal menyimpan tanggal closing absensi.', 500, exc=e)
 
 
 # ==============================================================================
@@ -753,7 +757,7 @@ def api_inject_absensi_get_pegawai():
             ],
         })
     except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_inject_absensi_acak_jam():
@@ -766,7 +770,7 @@ def api_inject_absensi_acak_jam():
         result = _generate_acak_jam_list(tgl, pegawai_list, data.get('acak_in', True), data.get('acak_out', True), '16:00')
         return jsonify({'success': True, 'data': result})
     except Exception as e:
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_inject_absensi_save():
@@ -824,7 +828,7 @@ def api_inject_absensi_save():
         return jsonify({'success': True, 'message': f'{saved_count} data berhasil disimpan', 'saved': saved_count})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def data_absensi_pegawai_lembur_manual():
@@ -848,7 +852,7 @@ def api_inject_lembur_acak_jam():
         result = _generate_acak_jam_list(tgl, pegawai_list, data.get('acak_in', True), data.get('acak_out', True), '10:30')
         return jsonify({'success': True, 'data': result})
     except Exception as e:
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_inject_lembur_save():
@@ -896,7 +900,7 @@ def api_inject_lembur_save():
         return jsonify({'success': True, 'message': f'{saved_count} data lembur berhasil disimpan', 'saved': saved_count})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 # ==============================================================================
@@ -1037,7 +1041,7 @@ def api_trace_tunjangan():
 
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def data_absensi_trace():
@@ -1121,7 +1125,7 @@ def api_trace_absensi():
 
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 # ==============================================================================
@@ -1196,7 +1200,7 @@ def api_cari_absensi_non_finger():
         data = _query_log_finger(['MANUAL_NON_FINGER'])
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def cari_absensi_normalisasi_finger():
@@ -1208,7 +1212,7 @@ def api_cari_absensi_normalisasi_finger():
         data = _query_log_finger(None)
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def cari_absensi_pegawai_manual():
@@ -1220,7 +1224,7 @@ def api_cari_absensi_manual():
         data = _query_log_finger(['INJECT', 'MANUAL_NON_FINGER'])
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_cari_absensi_manual_delete():
@@ -1249,7 +1253,7 @@ def api_cari_absensi_manual_delete():
         return jsonify({'success': True, 'message': f'{deleted} data berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_cari_absensi_manual_update():
@@ -1283,7 +1287,7 @@ def api_cari_absensi_manual_update():
         return jsonify({'success': True, 'message': 'Data berhasil diupdate'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def cari_absensi_pegawai_lembur_manual():
@@ -1342,7 +1346,7 @@ def api_cari_lembur_manual():
         ]
         return jsonify({'success': True, 'data': data, 'total': len(data)})
     except Exception as e:
-        return jsonify({'error': str(e), 'data': []})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e, extra={'data': []})
 
 
 def api_cari_lembur_manual_delete():
@@ -1356,7 +1360,7 @@ def api_cari_lembur_manual_delete():
         return jsonify({'success': True, 'message': f'{result} data berhasil dihapus'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)
 
 
 def api_cari_lembur_manual_update():
@@ -1385,4 +1389,4 @@ def api_cari_lembur_manual_update():
         return jsonify({'success': True, 'message': 'Data berhasil diupdate'})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)})
+        return safe_error_response('Gagal memproses permintaan.', 500, exc=e)

@@ -301,18 +301,18 @@
                                 ${row.nama_update_in ? `<br><small class="text-primary">Upd In: ${escapeHtml(row.nama_update_in)}</small>` : ''}
                                 ${row.nama_update_out ? `<br><small class="text-success">Upd Out: ${escapeHtml(row.nama_update_out)}</small>` : ''}
                             </td>
-                            <td>${row.tgl_kerja}</td>
-                            <td>${row.hari}</td>
-                            <td>${row.jam_baku_in}</td>
-                            <td>${row.jam_baku_out}</td>
-                            <td class="${inClass}">${row.jam_in}</td>
-                            <td class="${outClass}">${row.jam_out}</td>
-                            <td>${row.awal_tlm}</td>
-                            <td>${row.total_tlm}</td>
-                            <td>${row.tingkat_tlm}</td>
+                            <td>${escapeHtml(row.tgl_kerja)}</td>
+                            <td>${escapeHtml(row.hari)}</td>
+                            <td>${escapeHtml(row.jam_baku_in)}</td>
+                            <td>${escapeHtml(row.jam_baku_out)}</td>
+                            <td class="${inClass}">${escapeHtml(row.jam_in)}</td>
+                            <td class="${outClass}">${escapeHtml(row.jam_out)}</td>
+                            <td>${escapeHtml(row.awal_tlm)}</td>
+                            <td>${escapeHtml(row.total_tlm)}</td>
+                            <td>${escapeHtml(row.tingkat_tlm)}</td>
                             <td>${row.persen_pot_tlm}${row.persen_pot_tlm !== '' ? '%' : ''}</td>
-                            <td>${row.total_psw}</td>
-                            <td>${row.tingkat_psw}</td>
+                            <td>${escapeHtml(row.total_psw)}</td>
+                            <td>${escapeHtml(row.tingkat_psw)}</td>
                             <td>${row.persen_pot_psw}${row.persen_pot_psw !== '' ? '%' : ''}</td>
                             <td>
                                 <span class="badge ${row.transaksi_in === 'LogFP' ? 'bg-success' : 'bg-secondary'}">

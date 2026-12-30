@@ -176,7 +176,7 @@ $(document).ready(function() {
             const $select = $('#jenisCuti').empty().append('<option value="">- Pilih Jenis Cuti -</option>');
             if (r.success && r.data.length) {
                 r.data.forEach(function(j) {
-                    $select.append(`<option value="${j.tingkat}">${j.tingkat} - ${j.nama}</option>`);
+                    $select.append(`<option value="${escapeHtml(j.tingkat)}">${escapeHtml(j.tingkat)} - ${escapeHtml(j.nama)}</option>`);
                 });
             }
         });
@@ -198,8 +198,8 @@ $(document).ready(function() {
                 if (r.data && r.data.length) {
                     r.data.forEach(function(p) {
                         $dd.append(
-                            `<a class="dropdown-item pegawai-item" href="#" data-nip="${p.nip}" data-nama="${p.nama}">
-                                <strong>${p.nama}</strong> <small class="text-muted">(${p.nip})</small>
+                            `<a class="dropdown-item pegawai-item" href="#" data-nip="${escapeHtml(p.nip)}" data-nama="${escapeHtml(p.nama)}">
+                                <strong>${escapeHtml(p.nama)}</strong> <small class="text-muted">(${p.nip})</small>
                             </a>`
                         );
                     });

@@ -1,11 +1,12 @@
 import uuid
 from datetime import datetime
-from flask import render_template, request, jsonify, session
+from flask import render_template, request, jsonify, session, current_app
 from app import db
 from app.models.organisasi import Pegawai, UnitKerja
 from app.models.master_absensi import JamKerjaShift
 from app.models.siaga import TimSiaga, TimSiagaAnggota, JadwalSiaga, OtorisasiSiaga
 from app.models.konten import AppSetting
+from app.utils.security import get_current_actor, safe_error_response
 
 
 def master_data_email_broadcast():
@@ -27,18 +28,19 @@ def api_email_broadcast_get():
             tgl_u = email_s.updated_at.strftime('%d/%m/%Y %H:%M:%S') if email_s.updated_at else ''
             update_info = f'{nama_u} - {tgl_u}'
 
+        # Kredensial/password SMTP dikelola via environment (.env), TIDAK pernah dikirim di JSON API
         return jsonify({
             'success': True,
             'data': {
-                'email_send': email_s.setting_value if email_s else '',
-                'pass_send': '',
-                'smtp_send': host_s.setting_value if host_s else '',
-                'port_send': port_s.setting_value if port_s else '',
+                'email_send': (email_s.setting_value if email_s else '') or current_app.config.get('SMTP_USER', ''),
+                'smtp_send': (host_s.setting_value if host_s else '') or current_app.config.get('SMTP_HOST', ''),
+                'port_send': (port_s.setting_value if port_s else '') or current_app.config.get('SMTP_PORT', ''),
+                'smtp_password_configured': bool(current_app.config.get('SMTP_PASSWORD')),
                 'update_info': update_info,
             },
         })
-    except Exception:
-        return jsonify({'error': 'Gagal memuat konfigurasi email'})
+    except Exception as e:
+        return safe_error_response('Gagal memuat konfigurasi email.', 500, exc=e)
 
 
 def api_email_broadcast_save():
@@ -49,9 +51,9 @@ def api_email_broadcast_save():
         port_send = str(data.get('port_send', '')).strip()
 
         if not email_send:
-            return jsonify({'error': 'Email tidak boleh kosong'})
+            return jsonify({'success': False, 'error': 'Email tidak boleh kosong'}), 400
 
-        actor = session.get('nip', 'admin')
+        actor = get_current_actor()
         for key, val in (('smtp_email', email_send), ('smtp_host', smtp_send), ('smtp_port', port_send)):
             row = AppSetting.query.get(key)
             if row:
@@ -62,9 +64,9 @@ def api_email_broadcast_save():
 
         db.session.commit()
         return jsonify({'success': True, 'message': 'Update Setting Email Broadcast Sukses'})
-    except Exception:
+    except Exception as e:
         db.session.rollback()
-        return jsonify({'error': 'Gagal menyimpan konfigurasi email'})
+        return safe_error_response('Gagal menyimpan konfigurasi email.', 500, exc=e)
 
 
 def master_data_kgr():
@@ -143,7 +145,7 @@ def api_kgr_save():
             if dup_q.first():
                 return jsonify({'error': f'Pegawai {peg.nama} sudah terdaftar di tim lain'})
 
-        actor = session.get('nip', 'admin')
+        actor = get_current_actor()
         if is_new:
             header = TimSiaga.query.filter_by(
                 bulan_periode=bulan,
@@ -311,7 +313,7 @@ def api_kgr_save_as():
         if not src_rows:
             return jsonify({'error': 'Data sumber tidak ditemukan'})
 
-        actor = session.get('nip', 'admin')
+        actor = get_current_actor()
         for ag, tim_s in src_rows:
             header = TimSiaga.query.filter_by(
                 bulan_periode=bln_t,
@@ -446,7 +448,7 @@ def api_tim_siaga_save():
         bulan = int(periode[5:7])
         unit_id = int(unit_kerja_id)
         no_urut_int = int(no_urut) if no_urut.isdigit() else 1
-        actor = session.get('nip', 'admin')
+        actor = get_current_actor()
 
         if is_new:
             guid_tim = str(uuid.uuid4())
@@ -577,7 +579,7 @@ def api_tim_siaga_save_as():
             db.session.delete(t)
         db.session.flush()
 
-        actor = session.get('nip', 'admin')
+        actor = get_current_actor()
         saved = 0
         for tim in tim_list:
             new_tim = TimSiaga(
