@@ -246,7 +246,6 @@
     
     // ✅ FUNCTION INI YANG PENTING - HARUS MENGISI fingerId
     function selectPegawai(nip, nama) {
-        console.log('✅ selectPegawai dipanggil - NIP:', nip, 'NAMA:', nama);
         document.getElementById('searchPegawai').value = nama + ' (' + nip + ')';
         document.getElementById('fingerId').value = nip;  // ✅ ISI NIP
         document.getElementById('searchResults').style.display = 'none';
@@ -257,7 +256,6 @@
     }
     
     function searchData(nip, tgl) {
-        console.log('🔍 searchData - NIP:', nip, 'TGL:', tgl);
         fetch(`/api/absensi-non-finger/search?finger_id=${encodeURIComponent(nip)}&tgl=${tgl}`)
             .then(res => res.json())
             .then(result => {
@@ -351,10 +349,6 @@
     document.getElementById('btnSave').addEventListener('click', function() {
         const fingerId = document.getElementById('fingerId').value;
         const tgl = document.getElementById('tglKerja').value;
-        
-        // ✅ DEBUG
-        console.log('💾 SIMPAN - fingerId:', fingerId, 'tgl:', tgl);
-        console.log('💾 searchPegawai value:', document.getElementById('searchPegawai').value);
         
         if (!fingerId || fingerId === '') { 
             alert('❌ Pegawai belum dipilih! Silahkan cari dan pilih pegawai terlebih dahulu.'); 

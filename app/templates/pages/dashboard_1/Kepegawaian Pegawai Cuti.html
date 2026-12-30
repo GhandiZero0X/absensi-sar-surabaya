@@ -212,8 +212,6 @@ $(document).ready(function() {
         $('#searchPegawai').val('').hide();
         $('#rowPegawaiTerpilih').show();
         $('#pegawaiDropdown').hide();
-        
-        console.log('✅ Selected:', nip, nama);
     });
 
     // Hide dropdown
@@ -255,8 +253,6 @@ $(document).ready(function() {
             jenis_cuti: jenisCuti,
             transaksi_id: isEdit ? transaksiId : ''
         };
-
-        console.log('📤 Sending:', data);
 
         const $btn = $(this).prop('disabled', true).html('<i class="bi bi-hourglass-split me-1"></i>Menyimpan...');
 
@@ -345,7 +341,6 @@ $(document).ready(function() {
         transaksiId = '';
         $('#btnDelete').hide();
         hideAlert();
-        console.log('🔄 Form direset');
     }
 
     // ============================================
@@ -359,8 +354,6 @@ $(document).ready(function() {
     function hideAlert() {
         $('#alertContainer').addClass('d-none').hide();
     }
-
-    console.log('✅ Pegawai Cuti - Halaman siap');
 });
 </script>
 {% endblock %}

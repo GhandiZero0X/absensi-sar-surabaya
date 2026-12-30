@@ -1,0 +1,19 @@
+{% extends 'errors/base_error.html' %}
+
+{% block title %}500 Kesalahan Internal Server{% endblock %}
+{% block error_badge %}GANGGUAN SERVER{% endblock %}
+{% block error_code %}500{% endblock %}
+{% block error_icon %}bi-exclamation-octagon-fill{% endblock %}
+{% block error_heading %}Terjadi Kesalahan Internal pada Server{% endblock %}
+{% block error_description %}
+Sistem mengalami kendala tak terduga saat memproses permintaan Anda. Kejadian ini telah dicatat oleh server untuk ditindaklanjuti.
+{% endblock %}
+
+{% block error_detail %}
+<div class="alert alert-danger border mb-0 py-2 px-3 small">
+    <i class="bi bi-wrench-adjustable me-1"></i>
+    Silakan muat ulang halaman dalam beberapa saat. Jika kendala terus berlanjut, laporkan ke tim pengelola sistem Kantor SAR Surabaya.
+</div>
+{% endblock %}
+
+{% block error_footer_code %}500 Internal Server Error{% endblock %}

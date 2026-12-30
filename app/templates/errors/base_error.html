@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Terjadi Kesalahan{% endblock %} — Kantor SAR Surabaya</title>
+    <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='images/logo-sar.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/css/bsicon.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sar-theme.css') }}">
+    <style>
+        .sar-error-shell {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--sar-bg);
+        }
+
+        .sar-error-topbar {
+            background-color: var(--sar-navy);
+            border-bottom: 3px solid var(--sar-orange);
+            padding: 0.85rem 1.5rem;
+        }
+
+        .sar-error-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #FFFFFF;
+            text-decoration: none;
+        }
+
+        .sar-error-brand:hover {
+            color: #FFFFFF;
+        }
+
+        .sar-error-brand img {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+        }
+
+        .sar-error-main {
+            flex: 1 1 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        .sar-error-card {
+            width: 100%;
+            max-width: 560px;
+            background-color: var(--sar-surface);
+            border: 1px solid var(--sar-border);
+            border-top: 4px solid var(--sar-orange);
+            border-radius: var(--sar-radius-lg);
+            overflow: hidden;
+        }
+
+        .sar-error-banner {
+            background-color: var(--sar-navy);
+            color: #FFFFFF;
+            padding: 1.5rem 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .sar-error-code {
+            font-size: 2.75rem;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.02em;
+            color: #FFFFFF;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sar-error-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: var(--sar-radius-lg);
+            background-color: rgba(234, 88, 12, 0.18);
+            border: 1px solid rgba(251, 146, 60, 0.45);
+            color: #FB923C;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            flex-shrink: 0;
+        }
+
+        .sar-error-body {
+            padding: 1.75rem;
+        }
+
+        .sar-error-footer {
+            background-color: var(--sar-subtle);
+            border-top: 1px solid var(--sar-border);
+            padding: 0.85rem 1.75rem;
+            font-size: 0.78rem;
+            color: var(--sar-text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sar-error-shell">
+        <header class="sar-error-topbar">
+            <div class="container-fluid d-flex align-items-center justify-content-between">
+                <a class="sar-error-brand" href="{{ url_for('main.index') }}">
+                    <img src="{{ url_for('static', filename='images/logo-sar.png') }}" alt="Logo Kantor SAR Surabaya">
+                    <div class="sar-brand-text">
+                        <span class="sar-brand-title">KANTOR SAR SURABAYA</span>
+                        <span class="sar-brand-sub">BASARNAS &bull; Portal Operasional &amp; Absensi</span>
+                    </div>
+                </a>
+                <span class="badge sar-badge-priority px-2 py-1">SIAGA SAR</span>
+            </div>
+        </header>
+
+        <main class="sar-error-main">
+            <div class="sar-error-card">
+                <div class="sar-error-banner">
+                    <div>
+                        <span class="badge sar-badge-priority mb-2">{% block error_badge %}KESALAHAN SISTEM{% endblock %}</span>
+                        <div class="sar-error-code">{% block error_code %}500{% endblock %}</div>
+                    </div>
+                    <div class="sar-error-icon">
+                        <i class="bi {% block error_icon %}bi-exclamation-triangle-fill{% endblock %}"></i>
+                    </div>
+                </div>
+
+                <div class="sar-error-body">
+                    <h1 class="h5 fw-bold mb-2 text-dark">{% block error_heading %}Terjadi Kesalahan{% endblock %}</h1>
+                    <p class="text-secondary mb-4">{% block error_description %}Permintaan Anda tidak dapat diproses saat ini.{% endblock %}</p>
+
+                    {% block error_detail %}{% endblock %}
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <a href="{{ url_for('main.index') }}" class="btn btn-primary">
+                            <i class="bi bi-house-door me-1"></i>Kembali ke Beranda
+                        </a>
+                        <button type="button" class="btn btn-sar-navy" onclick="window.history.back();">
+                            <i class="bi bi-arrow-left me-1"></i>Halaman Sebelumnya
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sar-error-footer">
+                    <span>Kantor Pencarian dan Pertolongan Surabaya</span>
+                    <span class="tabular-nums">HTTP {% block error_footer_code %}500{% endblock %}</span>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+
+</html>

@@ -1,6 +1,6 @@
 # app/__init__.py
 import click
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFProtect, CSRFError
@@ -12,6 +12,19 @@ csrf = CSRFProtect()
 
 # Import semua model di level module agar SQLAlchemy & Alembic mendeteksi seluruh tabel
 import app.models  # noqa: E402, F401
+
+
+def _wants_json_error():
+    """Tentukan apakah respons error harus dikembalikan dalam format JSON."""
+    if request.path.startswith('/api/'):
+        return True
+    if request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return True
+    best = request.accept_mimetypes.best_match(['application/json', 'text/html'])
+    return (
+        best == 'application/json'
+        and request.accept_mimetypes[best] > request.accept_mimetypes['text/html']
+    )
 
 
 def _register_cli_commands(app):
@@ -66,15 +79,47 @@ def create_app():
     @app.errorhandler(CSRFError)
     def handle_csrf_error(error):
         wants_json = (
-            request.path.startswith('/api/')
-            or request.is_json
-            or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+            _wants_json_error()
             or request.method in ('POST', 'PUT', 'PATCH', 'DELETE')
         )
         msg = 'Token CSRF tidak valid atau telah kedaluwarsa. Muat ulang halaman lalu coba kembali.'
         if wants_json:
-            return jsonify({'success': False, 'error': msg, 'message': msg}), 400
-        return msg, 400
+            return jsonify({'success': False, 'code': 400, 'error': msg, 'message': msg}), 400
+        return render_template('errors/403.html', error_message=msg), 400
+
+    @app.errorhandler(403)
+    def handle_403_error(error):
+        default_msg = 'Anda tidak memiliki hak akses untuk fitur atau halaman ini.'
+        desc = getattr(error, 'description', None)
+        msg = desc if isinstance(desc, str) and desc and not desc.startswith('You don\'t have the permission') else default_msg
+        if _wants_json_error():
+            return jsonify({'success': False, 'code': 403, 'error': msg, 'message': msg}), 403
+        return render_template('errors/403.html', error_message=msg), 403
+
+    @app.errorhandler(404)
+    def handle_404_error(error):
+        msg = 'Endpoint atau sumber daya yang diminta tidak ditemukan.'
+        if _wants_json_error():
+            return jsonify({
+                'success': False,
+                'code': 404,
+                'error': msg,
+                'message': msg,
+                'path': request.path,
+            }), 404
+        return render_template('errors/404.html', requested_path=request.path), 404
+
+    @app.errorhandler(500)
+    def handle_500_error(error):
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        app.logger.exception('Unhandled 500 error on %s %s', request.method, request.path, exc_info=error)
+        msg = 'Terjadi kesalahan internal pada server.'
+        if _wants_json_error():
+            return jsonify({'success': False, 'code': 500, 'error': msg, 'message': msg}), 500
+        return render_template('errors/500.html'), 500
 
     from app.routes.routes import main
     app.register_blueprint(main)
@@ -86,10 +131,13 @@ def create_app():
 
         unit_name = session.get('unit_kerja')
         if not unit_name and session.get('unit_kerja_id'):
-            uk = db.session.get(UnitKerja, session.get('unit_kerja_id'))
-            if uk:
-                unit_name = uk.nama_unit
-                session['unit_kerja'] = unit_name
+            try:
+                uk = db.session.get(UnitKerja, session.get('unit_kerja_id'))
+                if uk:
+                    unit_name = uk.nama_unit
+                    session['unit_kerja'] = unit_name
+            except Exception:
+                db.session.rollback()
         return {
             'shell_unit_kerja': unit_name or 'Kantor SAR Surabaya',
             'shell_jabatan': session.get('jabatan') or '-',
